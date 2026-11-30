@@ -1,9 +1,10 @@
 import type { APIRoute } from 'astro';
 import { z } from 'astro/zod';
-import { json, readJSON, handle } from '../../../lib/api';
-import { getDB, getIndicadores } from '../../../lib/news';
-import { purge } from '../../../lib/cache';
-import { registrar } from '../../../lib/registro';
+import { json, readJSON, handle } from '../../../../lib/api';
+import { getDB, getIndicadores } from '../../../../lib/news';
+import { purge } from '../../../../lib/cache';
+import { registrar } from '../../../../lib/registro';
+import { guardarPuntosStmts } from '../../../../lib/tasas';
 
 export const IndicadoresSchema = z.object({
   actualizado: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Fecha inválida'),
@@ -24,7 +25,12 @@ export const PUT: APIRoute = ({ locals, request, site }) =>
       .prepare(`INSERT INTO ajustes (clave, valor) VALUES ('indicadores', ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`)
       .bind(JSON.stringify(data))
       .run();
+    // Cada actualización real también entra en el histórico de los gráficos
+    if (!data.ejemplo) {
+      const stmts = guardarPuntosStmts(getDB(locals), data.tasas.map((t) => ({ moneda: t.moneda, fecha: data.actualizado, valor: t.valor })), data.fuente);
+      if (stmts.length) await getDB(locals).batch(stmts);
+    }
     await registrar(getDB(locals), { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: locals.agente ?? 'api', despues: data });
-    locals.cf.ctx.waitUntil(purge(site, ['/']));
+    locals.cf.ctx.waitUntil(purge(site, ['/', '/tasas']));
     return json(200, { ok: true, indicadores: data });
   });

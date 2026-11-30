@@ -1,0 +1,171 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GraficoTasas from '../components/GraficoTasas.astro';
+import { getDB, getIndicadores, formatDateTime } from '../lib/news';
+import { serie, variaciones24h } from '../lib/tasas';
+
+const db = getDB(Astro.locals);
+const ind = await getIndicadores(db);
+const tasas = ind && !ind.ejemplo ? ind.tasas : [];
+const NOMBRES: Record<string, string> = { USD: 'Dólar estadounidense (USD)', EUR: 'Euro (EUR)', MLC: 'Moneda libremente convertible (MLC)' };
+const pedida = (Astro.url.searchParams.get('moneda') ?? '').toUpperCase();
+const principal = tasas.find((t) => t.moneda === pedida) ?? tasas[0];
+const [inicial, ayer] = await Promise.all([principal ? serie(db, principal.moneda, '1m') : Promise.resolve([]), variaciones24h(db)]);
+const fecha = ind ? new Date(ind.actualizado) : null;
+const desc = principal
+  ? `Precio del dólar, el euro y el MLC en Cuba hoy en el mercado informal: ${tasas.map((t) => `${t.moneda} ${t.valor.toLocaleString('es-ES')} CUP`).join(' · ')}. Gráficos de 24 horas, semana, mes y año.`
+  : 'Tasas de cambio del mercado informal en Cuba con gráficos históricos.';
+---
+<BaseLayout title="El dólar hoy en Cuba: tasas de cambio y gráficos" description={desc}>
+  <div class="container tasas">
+    <header class="th">
+      <span class="kicker">Mercado cambiario</span>
+      <h1>El dólar hoy en Cuba</h1>
+      <p class="dek">Tasas del mercado informal, en pesos cubanos (CUP) por unidad.{fecha && <> Actualizado: <time datetime={fecha.toISOString()}>{formatDateTime(fecha)}</time>.</>}</p>
+    </header>
+
+    {!principal && <p class="aviso">Todavía no hay tasas verificadas publicadas.</p>}
+
+    {principal && (
+      <>
+        <div class="monedas" role="group" aria-label="Moneda">
+          {tasas.map((t) => {
+            const ant = ayer.get(t.moneda);
+            const dif = ant ? t.valor - ant : null;
+            return (
+              <button type="button" class="mon" data-moneda-de="g-tasas" data-m={t.moneda} data-nombre={NOMBRES[t.moneda] ?? t.nombre} aria-pressed={t.moneda === principal.moneda ? 'true' : 'false'}>
+                <span class="m-code">{t.moneda}</span>
+                <span class="m-val">{t.valor.toLocaleString('es-ES')}<small> CUP</small></span>
+                <span class:list={['m-dif', dif === null ? 'flat' : dif > 0 ? 'up' : dif < 0 ? 'down' : 'flat']}>
+                  {dif === null ? 'Sin dato de ayer' : <>{`${dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '■ '}${dif.toLocaleString('es-ES', { maximumFractionDigits: 1 })}`}<span class="h24"> en 24 h</span></>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <GraficoTasas id="g-tasas" moneda={principal.moneda} nombre={NOMBRES[principal.moneda] ?? principal.nombre} inicial={inicial.map((p) => [p.ts, p.valor] as [string, number])} />
+
+        <section class="nota">
+          <h2>Sobre estos datos</h2>
+          <p>Son tasas de referencia del <strong>mercado informal</strong>, no tasas oficiales del Banco Central de Cuba. Fuente: {ind?.fuente}.</p>
+          <p>Solo publicamos valores tomados de fuentes verificadas, con la fecha y hora a la que corresponden. No rellenamos huecos ni estimamos valores: si un periodo no tiene datos, el gráfico lo muestra así.</p>
+        </section>
+      </>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .tasas {
+    max-width: 980px;
+    padding-block: 36px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .th {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .th .kicker {
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(36px, 5.5vw, 64px);
+    letter-spacing: -0.03em;
+    font-weight: 800;
+  }
+  .monedas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mon {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-start;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .mon[aria-pressed='true'] {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .m-code {
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .m-val {
+    font-size: clamp(22px, 3.2vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .m-val small {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .m-dif {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .m-dif.up {
+    color: #b42318;
+  }
+  .m-dif.down {
+    color: #1e7a3c;
+  }
+  .nota {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    line-height: 1.55;
+    max-width: 72ch;
+  }
+  .nota h2 {
+    font-size: 16px;
+    margin-bottom: 6px;
+    color: var(--ink);
+  }
+  .nota p + p {
+    margin-top: 6px;
+  }
+  .aviso {
+    color: var(--muted);
+  }
+  @media (max-width: 520px) {
+    .monedas {
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .mon {
+      padding: 10px;
+    }
+    .m-val {
+      font-size: 19px;
+    }
+    .m-val small {
+      display: block;
+      font-size: 12px;
+    }
+    .h24 {
+      display: none;
+    }
+    .m-dif {
+      font-size: 12px;
+    }
+  }
+</style>

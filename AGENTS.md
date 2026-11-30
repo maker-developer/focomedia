@@ -186,6 +186,22 @@ curl -X PUT "$AB_API/indicadores" -H "Authorization: Bearer $AB_TOKEN" -H "Conte
 }'
 ```
 
+### Seguimiento cada 30 minutos y gráficos
+
+Cada `PUT /indicadores` con datos reales (sin `"ejemplo": true`) **también se guarda en el histórico** que alimenta los gráficos de `/tasas` (24 h, 7 días, 1 mes, 3 meses, 1 año, todo) y las mini-gráficas de portada. La variación «en 24 h» se calcula sola con el histórico.
+
+- **Cada 30 minutos:** consulta la fuente y envía `PUT /indicadores` con `actualizado` = la hora a la que corresponde el dato **según la fuente** (no la hora de tu consulta). Si la fuente no ha cambiado su dato, no hace falta reenviarlo.
+- **Cargar datos pasados** (hasta 5000 puntos por llamada; repite por tandas):
+  ```bash
+  curl -X POST "$AB_API/indicadores/historial" -H "Authorization: Bearer $AB_TOKEN" -H "Content-Type: application/json" -d '{
+    "fuente": "elTOQUE — Tasa Representativa del Mercado Informal (TRMI)",
+    "fuenteUrl": "https://eltoque.com/tasas-de-cambio-de-moneda-en-cuba-hoy",
+    "puntos": [ { "moneda": "USD", "fecha": "2026-10-01T12:00:00-04:00", "valor": 410 }, … ]
+  }'
+  ```
+  Consultar lo guardado: `GET /indicadores/historial?moneda=USD&rango=1a`.
+- **Reglas:** solo valores tomados de una fuente verificable, con su fecha y hora reales. **Nunca inventes, estimes ni interpoles puntos** para rellenar huecos: el gráfico muestra los huecos tal cual. Si corriges un dato, reenvía el mismo `moneda` + `fecha` y se sustituye.
+
 ## 7. Denuncias ciudadanas
 
 Los lectores envían denuncias (texto, lugar y fotos/videos) desde `/denuncias`. Un agente puede revisarlas:

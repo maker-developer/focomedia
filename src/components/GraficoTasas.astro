@@ -1,0 +1,258 @@
+---
+/**
+ * Gráfico interactivo de tasas. El dibujo lo hace src/scripts/grafico-tasas.ts.
+ */
+import { RANGOS, type Rango } from '../lib/tasas';
+interface Props {
+  id: string;
+  moneda: string;
+  nombre: string;
+  rango?: Rango;
+  inicial: [string, number][];
+}
+const { id, moneda, nombre, rango = '1m', inicial } = Astro.props;
+---
+<div class="gt" id={id} data-grafico data-moneda={moneda} data-rango={rango} data-inicial={JSON.stringify(inicial)}>
+  <div class="gt-cab">
+    <h2 data-titulo>{nombre}</h2>
+    <div class="gt-rangos" role="group" aria-label="Periodo">
+      {RANGOS.map((r) => <button type="button" data-r={r.id} aria-pressed={r.id === rango ? 'true' : 'false'}>{r.etiqueta}</button>)}
+    </div>
+  </div>
+  <dl class="gt-res">
+    <div><dt>Variación del periodo</dt><dd data-cambio>—</dd></div>
+    <div><dt>Mínimo</dt><dd data-min>—</dd></div>
+    <div><dt>Máximo</dt><dd data-max>—</dd></div>
+  </dl>
+  <div class="gt-area">
+    <div class="gt-lienzo" data-lienzo tabindex="0" aria-label="Gráfico: usa las flechas para recorrer los valores"></div>
+    <div class="gt-tip" data-tip hidden role="status"><strong></strong><span></span></div>
+    <p class="gt-vacio" data-vacio hidden>Aún no hay suficientes datos verificados para este periodo.</p>
+  </div>
+  <details class="gt-tabla">
+    <summary>Ver los datos en una tabla</summary>
+    <table>
+      <thead><tr><th>Fecha (La Habana)</th><th>CUP</th></tr></thead>
+      <tbody data-tabla></tbody>
+    </table>
+  </details>
+</div>
+
+<script>
+  import '../scripts/grafico-tasas';
+</script>
+
+<style is:global>
+  .gt {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+    padding: 18px 20px 14px;
+    transition: opacity 0.2s ease;
+  }
+  .gt.cargando .gt-lienzo {
+    opacity: 0.45;
+  }
+  .gt-cab {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .gt-cab h2 {
+    font-size: 19px;
+  }
+  .gt-rangos {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--paper-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .gt-rangos button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 34px;
+    padding: 0 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .gt-rangos button[aria-pressed='true'] {
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+  .gt-res {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 28px;
+    margin: 14px 0 6px;
+  }
+  .gt-res dt {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .gt-res dd {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .gt-res dd.up {
+    color: #b42318;
+  }
+  .gt-res dd.down {
+    color: #1e7a3c;
+  }
+  .gt-area {
+    position: relative;
+  }
+  .gt-lienzo {
+    height: 300px;
+    touch-action: pan-y;
+    outline: none;
+    border-radius: 8px;
+  }
+  .gt-lienzo:focus-visible {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .gt-lienzo svg {
+    display: block;
+    overflow: visible;
+  }
+  .gt-grid {
+    stroke: var(--rule);
+    stroke-width: 1;
+  }
+  .gt-eje {
+    fill: var(--muted);
+    font-size: 11.5px;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .gt-linea {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .gt-ultimo {
+    fill: var(--accent);
+    stroke: var(--card);
+    stroke-width: 2;
+  }
+  .gt-guia {
+    stroke: var(--ink-2);
+    stroke-width: 1;
+  }
+  .gt-punto {
+    fill: var(--accent);
+    stroke: var(--card);
+    stroke-width: 2;
+  }
+  .gt-tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+    white-space: nowrap;
+  }
+  .gt-tip[hidden] {
+    display: none;
+  }
+  .gt-tip strong {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .gt-tip span {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  .gt-vacio {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .gt-vacio[hidden] {
+    display: none;
+  }
+  .gt-tabla {
+    margin-top: 10px;
+    font-size: 13.5px;
+  }
+  .gt-tabla summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+  .gt-tabla table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+  }
+  .gt-tabla th,
+  .gt-tabla td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  .gt-tabla td:last-child,
+  .gt-tabla th:last-child {
+    text-align: right;
+  }
+  .gt-tabla tbody {
+    display: block;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .gt-tabla thead,
+  .gt-tabla tbody tr {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+  }
+  @media (max-width: 640px) {
+    .gt {
+      padding: 14px 14px 10px;
+    }
+    .gt-lienzo {
+      height: 240px;
+    }
+    .gt-rangos {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      width: 100%;
+    }
+    .gt-rangos button {
+      padding: 0 2px;
+      font-size: 12.5px;
+    }
+  }
+</style>

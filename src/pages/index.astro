@@ -21,6 +21,7 @@ import {
   TIPO_LABEL,
   type Noticia,
 } from '../lib/news';
+import { minis, variaciones24h } from '../lib/tasas';
 import { contexto, elegir, ordenar, puntuacion } from '../lib/algoritmo';
 import { getSection, SECTIONS, SITE, type SectionId } from '../config/site';
 
@@ -65,7 +66,7 @@ const opinion = take(by('opinion'), 4);
 const bottomSections: SectionId[] = ['migracion', 'deportes', 'cultura', 'tecnologia'];
 const bottom = bottomSections.map((s) => ({ s, items: take(by(s), 4) }));
 
-const [mostRead, indicadores] = await Promise.all([getMasLeidas(db, 5), getIndicadores(db)]);
+const [mostRead, indicadores, minisTasas, ayerTasas] = await Promise.all([getMasLeidas(db, 5), getIndicadores(db), minis(db), variaciones24h(db)]);
 
 const homeLd = {
   '@context': 'https://schema.org',
@@ -162,7 +163,7 @@ const homeLd = {
       </div>
       <aside class="side-col">
         <MostRead items={mostRead} />
-        <Indicators data={indicadores} />
+        <Indicators data={indicadores} minis={minisTasas} ayer={ayerTasas} />
         <div class="sticky">
           <AdSlot placement="sidebar" />
         </div>
