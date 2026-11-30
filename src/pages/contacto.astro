@@ -1,17 +1,16 @@
 ---
 export const prerender = true;
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE } from '../config/site';
+import { SITE, SOCIAL_LINKS } from '../config/site';
 ---
 <PageLayout title="Contacto" description="¿Tienes una noticia, una corrección o una propuesta? Escríbenos.">
   <h2>Redacción</h2>
-  <p>Envía tus denuncias, fotos, videos o pistas a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Protegemos la identidad de nuestras fuentes.</p>
-  <h2>Redes y mensajería</h2>
+  {SITE.email
+    ? <p>Envía tus denuncias, fotos, videos o pistas a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Protegemos la identidad de nuestras fuentes.</p>
+    : <p>Envía tus denuncias, fotos, videos o pistas por mensaje directo a nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a>. Protegemos la identidad de nuestras fuentes.</p>}
+  <h2>Redes</h2>
   <ul>
-    <li>Telegram: <a href={SITE.social.telegram}>{SITE.social.telegram}</a></li>
-    <li>WhatsApp: <a href={SITE.social.whatsapp}>canal de Al Blanco News</a></li>
-    <li>X: <a href={SITE.social.x}>{SITE.social.x}</a></li>
-    <li>Facebook: <a href={SITE.social.facebook}>{SITE.social.facebook}</a></li>
+    {SOCIAL_LINKS.map((s) => <li>{s.label}: <a href={s.href} target="_blank" rel="noopener">{s.href.replace('https://', '')}</a></li>)}
   </ul>
   <h2>Publicidad</h2>
   <p>Para anunciarte en Al Blanco News visita nuestra página de <a href="/publicidad">publicidad</a>.</p>

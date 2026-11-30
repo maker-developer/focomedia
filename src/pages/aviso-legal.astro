@@ -5,7 +5,7 @@ import { SITE } from '../config/site';
 ---
 <PageLayout title="Aviso legal" description="Condiciones de uso del sitio web de Al Blanco News." eyebrow="Legal">
   <h2>Titularidad</h2>
-  <p>Este sitio web es propiedad de {SITE.name}. Contacto: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+  <p>Este sitio web es propiedad de {SITE.name}. Contacto: {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}.</p>
   <h2>Propiedad intelectual</h2>
   <p>Los textos, diseños, logotipos e ilustraciones de este sitio pertenecen a {SITE.name} o a sus autores. Se permite citar fragmentos con enlace a la fuente original. Para reproducir contenidos completos, solicita autorización.</p>
   <h2>Responsabilidad</h2>

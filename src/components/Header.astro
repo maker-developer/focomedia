@@ -1,7 +1,7 @@
 ---
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
-import { SECTIONS, SITE } from '../config/site';
+import { SECTIONS, SITE, SOCIAL_LINKS, NEWSLETTER } from '../config/site';
 import { formatDate } from '../lib/news';
 
 interface Props {
@@ -10,14 +10,8 @@ interface Props {
 }
 const { current, big = false } = Astro.props;
 const today = formatDate(new Date());
-const socials = [
-  { href: SITE.social.x, label: 'X', icon: 'x', size: 15 },
-  { href: SITE.social.telegram, label: 'Telegram', icon: 'telegram', size: 17 },
-  { href: SITE.social.whatsapp, label: 'WhatsApp', icon: 'whatsapp', size: 17 },
-  { href: SITE.social.facebook, label: 'Facebook', icon: 'facebook', size: 17 },
-  { href: SITE.social.instagram, label: 'Instagram', icon: 'instagram', size: 17 },
-  { href: SITE.social.youtube, label: 'YouTube', icon: 'youtube', size: 18 },
-] as const;
+const socials = SOCIAL_LINKS;
+const hasNewsletter = !!NEWSLETTER.action;
 ---
 <header class:list={['site-header', { big }]}>
   <div class="topbar">
@@ -53,7 +47,7 @@ const socials = [
         <Icon name="moon" size={19} class="i-moon" />
         <Icon name="sun" size={19} class="i-sun" />
       </button>
-      <a href="/#boletin" class="btn sub">Boletín</a>
+      {hasNewsletter && <a href="/#boletin" class="btn sub">Boletín</a>}
     </div>
   </div>
 
@@ -111,7 +105,7 @@ const socials = [
     <div class="quick">
       <a href="/ultimas"><Icon name="bolt" size={18} /> Lo último</a>
       <a href="/archivo"><Icon name="archive" size={18} /> Archivo</a>
-      <a href="/#boletin" data-menu-close><Icon name="mail" size={18} /> Boletín</a>
+      {hasNewsletter && <a href="/#boletin" data-menu-close><Icon name="mail" size={18} /> Boletín</a>}
     </div>
 
     <div class="sheet-foot">
@@ -487,7 +481,7 @@ const socials = [
   }
   .quick {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     gap: 8px;
     margin-top: 12px;
   }
@@ -668,7 +662,7 @@ const socials = [
       font-size: 12px;
     }
     .quick {
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
       gap: 6px;
     }
     .quick a {

@@ -29,7 +29,7 @@ Secretos: `ANTHROPIC_API_KEY`, `AB_TOKEN`. Variables: `AB_API` (p. ej. `https://
 4. Para cada tema (hasta `MAX_POR_EJECUCION`):
    1. Comprobar duplicados en el sitio: `GET {AB_API}/noticias?q=<palabras clave>&estado=todas`.
    2. Pedir a Claude una noticia **original** en español (no copiar frases), usando **solo** los datos presentes en las fuentes, con salida JSON que cumpla el esquema de `POST /noticias` de `AGENTS.md`: `titulo`, `entradilla`, `seccion`, `etiquetas`, `tipo`, `lugar`, `cuerpo` (Markdown), `fuentes` (con URL de cada fuente usada).
-   3. Forzar siempre: `autor: "redaccion-ia"`, `asistidoPorIA: true`, `estado: MODO`, sin `imagen` (las fotos las pone el editor).
+   3. Forzar siempre: `autor: "redaccion"`, `estado: MODO`, sin `imagen` salvo que sea propia o con licencia. No incluir menciones a la IA en el texto.
    4. Validar el JSON localmente; si la API responde `422`, enviar los `detalles` a Claude para corregir **una vez** y reintentar.
    5. Marcar los enlaces como procesados en KV.
 5. Registrar un resumen (creadas / omitidas / errores) con `console.log` (visible en Cloudflare Observability).

@@ -2,7 +2,7 @@
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import AdSlot from './AdSlot.astro';
-import { SECTIONS, SITE, FOOTER_LINKS } from '../config/site';
+import { SECTIONS, SITE, FOOTER_LINKS, SOCIAL_LINKS } from '../config/site';
 const year = new Date().getFullYear();
 ---
 <div class="container pre-footer"><AdSlot placement="footer" /></div>
@@ -13,12 +13,9 @@ const year = new Date().getFullYear();
         <Logo invert size="md" />
         <p>{SITE.description}</p>
         <div class="social">
-          <a href={SITE.social.x} aria-label="X" target="_blank" rel="noopener"><Icon name="x" size={16} /></a>
-          <a href={SITE.social.facebook} aria-label="Facebook" target="_blank" rel="noopener"><Icon name="facebook" size={18} /></a>
-          <a href={SITE.social.instagram} aria-label="Instagram" target="_blank" rel="noopener"><Icon name="instagram" size={18} /></a>
-          <a href={SITE.social.youtube} aria-label="YouTube" target="_blank" rel="noopener"><Icon name="youtube" size={19} /></a>
-          <a href={SITE.social.telegram} aria-label="Telegram" target="_blank" rel="noopener"><Icon name="telegram" size={18} /></a>
-          <a href={SITE.social.whatsapp} aria-label="WhatsApp" target="_blank" rel="noopener"><Icon name="whatsapp" size={18} /></a>
+          {SOCIAL_LINKS.map((s) => (
+            <a href={s.href} aria-label={s.label} target="_blank" rel="noopener"><Icon name={s.icon} size={s.size} /></a>
+          ))}
           <a href="/rss.xml" aria-label="RSS"><Icon name="rss" size={17} /></a>
         </div>
       </div>

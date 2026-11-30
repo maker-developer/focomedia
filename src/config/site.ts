@@ -12,20 +12,36 @@ export const SITE = {
   locale: 'es',
   ogLocale: 'es_ES',
   timeZone: 'America/Havana',
-  email: 'redaccion@alblanconews.com',
+  /** Correo de contacto. Vacío = no se muestra (aún no está configurado). */
+  email: '',
+  /** Redes sociales. Solo se muestran las que tienen enlace. */
   social: {
     x: 'https://x.com/alblanconews',
-    facebook: 'https://facebook.com/alblanconews',
-    instagram: 'https://instagram.com/alblanconews',
-    youtube: 'https://youtube.com/@alblanconews',
-    telegram: 'https://t.me/alblanconews',
-    whatsapp: 'https://whatsapp.com/channel/alblanconews',
-  },
+    facebook: '',
+    instagram: '',
+    youtube: '',
+    telegram: '',
+    whatsapp: '',
+  } as Record<'x' | 'facebook' | 'instagram' | 'youtube' | 'telegram' | 'whatsapp', string>,
   /** Noticias por página en las portadas de sección */
   pageSize: 12,
 } as const;
 
 /** Publicidad (Google AdSense) — se configura con variables de entorno. */
+/** Redes con enlace configurado, en orden de aparición */
+export const SOCIAL_LINKS = (
+  [
+    { key: 'x', label: 'X', icon: 'x', size: 15 },
+    { key: 'telegram', label: 'Telegram', icon: 'telegram', size: 17 },
+    { key: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp', size: 17 },
+    { key: 'facebook', label: 'Facebook', icon: 'facebook', size: 17 },
+    { key: 'instagram', label: 'Instagram', icon: 'instagram', size: 17 },
+    { key: 'youtube', label: 'YouTube', icon: 'youtube', size: 18 },
+  ] as const
+)
+  .map((s) => ({ ...s, href: SITE.social[s.key] }))
+  .filter((s) => !!s.href);
+
 export const ADS = {
   client: import.meta.env.PUBLIC_ADSENSE_CLIENT ?? '',
   /** Muestra cajas de muestra cuando aún no hay cuenta de AdSense configurada */

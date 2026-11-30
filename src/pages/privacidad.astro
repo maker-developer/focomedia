@@ -6,7 +6,7 @@ import { SITE } from '../config/site';
 <PageLayout title="Política de privacidad" description="Cómo recopilamos, usamos y protegemos tu información." eyebrow="Legal">
   <p><em>Última actualización: 30 de noviembre de 2026.</em></p>
   <h2>Responsable</h2>
-  <p>{SITE.name} ("nosotros") es responsable del tratamiento de los datos recogidos en este sitio. Contacto: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+  <p>{SITE.name} ("nosotros") es responsable del tratamiento de los datos recogidos en este sitio. Contacto: {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}.</p>
   <h2>Datos que recopilamos</h2>
   <ul>
     <li><strong>Boletín:</strong> tu correo electrónico, si te suscribes voluntariamente.</li>
@@ -18,7 +18,7 @@ import { SITE } from '../config/site';
   <h2>Analítica</h2>
   <p>Podemos usar Google Analytics para entender de forma agregada cómo se usa el sitio.</p>
   <h2>Tus derechos</h2>
-  <p>Puedes solicitar el acceso, rectificación o eliminación de tus datos escribiendo a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Los usuarios del Espacio Económico Europeo y del Reino Unido pueden gestionar su consentimiento mediante el aviso de cookies que se muestra al entrar al sitio.</p>
+  <p>Puedes solicitar el acceso, rectificación o eliminación de tus datos escribiendo a {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}. Los usuarios del Espacio Económico Europeo y del Reino Unido pueden gestionar su consentimiento mediante el aviso de cookies que se muestra al entrar al sitio.</p>
   <h2>Cambios</h2>
   <p>Podemos actualizar esta política. Publicaremos cualquier cambio en esta página.</p>
 </PageLayout>

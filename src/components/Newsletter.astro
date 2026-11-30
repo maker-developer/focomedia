@@ -6,6 +6,7 @@ interface Props {
 }
 const { variant = 'band' } = Astro.props;
 ---
+{NEWSLETTER.action && (
 <section id="boletin" class:list={['nl', variant]}>
   <div class="nl-in">
     <div class="copy">
@@ -22,6 +23,7 @@ const { variant = 'band' } = Astro.props;
     </form>
   </div>
 </section>
+)}
 
 <style>
   .nl.band {

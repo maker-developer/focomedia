@@ -12,5 +12,5 @@ import { SITE } from '../config/site';
     <li>Anuncios dentro del artículo y en el feed</li>
     <li>Patrocinio del boletín diario</li>
   </ul>
-  <p>Escríbenos a <a href={`mailto:${SITE.email}?subject=Publicidad`}>{SITE.email}</a> para recibir nuestro kit de medios.</p>
+  <p>Escríbenos a {SITE.email ? <a href={`mailto:${SITE.email}?subject=Publicidad`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>} para recibir nuestro kit de medios.</p>
 </PageLayout>

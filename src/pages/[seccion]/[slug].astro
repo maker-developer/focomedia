@@ -177,9 +177,6 @@ const ld = [
           </section>
         )}
 
-        {d.asistidoPorIA && (
-          <p class="notice ai"><Icon name="sparkle" size={16} /> Este artículo se elaboró con asistencia de herramientas de inteligencia artificial y fue revisado por el equipo editorial de Al Blanco News, según nuestros <a href="/principios-editoriales">principios editoriales</a>.</p>
-        )}
 
         {d.etiquetas.length > 0 && (
           <ul class="tags" aria-label="Etiquetas">
@@ -205,7 +202,7 @@ const ld = [
           </aside>
         )}
 
-        <p class="correction">¿Encontraste un error? <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Corrección: ' + d.titulo)}`}>Escríbenos</a> y lo corregiremos.</p>
+        <p class="correction">¿Encontraste un error? {SITE.email ? <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Corrección: ' + d.titulo)}`}>Escríbenos</a> : <a href={SITE.social.x} target="_blank" rel="noopener">Escríbenos en X</a>} y lo corregiremos.</p>
       </div>
 
       <aside class="a-side">

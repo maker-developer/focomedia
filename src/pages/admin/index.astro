@@ -78,7 +78,6 @@ const msg = sp.get('ok');
                 /{n.id}
                 {n.data.urgente && <span class="flag">Última hora</span>}
                 {n.data.destacado && <span class="flag">Destacada</span>}
-                {n.data.asistidoPorIA && <span class="flag ia">IA</span>}
                 {n.data.ejemplo && <span class="flag">Ejemplo</span>}
                 {n.data.modificadoPor && <span class="flag who" title={`Creada por ${n.data.creadoPor ?? '—'}`}>✎ {n.data.modificadoPor}</span>}
               </small>

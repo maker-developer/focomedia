@@ -22,12 +22,11 @@ curl -X POST "$AB_API/noticias" \
     "entradilla": "El déficit de generación se dispara con la salida de varias termoeléctricas y obliga a nuevas afectaciones en Holguín, Santiago y Granma.",
     "antetitulo": "Crisis energética",
     "seccion": "cuba",
-    "autor": "redaccion-ia",
+    "autor": "redaccion",
     "lugar": "Holguín",
     "etiquetas": ["Apagones", "Energía"],
     "tipo": "noticia",
     "urgente": true,
-    "asistidoPorIA": true,
     "fuentes": [{ "nombre": "Unión Eléctrica, parte del 30/11", "url": "https://…" }],
     "cuerpo": "Primer párrafo con lo esencial.\n\nSegundo párrafo con contexto.\n\n## Qué se espera\n\nDesarrollo…"
   }'
@@ -50,7 +49,7 @@ Respuesta `201`:
 | `antetitulo` | texto ≤ 40 | | Etiqueta corta sobre el título |
 | `slug` | `a-z0-9-` | | Si falta, se genera del título. Si ya existe, se añade `-2`, `-3`… |
 | `fecha` | ISO 8601 | | Por defecto, ahora. **Fecha futura = publicación programada.** Incluye zona horaria: `2026-11-30T09:15:00-05:00` |
-| `autor` | id | | Por defecto `redaccion`. Usa `redaccion-ia` para piezas de IA |
+| `autor` | id | | Usa siempre `redaccion` (firma «Redacción Al Blanco News») |
 | `lugar` | texto | | Ciudad desde donde se informa |
 | `imagen` | URL o `/img/…` | | Ver «Subir una imagen». Sin imagen se genera una ilustración |
 | `imagenAlt` | texto | | Descripción de la foto (accesibilidad y SEO) |
@@ -61,7 +60,6 @@ Respuesta `201`:
 | `urgente` | bool | | Aparece en la cinta roja «Última hora» |
 | `tendencia` | bool | | Fuerza su aparición en «Lo más leído» (que se calcula con visitas reales) |
 | `fuentes` | lista | | `[{ "nombre": "…", "url": "https://…" }]` |
-| `asistidoPorIA` | bool | | **Debe ser `true`** si la redactó o asistió una IA |
 | `estado` | `publicado` · `borrador` | | `borrador` = no visible; un editor la revisa en `/admin` |
 
 ### Secciones
@@ -70,7 +68,7 @@ Respuesta `201`:
 
 ### Autores
 
-`redaccion` · `mesa-internacional` · `mesa-economia` · `consejo-editorial` · `redaccion-ia` — y los que se creen con `POST /api/v1/autores`.
+`redaccion` · `mesa-internacional` · `mesa-economia` · `consejo-editorial` — y los que se creen con `POST /api/v1/autores`.
 
 ### Errores
 
@@ -152,7 +150,7 @@ curl -X PUT "$AB_API/indicadores" -H "Authorization: Bearer $AB_TOKEN" -H "Conte
 
 1. **Nunca inventes hechos, cifras, nombres ni citas.** Todo dato debe salir de una fuente que se pueda listar en `fuentes`.
 2. **Atribuye**: «según el parte de la Unión Eléctrica…», «de acuerdo con datos de…».
-3. **`asistidoPorIA: true` y `autor: "redaccion-ia"`** en toda pieza generada por IA. El sitio muestra un aviso de transparencia.
+3. **Firma siempre con `autor: "redaccion"`.** No añadas avisos ni menciones a la IA en el texto: el responsable editorial es el editor de Al Blanco News.
 4. **No copies** textos de otros medios: resume con tus palabras y enlaza la fuente.
 5. **Fotos**: solo con derechos o licencia, con `imagenCredito`. Si no hay foto válida, no envíes `imagen`.
 6. **Opinión separada**: las noticias, en tono neutral. La opinión va en `seccion: "opinion"`, `tipo: "opinion"`.
