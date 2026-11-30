@@ -35,6 +35,9 @@ const VIDA_MEDIA_TIPO: Record<Tipo, number> = {
   entrevista: 72,
   reportaje: 96,
   explicador: 120,
+  video: 24,
+  galeria: 48,
+  verificacion: 72,
 };
 
 /** Peso del criterio editorial */

@@ -82,3 +82,18 @@ export async function verifySession(env: Env, value: string | undefined) {
 }
 
 export const sessionMaxAge = SESSION_HOURS * 3600;
+
+/* ---------- Vista previa compartible de borradores ---------- */
+const secretoVista = (env: Env) => env.ADMIN_PASSWORD || env.API_TOKEN || '';
+
+/** Token para ver una noticia no publicada: /<seccion>/<slug>?vista=<token> */
+export async function tokenVista(env: Env, slug: string) {
+  const s = secretoVista(env);
+  return s ? (await hmac(s, `vista:${slug}`)).slice(0, 24) : '';
+}
+
+export async function vistaValida(env: Env, slug: string, token: string | null) {
+  if (!token || token.length !== 24) return false;
+  const esperado = await tokenVista(env, slug);
+  return !!esperado && timingSafeEqual(token, esperado);
+}

@@ -1,4 +1,6 @@
 ---
+import { vistaValida } from '../../lib/auth';
+import { incrustar } from '../../lib/incrustar';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Media from '../../components/Media.astro';
 import Kicker from '../../components/Kicker.astro';
@@ -25,19 +27,23 @@ import { getSection, SITE } from '../../config/site';
 
 const db = getDB(Astro.locals);
 const { seccion = '', slug = '' } = Astro.params;
-const noticia = await getNoticia(db, slug);
+// Vista previa de un borrador con enlace secreto (/…?vista=<token>)
+const enVista = await vistaValida(Astro.locals.cf.env, slug, Astro.url.searchParams.get('vista'));
+const noticia = await getNoticia(db, slug, enVista);
 
 if (!noticia) {
   const destino = await getRedireccion(db, `/${seccion}/${slug}`);
   if (destino) return Astro.redirect(destino, 301);
   return Astro.rewrite('/404');
 }
-if (noticia.data.estado === 'eliminado') {
+if (noticia.data.estado === 'eliminado' && !enVista) {
   Astro.response.status = 410;
   return Astro.rewrite('/eliminada');
 }
 // URL canónica: si la sección de la URL no coincide, redirige
-if (noticia.data.seccion !== seccion) return Astro.redirect(articleUrl(noticia), 301);
+if (noticia.data.seccion !== seccion && !enVista) return Astro.redirect(articleUrl(noticia), 301);
+const noPublicada = noticia.data.estado !== 'publicado' || noticia.data.fecha.getTime() > Date.now();
+if (enVista) Astro.response.headers.set('Cache-Control', 'private, no-store');
 
 const d = noticia.data;
 const section = getSection(d.seccion);
@@ -74,6 +80,25 @@ const [more, mostRead] = await Promise.all([
 const ogVersion = [...(d.titulo + (d.antetitulo ?? '') + d.seccion)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 const shareImage = d.imagen ?? `/og/${noticia.id}.png?v=${ogVersion}`;
 const imageAbs = new URL(shareImage, Astro.site).toString();
+// Video principal (archivo propio o enlace de una red); la foto hace de portada
+const incr = d.video ? incrustar(d.video, { poster: d.imagen, titulo: d.titulo }) : null;
+const videoPrincipal = incr?.html ?? null;
+const videoLd = incr
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: d.titulo,
+      description: d.entradilla,
+      thumbnailUrl: [imageAbs],
+      uploadDate: d.fecha.toISOString(),
+      ...(incr.red === 'video'
+        ? { contentUrl: new URL(d.video!, Astro.site).toString() }
+        : incr.embedUrl
+          ? { embedUrl: incr.embedUrl }
+          : {}),
+    }
+  : null;
+
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -103,6 +128,7 @@ const ld = [
       { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
     ],
   },
+  ...(videoLd ? [videoLd] : []),
 ];
 ---
 <BaseLayout
@@ -113,9 +139,15 @@ const ld = [
   current={d.seccion}
   jsonLd={ld}
   article={{ published: d.fecha, modified: d.actualizado, section: section.name, tags: d.etiquetas }}
+  noindex={enVista}
 >
+  {enVista && noPublicada && (
+    <div class="vista-banner" role="status">
+      <strong>Vista previa</strong> · {d.estado === 'borrador' ? 'Borrador: no está publicada' : d.estado === 'eliminado' ? 'Retirada del sitio' : 'Programada: aún no es visible'}. Solo la ve quien tiene este enlace.
+    </div>
+  )}
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
-  <span hidden data-vista={noticia.nid} data-palabras={d.palabras}></span>
+  {!noPublicada && <span hidden data-vista={noticia.nid} data-palabras={d.palabras}></span>}
 
   <article class="article">
     <header class="container a-head">
@@ -145,7 +177,11 @@ const ld = [
       </div>
     </header>
 
-    {d.imagen && <figure class="container a-figure">
+    {videoPrincipal && (
+      <div class="container a-video prose" set:html={videoPrincipal} />
+    )}
+
+    {d.imagen && !videoPrincipal && <figure class="container a-figure">
       <Media noticia={noticia} ratio="16 / 9" eager />
       {(d.imagenCredito || d.imagenAlt) && (
         <figcaption>
@@ -555,7 +591,38 @@ const ld = [
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  .a-video {
+    margin-bottom: 8px;
+  }
+  .a-video :global(.emb) {
+    max-width: 1000px;
+    margin: 0 auto 8px;
+  }
+  @media (max-width: 760px) {
+    .a-video {
+      padding-inline: 0;
+    }
+    .a-video :global(.yt),
+    .a-video :global(video),
+    .a-video :global(.ratio iframe) {
+      border-radius: 0;
+    }
+  }
+  .vista-banner {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: #b7791f;
+    color: #fff;
+    text-align: center;
+    font-size: 14px;
+    padding: 10px 16px;
+  }
 </style>
+
+<script>
+  import '../../scripts/incrustaciones';
+</script>
 
 <script>
   const bar = document.querySelector<HTMLElement>('[data-progress]');

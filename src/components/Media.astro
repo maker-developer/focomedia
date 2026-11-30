@@ -9,7 +9,7 @@ interface Props {
   class?: string;
 }
 const { noticia, ratio = '16 / 10', eager = false, class: cls, sizes } = Astro.props;
-const { imagen, imagenAlt, titulo, tipo } = noticia.data;
+const { imagen, imagenAlt, titulo, tipo, video } = noticia.data;
 // Sin foto no se reserva ningún hueco: la noticia se muestra solo con texto
 // Fotos copiadas a nuestro almacenamiento: dos tamaños, cada pantalla descarga el suyo
 const ext = imagen?.match(/^\/img\/ext\/([0-9a-f]+)\.(\w+)$/);
@@ -17,7 +17,7 @@ const srcset = ext ? `/img/ext/${ext[1]}-500.${ext[2]} 500w, ${imagen} 1280w` : 
 const tamanos = sizes ?? (eager ? '(max-width: 760px) 100vw, 60vw' : '(max-width: 640px) 50vw, 33vw');
 ---
 {!imagen ? (
-  tipo === 'en-vivo' && <span class="live solo"><i></i>En vivo</span>
+  tipo === 'en-vivo' ? <span class="live solo"><i></i>En vivo</span> : video ? <span class="vid solo"><b aria-hidden="true">▶</b> Video</span> : null
 ) : (
 <div class:list={['media', cls]} style={`aspect-ratio:${ratio}`}>
     <img
@@ -32,6 +32,7 @@ const tamanos = sizes ?? (eager ? '(max-width: 760px) 100vw, 60vw' : '(max-width
       onerror="this.parentElement.classList.add('broken');this.closest('.card,.row,.band-card,.r')?.classList.add('noimg')"
     />
   {tipo === 'en-vivo' && <span class="live"><i></i>En vivo</span>}
+  {video && tipo !== 'en-vivo' && <span class="vid" aria-label="Contiene video"><b aria-hidden="true">▶</b></span>}
 </div>
 )}
 
@@ -43,6 +44,36 @@ const tamanos = sizes ?? (eager ? '(max-width: 760px) 100vw, 60vw' : '(max-width
   .live.solo {
     position: static;
     align-self: flex-start;
+  }
+  /* Indicador de video */
+  .vid {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.65);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(4px);
+  }
+  .vid b {
+    font-size: 12px;
+  }
+  .vid.solo {
+    position: static;
+    align-self: flex-start;
+    height: 26px;
+    background: var(--ink);
+    text-transform: uppercase;
   }
   .live {
     position: absolute;

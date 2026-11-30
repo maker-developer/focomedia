@@ -3,10 +3,11 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 import NoticiaForm from '../../../components/admin/NoticiaForm.astro';
 import { getDB, getNoticia, listAutores, articleUrl } from '../../../lib/news';
 import { NoticiaPatchSchema, actualizarNoticia, eliminarNoticia, formatZodError, EditorError } from '../../../lib/editor';
-import { importarImagen } from '../../../lib/imagenes';
+import { importarImagen, importarCuerpo } from '../../../lib/imagenes';
 import { formToNoticia } from '../../../lib/adminForm';
 import { purge, pathsFor } from '../../../lib/cache';
 import { historial } from '../../../lib/registro';
+import { tokenVista } from '../../../lib/auth';
 import { formatDateTime } from '../../../lib/news';
 
 const db = getDB(Astro.locals);
@@ -37,11 +38,25 @@ if (Astro.request.method === 'POST') {
       purgar(pathsFor(noticia));
       return Astro.redirect('/admin?ok=' + encodeURIComponent('Noticia borrada definitivamente'));
     }
+    if (accion === 'deshacer') {
+      // Vuelve a dejar los campos como estaban antes de un cambio concreto del historial
+      const rid = Number(form.get('rid'));
+      const e = (await historial(db, 'noticia', noticia.nid, 200)).find((x) => x.id === rid);
+      if (!e?.antes) throw new EditorError('Ese cambio no tiene una versión anterior para restaurar');
+      const antes = JSON.parse(e.antes) as Record<string, unknown>;
+      delete antes.slug;
+      const parsed = NoticiaPatchSchema.safeParse(antes);
+      if (!parsed.success) throw new EditorError('No se pudo restaurar esa versión');
+      const n = await actualizarNoticia(db, slug, parsed.data);
+      purgar([...pathsFor(n), ...pathsFor(noticia)]);
+      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambio deshecho: se restauró la versión anterior')}`);
+    }
     valores = await formToNoticia(form, Astro.locals.cf.env.IMAGENES);
     const parsed = NoticiaPatchSchema.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
       if (parsed.data.imagen) parsed.data.imagen = (await importarImagen(Astro.locals.cf.env.IMAGENES, parsed.data.imagen)) ?? undefined;
+      if (parsed.data.cuerpo) parsed.data.cuerpo = (await importarCuerpo(Astro.locals.cf.env.IMAGENES, parsed.data.cuerpo)) ?? parsed.data.cuerpo;
       const n = await actualizarNoticia(db, slug, parsed.data);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);
@@ -53,11 +68,16 @@ if (Astro.request.method === 'POST') {
 const autores = await listAutores(db);
 const programada = noticia.data.estado === 'publicado' && noticia.data.fecha.getTime() > Date.now();
 const hist = await historial(db, 'noticia', noticia.nid, 50);
+const vistaUrl = `/${noticia.data.seccion}/${noticia.id}?vista=${await tokenVista(Astro.locals.cf.env, noticia.id)}`;
 ---
 <AdminLayout title={`Editar: ${noticia.data.titulo}`} wide>
   <div class="top">
     <a href="/admin" class="back">← Noticias</a>
-    {noticia.data.estado === 'publicado' && !programada && <a class="btn ghost" href={articleUrl(noticia)} target="_blank">Ver en el sitio ↗</a>}
+    <div class="acciones">
+      <button type="button" class="btn ghost" data-copiar={new URL(vistaUrl, Astro.url).toString()} title="Copia un enlace secreto para que otra persona revise la noticia antes de publicarla">Copiar enlace de revisión</button>
+      <a class="btn ghost" href={vistaUrl} target="_blank">Vista previa ↗</a>
+      {noticia.data.estado === 'publicado' && !programada && <a class="btn ghost" href={articleUrl(noticia)} target="_blank">Ver en el sitio ↗</a>}
+    </div>
   </div>
   <h1 class="h">Editar noticia</h1>
   {ok && <p class="flash ok">{ok}</p>}
@@ -84,14 +104,43 @@ const hist = await historial(db, 'noticia', noticia.nid, 50);
               <pre>{JSON.stringify(JSON.parse(e.antes), null, 2)}</pre>
             </details>
           )}
+          {e.antes && e.accion === 'editar' && (
+            <form method="post" class="undo">
+              <input type="hidden" name="accion" value="deshacer" />
+              <input type="hidden" name="rid" value={e.id} />
+              <button class="btn ghost sm" type="submit" data-confirmar="¿Restaurar los campos como estaban antes de este cambio?">Deshacer este cambio</button>
+            </form>
+          )}
         </li>
       ))}
       {hist.length === 0 && <li class="none">Sin cambios registrados todavía (las noticias anteriores al registro no tienen historial previo).</li>}
     </ol>
   </section>
 </AdminLayout>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.copiar!);
+        b.textContent = '¡Enlace copiado!';
+        setTimeout(() => (b.textContent = 'Copiar enlace de revisión'), 2200);
+      } catch {
+        prompt('Copia este enlace:', b.dataset.copiar);
+      }
+    }),
+  );
+  document.querySelectorAll<HTMLFormElement>('form.undo').forEach((f) =>
+    f.addEventListener('submit', (e) => {
+      const msg = f.querySelector<HTMLElement>('[data-confirmar]')?.dataset.confirmar;
+      if (msg && !confirm(msg)) e.preventDefault();
+    }),
+  );
+</script>
 <style>
-  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+  .undo { margin-top: 6px; }
+  .btn.sm { padding: 5px 12px; font-size: 12.5px; min-height: 0; }
   .back { color: var(--muted); font-weight: 600; }
   .back:hover { color: var(--accent); }
   .h { margin-bottom: 18px; }

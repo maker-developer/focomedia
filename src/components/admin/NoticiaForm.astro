@@ -52,9 +52,24 @@ const estadoActual = d?.estado;
         <button type="button" data-md="\n- |" title="Lista">• Lista</button>
         <button type="button" data-md="[|](https://)" title="Enlace">Enlace</button>
       </div>
+      <div class="toolbar insert" aria-label="Insertar">
+        <span class="tl">Insertar:</span>
+        <button type="button" data-insert="red" title="Pega el enlace de una publicación de X, Instagram, Facebook, YouTube, TikTok, Telegram, Vimeo o Spotify">📎 Publicación de red</button>
+        <button type="button" data-insert="foto" title="Sube una foto y la coloca en el texto">🖼 Foto</button>
+        <button type="button" data-insert="video" title="Sube un video (MP4, máx. 95 MB) y lo coloca en el texto">🎬 Video</button>
+        <button type="button" data-md="\n:::galeria Título de la galería\n![Descripción de la foto](/img/…)\n![Descripción de la foto](/img/…)\n:::\n|" title="Galería de fotos con visor a pantalla completa">Galería</button>
+        <button type="button" data-md="\n:::claves\n- |\n- \n- \n:::\n" title="Recuadro con los puntos clave">Las claves</button>
+        <button type="button" data-md="\n:::contexto\n|\n:::\n" title="Recuadro de contexto o antecedentes">Contexto</button>
+        <button type="button" data-md="\n:::cita Nombre, cargo\n|\n:::\n" title="Cita grande destacada">Cita destacada</button>
+        <button type="button" data-md="\n:::veredicto falso\n|\n:::\n" title="Veredicto de verificación: falso, enganoso, parcial, sin-contexto, sin-pruebas o verdadero">Veredicto</button>
+        <button type="button" data-insert="directo" title="Nueva entrada con la hora de La Habana (para directos)">⏱ Entrada en directo</button>
+        <input type="file" hidden data-subir accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime" />
+        <span class="subiendo" data-estado hidden></span>
+      </div>
       <textarea name="cuerpo" rows="22" required minlength="50" class="mono" id="cuerpo">{val('cuerpo', noticia?.body ?? '')}</textarea>
       <div class="preview prose" id="preview" hidden></div>
-      <small><span id="words">0</span> palabras · Párrafos separados por una línea en blanco. <code>## Subtítulo</code>, <code>**negrita**</code>, <code>&gt; cita</code>, <code>- lista</code>, <code>[texto](https://enlace)</code>.</small>
+      <small><span id="words">0</span> palabras · Párrafos separados por una línea en blanco. <code>## Subtítulo</code>, <code>**negrita**</code>, <code>&gt; cita</code>, <code>- lista</code>, <code>[texto](https://enlace)</code>. Un enlace de X, Instagram, Facebook, YouTube o TikTok <strong>solo en su línea</strong> se muestra como la publicación.</small>
+      <p class="restaurar" data-restaurar hidden>Hay cambios sin guardar de <b data-cuando></b>. <button type="button" data-recuperar>Recuperar</button> <button type="button" data-descartar>Descartar</button></p>
     </div>
 
     <label class="field">
@@ -80,6 +95,12 @@ const estadoActual = d?.estado;
       </label>
       {estadoActual === 'eliminado' && <p class="flash err">Esta noticia está retirada (la URL responde «contenido retirado»).</p>}
       <button class="btn" type="submit" name="accion" value="guardar">{noticia ? 'Guardar cambios' : 'Crear noticia'}</button>
+    </div>
+
+    <div class="panel box calidad">
+      <h3>Control de calidad</h3>
+      <ul data-calidad></ul>
+      <small>Avisos, no bloquean: ayudan a que la noticia rinda mejor en portada y en Google.</small>
     </div>
 
     <div class="panel box">
@@ -127,7 +148,7 @@ const estadoActual = d?.estado;
       <label class="field">
         <span>…o URL de la imagen</span>
         <input type="text" name="imagen" value={val('imagen', d?.imagen ?? '')} placeholder="https://… o /img/…" />
-        <small>Sin imagen se genera una ilustración automática.</small>
+        <small>Sin imagen, la noticia se muestra solo con texto (sin hueco).</small>
       </label>
       <label class="field">
         <span>Descripción (alt)</span>
@@ -136,6 +157,19 @@ const estadoActual = d?.estado;
       <label class="field">
         <span>Crédito</span>
         <input type="text" name="imagenCredito" value={val('imagenCredito', d?.imagenCredito ?? '')} placeholder="Foto: Agencia X" />
+      </label>
+    </div>
+
+    <div class="panel box">
+      <h3>Video principal</h3>
+      <label class="field">
+        <span>Subir video <small>(MP4, máx. 95 MB)</small></span>
+        <input type="file" name="video_archivo" accept="video/mp4,video/webm,video/quicktime" />
+      </label>
+      <label class="field">
+        <span>…o enlace del video</span>
+        <input type="text" name="video" value={val('video', d?.video ?? '')} placeholder="YouTube, Facebook, X, Instagram, TikTok…" />
+        <small>Sustituye a la foto en la cabecera de la noticia; la foto se usa como portada del video.</small>
       </label>
     </div>
 
@@ -234,6 +268,75 @@ const estadoActual = d?.estado;
   }
   .toolbar button:hover {
     border-color: var(--ink);
+  }
+  .toolbar.insert {
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px dashed var(--rule);
+  }
+  .toolbar .tl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-right: 2px;
+  }
+  .subiendo {
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .restaurar {
+    margin-top: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fff6e0;
+    color: #7a5300;
+    font-size: 13px;
+  }
+  .restaurar button {
+    border: 1px solid currentColor;
+    background: transparent;
+    color: inherit;
+    border-radius: 5px;
+    padding: 2px 8px;
+    margin-left: 4px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .calidad ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .calidad :global(li) {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    line-height: 1.35;
+  }
+  .calidad :global(li b) {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: #fff;
+    margin-top: 1px;
+  }
+  .calidad :global(li.ok b) {
+    background: #1e7a3c;
+  }
+  .calidad :global(li.av b) {
+    background: #b7791f;
+  }
+  .calidad :global(li.ok) {
+    color: var(--muted);
   }
   .preview {
     border: 1px solid var(--rule);
@@ -376,4 +479,132 @@ const estadoActual = d?.estado;
   addEventListener('beforeunload', (e) => {
     if (dirty) e.preventDefault();
   });
+
+  /* ---------- Insertar en el cuerpo ---------- */
+  const insertar = (texto: string) => {
+    if (!ta) return;
+    const { selectionStart: s, value } = ta;
+    const antes = value.slice(0, s);
+    const sep = antes && !antes.endsWith('\n\n') ? (antes.endsWith('\n') ? '\n' : '\n\n') : '';
+    const bloque = `${sep}${texto}\n\n`;
+    ta.value = antes + bloque + value.slice(s);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = s + bloque.length;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const subir = document.querySelector<HTMLInputElement>('[data-subir]');
+  const estado = document.querySelector<HTMLElement>('[data-estado]');
+  document.querySelectorAll<HTMLButtonElement>('[data-insert]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const que = btn.dataset.insert;
+      if (que === 'red') {
+        const url = prompt('Pega el enlace de la publicación (X, Instagram, Facebook, YouTube, TikTok, Telegram, Vimeo o Spotify):');
+        if (url && /^https?:\/\//.test(url.trim())) insertar(url.trim());
+      } else if (que === 'foto' || que === 'video') {
+        if (!subir) return;
+        subir.accept = que === 'foto' ? 'image/jpeg,image/png,image/webp,image/avif' : 'video/mp4,video/webm,video/quicktime';
+        subir.click();
+      } else if (que === 'directo') {
+        const hora = new Intl.DateTimeFormat('es-ES', { timeZone: 'America/Havana', hour: '2-digit', minute: '2-digit' }).format(new Date());
+        insertar(`## ${hora} · Título de la actualización\n\nTexto de la actualización.`);
+      }
+    }),
+  );
+  subir?.addEventListener('change', async () => {
+    const f = subir.files?.[0];
+    if (!f) return;
+    if (estado) (estado.hidden = false), (estado.textContent = `Subiendo ${f.name}…`);
+    try {
+      const fd = new FormData();
+      fd.append('archivo', f);
+      const r = await fetch('/admin/subir', { method: 'POST', body: fd });
+      const j = (await r.json()) as { url?: string; tipo?: string; error?: string };
+      if (!r.ok || !j.url) throw new Error(j.error ?? 'Error al subir');
+      if (j.tipo === 'video') insertar(j.url);
+      else {
+        const desc = prompt('Descripción de la foto (y crédito si es de terceros):', '') ?? '';
+        insertar(`![${desc.replace(/[[\]]/g, '')}](${j.url})`);
+      }
+      if (estado) estado.textContent = '✓ Subido';
+    } catch (e) {
+      if (estado) estado.textContent = `⚠ ${(e as Error).message}`;
+    } finally {
+      subir.value = '';
+      setTimeout(() => estado && (estado.hidden = true), 3500);
+    }
+  });
+
+  /* ---------- Control de calidad en vivo ---------- */
+  const lista = document.querySelector<HTMLElement>('[data-calidad]');
+  const campo = (n: string) => (form?.elements.namedItem(n) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null)?.value?.trim() ?? '';
+  const revisar = () => {
+    if (!lista || !ta) return;
+    const titulo = campo('titulo');
+    const entr = campo('entradilla');
+    const tipo = campo('tipo');
+    const etq = campo('etiquetas').split(',').map((x) => x.trim()).filter(Boolean);
+    const fuentes = campo('fuentes').split('\n').filter((l) => l.trim());
+    const imagen = campo('imagen') || ((form?.elements.namedItem('archivo') as HTMLInputElement | null)?.files?.length ? 'nueva' : '');
+    const credito = campo('imagenCredito');
+    const palabras = countWords(ta.value);
+    const subt = /^##\s/m.test(ta.value);
+    const minPal = ['reportaje', 'explicador', 'analisis', 'entrevista'].includes(tipo) ? 800 : ['en-vivo', 'video', 'galeria'].includes(tipo) ? 80 : 300;
+    const checks: [boolean, string][] = [
+      [titulo.length >= 60 && titulo.length <= 100, `Título de 60–100 caracteres (ahora ${titulo.length})`],
+      [!/[!¡]|\?{2,}|\b(increíble|impactante|no creerás)\b/i.test(titulo), 'Título informativo, sin tono sensacionalista'],
+      [entr.length >= 80, 'Entradilla que explique qué pasó y por qué importa'],
+      [palabras >= minPal, `Extensión adecuada (${palabras} de ${minPal}+ palabras)`],
+      [palabras < 400 || subt || tipo === 'en-vivo', 'Subtítulos (##) en textos de más de 400 palabras'],
+      [etq.length >= 2 && etq.length <= 5, `2–5 etiquetas (ahora ${etq.length})`],
+      [fuentes.length >= 1 || tipo === 'opinion', 'Al menos una fuente citada'],
+      ...(imagen ? [[!!credito, 'Crédito de la foto (obligatorio si es de terceros)'] as [boolean, string]] : []),
+      [!!imagen || !!campo('video'), 'Foto o video principal (rinde mejor en portada y redes)'],
+    ];
+    lista.innerHTML = checks.map(([ok, t]) => `<li class="${ok ? 'ok' : 'av'}"><b>${ok ? '✓' : '!'}</b><span>${t}</span></li>`).join('');
+  };
+  form?.addEventListener('input', revisar);
+  form?.addEventListener('change', revisar);
+  revisar();
+
+  /* ---------- Autoguardado en este navegador ---------- */
+  const clave = `abn-borrador:${location.pathname}`;
+  const CAMPOS = ['antetitulo', 'titulo', 'entradilla', 'cuerpo', 'fuentes', 'etiquetas', 'lugar', 'imagen', 'imagenAlt', 'imagenCredito', 'video'];
+  const foto = () => Object.fromEntries(CAMPOS.map((c) => [c, campo(c)]));
+  const inicial = JSON.stringify(foto());
+  let guardadoTimer = 0;
+  form?.addEventListener('input', () => {
+    clearTimeout(guardadoTimer);
+    guardadoTimer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(clave, JSON.stringify({ t: Date.now(), v: foto() }));
+      } catch {}
+    }, 800);
+  });
+  form?.addEventListener('submit', () => {
+    try {
+      localStorage.removeItem(clave);
+    } catch {}
+  });
+  try {
+    const guardado = JSON.parse(localStorage.getItem(clave) ?? 'null') as { t: number; v: Record<string, string> } | null;
+    const aviso = document.querySelector<HTMLElement>('[data-restaurar]');
+    if (guardado && JSON.stringify(guardado.v) !== inicial && Date.now() - guardado.t < 7 * 86400_000 && aviso) {
+      aviso.hidden = false;
+      aviso.querySelector('[data-cuando]')!.textContent = new Date(guardado.t).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+      aviso.querySelector('[data-recuperar]')!.addEventListener('click', () => {
+        for (const [c, v] of Object.entries(guardado.v)) {
+          const el = form?.elements.namedItem(c) as HTMLInputElement | HTMLTextAreaElement | null;
+          if (el) el.value = v;
+        }
+        aviso.hidden = true;
+        form?.dispatchEvent(new Event('input'));
+      });
+      aviso.querySelector('[data-descartar]')!.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(clave);
+        } catch {}
+        aviso.hidden = true;
+      });
+    }
+  } catch {}
 </script>

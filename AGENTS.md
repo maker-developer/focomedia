@@ -51,11 +51,12 @@ Respuesta `201`:
 | `fecha` | ISO 8601 | | Por defecto, ahora. **Fecha futura = publicación programada.** Incluye zona horaria: `2026-11-30T09:15:00-05:00` |
 | `autor` | id | | Usa siempre `redaccion` (firma «Redacción Al Blanco News») |
 | `lugar` | texto | | Ciudad desde donde se informa |
-| `imagen` | URL o `/img/…` | | Ver «Subir una imagen». Sin imagen se genera una ilustración |
+| `imagen` | URL o `/img/…` | | Ver «Subir una imagen». Sin imagen la noticia se muestra solo con texto |
+| `video` | URL o `/video/…` | | Video principal (ver «Videos»). Sustituye a la foto en la cabecera |
 | `imagenAlt` | texto | | Descripción de la foto (accesibilidad y SEO) |
 | `imagenCredito` | texto | | **Obligatorio si la foto es de terceros** |
 | `etiquetas` | lista (máx. 10) | | 2–5 temas con mayúscula inicial: `["Apagones", "Energía"]` |
-| `tipo` | id | | `noticia` · `analisis` · `opinion` · `reportaje` · `entrevista` · `explicador` · `en-vivo` |
+| `tipo` | id | | `noticia` · `analisis` · `opinion` · `reportaje` · `entrevista` · `explicador` · `en-vivo` · `video` · `galeria` · `verificacion` |
 | `destacado` | bool | | Candidata a principal de portada |
 | `urgente` | bool | | Aparece en la cinta roja «Última hora» |
 | `tendencia` | bool | | Fuerza su aparición en «Lo más leído» (que se calcula con visitas reales) |
@@ -131,6 +132,45 @@ curl -X POST "$AB_API/imagenes?nombre=apagon-holguin" -H "Authorization: Bearer 
 Respuesta: `{ "url": "/img/2026/11/apagon-holguin-1a2b3c4d.jpg" }` → úsala en el campo `imagen`. JPG, PNG, WebP, AVIF o GIF, máx. 10 MB. Recomendado: 1600 px de ancho, horizontal 16:9.
 
 **Fotos de otras webs (p. ej. Wikimedia Commons):** puedes poner la URL directamente en `imagen`. Al publicar, el sitio **la copia a su propio almacenamiento** en dos tamaños (1280 px y 500 px) y guarda la ruta `/img/ext/…`. Así carga rápido en móviles y no depende de la otra web. Siempre con `imagenCredito` (autor y licencia, p. ej. «Foto: Nombre / Wikimedia Commons, CC BY-SA 4.0»). Para copiar las fotos externas de noticias antiguas: `POST /api/v1/imagenes/importar` (por tandas, repetir hasta `pendientes: 0`).
+
+## 5b. Videos
+
+```bash
+curl -X POST "$AB_API/videos" -H "Authorization: Bearer $AB_TOKEN" -F "archivo=@video.mp4"   # MP4, WebM o MOV, máx. 95 MB
+```
+
+Respuesta: `{ "url": "/video/2026/11/nombre-1a2b3c4d.mp4" }`. Úsala en el campo **`video`** (video principal: sustituye a la foto en la cabecera; la foto hace de portada) o en el cuerpo, sola en su línea. El campo `video` también acepta enlaces de YouTube, Facebook, X, Instagram, TikTok o Vimeo. Videos más largos: súbelos a YouTube o Facebook y pega el enlace.
+
+## 5c. Formatos dentro del cuerpo (Markdown)
+
+- **Publicaciones de redes:** pega el enlace **solo en su línea** y se muestra la publicación real: X, Instagram (posts y reels), Facebook (posts y videos), YouTube (incluidos Shorts), TikTok, Telegram (canales públicos), Vimeo, Spotify. Un enlace suelto de cualquier otra web se muestra como tarjeta.
+- **Foto en el texto:** `![Descripción](/img/… "Foto: autor")` en su propia línea. Las fotos externas del cuerpo también se copian solas a nuestro almacenamiento.
+- **Recuadros:**
+  ```
+  :::claves
+  - Punto clave 1
+  - Punto clave 2
+  :::
+
+  :::contexto Título opcional
+  Antecedentes…
+  :::
+
+  :::cita Nombre, cargo
+  La frase textual.
+  :::
+
+  :::veredicto falso        (falso · enganoso · parcial · sin-contexto · sin-pruebas · verdadero)
+  Explicación del veredicto.
+  :::
+
+  :::galeria Título de la galería
+  ![Descripción](/img/a.jpg "Foto: autor")
+  ![Descripción](/img/b.jpg)
+  :::
+  ```
+- **Directos** (`tipo: "en-vivo"`): cada actualización con un subtítulo que empiece por la hora: `## 14:32 · Llega la corriente a Holguín`. Pon la más reciente arriba.
+- **Tipos nuevos:** `video` (pieza cuyo centro es un video), `galeria` (fotogalería) y `verificacion` (comprobación de un bulo; usa `:::veredicto`).
 
 ## 6. Tasas de cambio (portada)
 

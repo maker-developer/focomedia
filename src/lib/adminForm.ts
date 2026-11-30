@@ -1,5 +1,5 @@
 import { habanaToIso } from './tiempo';
-import { guardarImagen } from './imagenes';
+import { guardarImagen, guardarVideo } from './imagenes';
 
 /** Convierte el formulario del panel en el objeto que esperan NoticiaInput / NoticiaPatchSchema */
 export async function formToNoticia(form: FormData, bucket: R2Bucket | undefined) {
@@ -13,6 +13,12 @@ export async function formToNoticia(form: FormData, bucket: R2Bucket | undefined
   const archivo = form.get('archivo');
   if (archivo && typeof archivo !== 'string' && archivo.size > 0) {
     imagen = await guardarImagen(bucket, await archivo.arrayBuffer(), archivo.type, archivo.name);
+  }
+
+  let video = s('video');
+  const videoArchivo = form.get('video_archivo');
+  if (videoArchivo && typeof videoArchivo !== 'string' && videoArchivo.size > 0) {
+    video = await guardarVideo(bucket, await videoArchivo.arrayBuffer(), videoArchivo.type, videoArchivo.name);
   }
 
   const fuentes = s('fuentes')
@@ -36,6 +42,7 @@ export async function formToNoticia(form: FormData, bucket: R2Bucket | undefined
     imagen: imagen || null,
     imagenAlt: s('imagenAlt') || null,
     imagenCredito: s('imagenCredito') || null,
+    video: video || null,
     etiquetas: s('etiquetas')
       .split(',')
       .map((t) => t.trim())

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { json, readJSON, handle } from '../../../../lib/api';
 import { NoticiaPatchSchema, actualizarNoticia, eliminarNoticia } from '../../../../lib/editor';
-import { importarImagen } from '../../../../lib/imagenes';
+import { importarImagen, importarCuerpo } from '../../../../lib/imagenes';
 import { getDB, getNoticia, toJSON } from '../../../../lib/news';
 import { purge, pathsFor } from '../../../../lib/cache';
 
@@ -18,6 +18,7 @@ export const PATCH: APIRoute = ({ locals, params, request, site }) =>
     const prev = await getNoticia(db, params.slug ?? '', true);
     const patch = NoticiaPatchSchema.parse(await readJSON(request));
     if (patch.imagen) patch.imagen = (await importarImagen(locals.cf.env.IMAGENES, patch.imagen)) ?? undefined;
+    if (patch.cuerpo) patch.cuerpo = (await importarCuerpo(locals.cf.env.IMAGENES, patch.cuerpo)) ?? patch.cuerpo;
     const n = await actualizarNoticia(db, params.slug ?? '', patch, locals.agente ?? 'api');
     locals.cf.ctx.waitUntil(purge(site, [...pathsFor(n), ...(prev ? pathsFor(prev) : [])]));
     return json(200, { ok: true, noticia: toJSON(n, site) });

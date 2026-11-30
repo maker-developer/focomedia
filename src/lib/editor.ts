@@ -19,6 +19,7 @@ function instantanea(n: Noticia) {
     fecha: d.fecha.toISOString(),
     imagen: d.imagen ?? null,
     imagenCredito: d.imagenCredito ?? null,
+    video: d.video ?? null,
     etiquetas: d.etiquetas,
     fuentes: d.fuentes,
     destacado: d.destacado,
@@ -31,7 +32,7 @@ function instantanea(n: Noticia) {
    Validación de entrada (API y panel)
    ========================================================= */
 
-const tipos = ['noticia', 'analisis', 'opinion', 'reportaje', 'entrevista', 'explicador', 'en-vivo'] as const;
+const tipos = ['noticia', 'analisis', 'opinion', 'reportaje', 'entrevista', 'explicador', 'en-vivo', 'video', 'galeria', 'verificacion'] as const;
 const fecha = z
   .string()
   .refine((s) => !Number.isNaN(Date.parse(s)), 'Fecha inválida: usa ISO 8601, p. ej. 2026-11-30T09:15:00-05:00');
@@ -57,6 +58,8 @@ const campos = {
   imagen: urlOrPath.nullable(),
   imagenAlt: z.string().max(300).nullable(),
   imagenCredito: z.string().max(200).nullable(),
+  /** Video principal: archivo propio (/video/…) o enlace de YouTube, Facebook, X, Instagram, TikTok… */
+  video: urlOrPath.nullable(),
   etiquetas: z.array(z.string().trim().min(2).max(40)).max(10),
   tipo: z.enum(tipos),
   destacado: z.boolean(),
@@ -81,6 +84,7 @@ export const NoticiaInput = z.object({
   imagen: campos.imagen.optional(),
   imagenAlt: campos.imagenAlt.optional(),
   imagenCredito: campos.imagenCredito.optional(),
+  video: campos.video.optional(),
   etiquetas: campos.etiquetas.default([]),
   tipo: campos.tipo.default('noticia'),
   destacado: campos.destacado.default(false),
@@ -168,8 +172,8 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 
     .prepare(
       `INSERT INTO noticias (slug, titulo, entradilla, antetitulo, fecha, actualizado, seccion, autor, lugar, imagen,
         imagen_alt, imagen_credito, etiquetas, tipo, destacado, urgente, tendencia, fuentes, asistido_ia, ejemplo, estado,
-        cuerpo_md, cuerpo_html, palabras, creado, modificado, creado_por, modificado_por)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        cuerpo_md, cuerpo_html, palabras, creado, modificado, creado_por, modificado_por, video)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       slug,
@@ -200,6 +204,7 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 
       now,
       actor,
       actor,
+      input.video || null,
     )
     .first<{ id: number }>();
   if (!r) throw new EditorError('No se pudo guardar la noticia', 500);
@@ -235,6 +240,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
     imagen: patch.imagen === undefined ? d.imagen : patch.imagen,
     imagenAlt: patch.imagenAlt === undefined ? d.imagenAlt : patch.imagenAlt,
     imagenCredito: patch.imagenCredito === undefined ? d.imagenCredito : patch.imagenCredito,
+    video: patch.video === undefined ? d.video : patch.video,
     etiquetas: patch.etiquetas ?? d.etiquetas,
     tipo: patch.tipo ?? d.tipo,
     destacado: patch.destacado ?? d.destacado,
@@ -264,7 +270,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
       .prepare(
         `UPDATE noticias SET slug=?, titulo=?, entradilla=?, antetitulo=?, fecha=?, actualizado=?, seccion=?, autor=?, lugar=?,
           imagen=?, imagen_alt=?, imagen_credito=?, etiquetas=?, tipo=?, destacado=?, urgente=?, tendencia=?, fuentes=?,
-          asistido_ia=?, ejemplo=?, estado=?, cuerpo_md=?, cuerpo_html=?, palabras=?, modificado=?, modificado_por=? WHERE id=?`,
+          asistido_ia=?, ejemplo=?, estado=?, cuerpo_md=?, cuerpo_html=?, palabras=?, modificado=?, modificado_por=?, video=? WHERE id=?`,
       )
       .bind(
         slug,
@@ -293,6 +299,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
         countWords(merged.cuerpo),
         nowIso(),
         actor,
+        merged.video || null,
         prev.nid,
       ),
     ...sideTables(db, prev.nid, merged, temas),

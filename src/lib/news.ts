@@ -5,7 +5,7 @@ import { SITE, type SectionId } from '../config/site';
    Tipos
    ========================================================= */
 
-export type Tipo = 'noticia' | 'analisis' | 'opinion' | 'reportaje' | 'entrevista' | 'explicador' | 'en-vivo';
+export type Tipo = 'noticia' | 'analisis' | 'opinion' | 'reportaje' | 'entrevista' | 'explicador' | 'en-vivo' | 'video' | 'galeria' | 'verificacion';
 export type Estado = 'publicado' | 'borrador' | 'eliminado';
 
 export interface Fuente {
@@ -34,6 +34,7 @@ export interface Noticia {
     imagen?: string;
     imagenAlt?: string;
     imagenCredito?: string;
+    video?: string;
     etiquetas: string[];
     tipo: Tipo;
     destacado: boolean;
@@ -80,7 +81,7 @@ export function getDB(locals: App.Locals): D1Database {
 
 const LIST_COLS = `n.id, n.slug, n.titulo, n.entradilla, n.antetitulo, n.fecha, n.actualizado, n.seccion, n.autor,
   n.lugar, n.imagen, n.imagen_alt, n.imagen_credito, n.etiquetas, n.tipo, n.destacado, n.urgente, n.tendencia,
-  n.fuentes, n.asistido_ia, n.ejemplo, n.estado, n.palabras, n.creado_por, n.modificado_por`;
+  n.fuentes, n.asistido_ia, n.ejemplo, n.estado, n.palabras, n.creado_por, n.modificado_por, n.video`;
 const FULL_COLS = `${LIST_COLS}, n.cuerpo_md, n.cuerpo_html`;
 export const LIST_COLS_PUBLIC = LIST_COLS;
 
@@ -111,6 +112,7 @@ export function rowToNoticia(r: Row): Noticia {
       imagen: opt(r.imagen),
       imagenAlt: opt(r.imagen_alt),
       imagenCredito: opt(r.imagen_credito),
+      video: opt(r.video),
       etiquetas: parseJSON<string[]>(r.etiquetas, []),
       tipo: String(r.tipo) as Tipo,
       destacado: !!r.destacado,
@@ -438,6 +440,9 @@ export const TIPO_LABEL: Record<string, string> = {
   entrevista: 'Entrevista',
   explicador: 'Explicador',
   'en-vivo': 'En vivo',
+  video: 'Video',
+  galeria: 'Galería',
+  verificacion: 'Verificación',
 };
 
 /* =========================================================
@@ -483,6 +488,7 @@ export function toJSON(n: Noticia, site?: URL, conCuerpo = false) {
     imagen: d.imagen ?? null,
     imagenAlt: d.imagenAlt ?? null,
     imagenCredito: d.imagenCredito ?? null,
+    video: d.video ?? null,
     etiquetas: d.etiquetas,
     tipo: d.tipo,
     destacado: d.destacado,

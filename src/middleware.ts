@@ -37,7 +37,7 @@ const PANEL: Record<string, string> = {
     "media-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
-    "frame-src 'none'",
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com https://www.facebook.com https://www.tiktok.com https://t.me https://open.spotify.com https://platform.twitter.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -90,7 +90,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   // Archivos subidos: llevan sus propias cabeceras aisladas (sandbox)
-  if (pathname.startsWith('/img/')) return blindar(await next());
+  if (pathname.startsWith('/img/') || pathname.startsWith('/video/')) return blindar(await next());
   if (ctx.isPrerendered || !env) return blindar(await next(), PUBLICO);
 
   // ---------- API de agentes ----------
@@ -118,7 +118,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   // ---------- Páginas públicas: caché en el borde ----------
-  const cache = ctx.request.method === 'GET' && !pathname.startsWith('/api/') ? edgeCache() : null;
+  // Las vistas previas de borradores nunca se guardan en caché
+  const cache = ctx.request.method === 'GET' && !pathname.startsWith('/api/') && !ctx.url.searchParams.has('vista') ? edgeCache() : null;
   // La clave incluye la versión publicada: tras cada despliegue no se sirven páginas viejas
   const keyUrl = new URL(ctx.url);
   keyUrl.searchParams.set('__v', __BUILD_ID__);

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { json, readJSON, handle } from '../../../../lib/api';
 import { NoticiaInput, crearNoticia } from '../../../../lib/editor';
-import { importarImagen } from '../../../../lib/imagenes';
+import { importarImagen, importarCuerpo } from '../../../../lib/imagenes';
 import { getDB, listAdmin, toJSON, type Estado } from '../../../../lib/news';
 import { purge, pathsFor } from '../../../../lib/cache';
 
@@ -26,6 +26,7 @@ export const POST: APIRoute = ({ locals, request, site }) =>
     const input = NoticiaInput.parse(await readJSON(request));
     // Una foto externa se copia a nuestro almacenamiento (más ligera y sin depender de otra web)
     input.imagen = (await importarImagen(locals.cf.env.IMAGENES, input.imagen)) ?? undefined;
+    input.cuerpo = (await importarCuerpo(locals.cf.env.IMAGENES, input.cuerpo)) ?? input.cuerpo;
     const n = await crearNoticia(getDB(locals), input, locals.agente ?? 'api');
     locals.cf.ctx.waitUntil(purge(site, pathsFor(n)));
     return json(201, { ok: true, noticia: toJSON(n, site) });
