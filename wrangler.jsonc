@@ -19,15 +19,12 @@
       "database_id": "5b274989-5f5f-4af7-bea3-4181efd29158",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
 
-  // Fotos (Cloudflare R2) — OPCIONAL. Sin esto, las fotos se ponen por URL y la subida
-  // desde el panel/API queda desactivada. Para activarlo:
-  //   1) Activa R2 en el panel de Cloudflare  2) npx wrangler r2 bucket create alblanco-imagenes
-  //   3) Descomenta este bloque (y la coma de arriba) y vuelve a desplegar
-  // "r2_buckets": [
-  //   { "binding": "IMAGENES", "bucket_name": "alblanco-imagenes" }
-  // ]
+  // Fotos (Cloudflare R2)
+  "r2_buckets": [
+    { "binding": "IMAGENES", "bucket_name": "alblanco-imagenes" }
+  ]
 
   // Secretos (NO van aquí): npx wrangler secret put API_TOKEN
   //                         npx wrangler secret put ADMIN_PASSWORD
