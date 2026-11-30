@@ -25,6 +25,6 @@ export const PUT: APIRoute = ({ locals, request, site }) =>
       .bind(JSON.stringify(data))
       .run();
     await registrar(getDB(locals), { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: locals.agente ?? 'api', despues: data });
-    locals.runtime.ctx.waitUntil(purge(site, ['/']));
+    locals.cf.ctx.waitUntil(purge(site, ['/']));
     return json(200, { ok: true, indicadores: data });
   });

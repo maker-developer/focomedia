@@ -6,7 +6,7 @@ import { guardarImagen } from '../../../lib/imagenes';
 import { getDenuncia, actualizarDenuncia, borrarDenuncia, ESTADOS, esImagen, esVideo, tamano, type EstadoDenuncia } from '../../../lib/denuncias';
 
 const db = getDB(Astro.locals);
-const bucket = Astro.locals.runtime.env.IMAGENES;
+const bucket = Astro.locals.cf.env.IMAGENES;
 const id = Number(Astro.params.id);
 let d = Number.isFinite(id) ? await getDenuncia(db, id) : null;
 if (!d) return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent('Esa denuncia no existe'));

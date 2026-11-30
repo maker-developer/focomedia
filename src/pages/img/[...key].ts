@@ -5,7 +5,7 @@ import { cabecerasArchivo } from '../../lib/seguridad';
 export const GET: APIRoute = async ({ locals, params, request }) => {
   const key = params.key ?? '';
   if (!/^[\w\-/.]+$/.test(key) || key.includes('..') || key.startsWith('denuncias/')) return new Response('No encontrado', { status: 404 });
-  const bucket = locals.runtime.env.IMAGENES;
+  const bucket = locals.cf.env.IMAGENES;
   const inm = request.headers.get('if-none-match')?.replace(/^W\//, '').replace(/"/g, '');
   const obj = await bucket?.get(key, inm ? { onlyIf: { etagDoesNotMatch: inm } } : undefined);
   if (!obj) return new Response('No encontrado', { status: 404 });

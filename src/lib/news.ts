@@ -72,7 +72,7 @@ type Row = Record<string, unknown>;
    ========================================================= */
 
 export function getDB(locals: App.Locals): D1Database {
-  const db = locals.runtime?.env?.DB;
+  const db = locals.cf?.env?.DB;
   if (!db) throw new Error('No hay base de datos D1 (binding "DB"). Revisa wrangler.jsonc.');
   return db;
 }

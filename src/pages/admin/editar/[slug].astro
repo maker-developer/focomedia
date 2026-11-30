@@ -20,7 +20,7 @@ const ok = Astro.url.searchParams.get('ok');
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const accion = String(form.get('accion') ?? 'guardar');
-  const purgar = (paths: string[]) => Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, paths));
+  const purgar = (paths: string[]) => Astro.locals.cf.ctx.waitUntil(purge(Astro.site, paths));
   try {
     if (accion === 'retirar') {
       await eliminarNoticia(db, slug, false);
@@ -36,7 +36,7 @@ if (Astro.request.method === 'POST') {
       purgar(pathsFor(noticia));
       return Astro.redirect('/admin?ok=' + encodeURIComponent('Noticia borrada definitivamente'));
     }
-    valores = await formToNoticia(form, Astro.locals.runtime.env.IMAGENES);
+    valores = await formToNoticia(form, Astro.locals.cf.env.IMAGENES);
     const parsed = NoticiaPatchSchema.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {

@@ -5,7 +5,7 @@ import { listarDenuncias, purgarAntiguas, ESTADOS, type EstadoDenuncia } from '.
 
 const estado = (Astro.url.searchParams.get('estado') || 'nueva') as EstadoDenuncia | 'todas';
 // Aplica el plazo de conservación (24 meses) en segundo plano
-Astro.locals.runtime.ctx.waitUntil(purgarAntiguas(getDB(Astro.locals), Astro.locals.runtime.env.IMAGENES).catch(() => 0));
+Astro.locals.cf.ctx.waitUntil(purgarAntiguas(getDB(Astro.locals), Astro.locals.cf.env.IMAGENES).catch(() => 0));
 const { items, conteo } = await listarDenuncias(getDB(Astro.locals), estado === 'todas' ? undefined : estado, 100);
 const total = Object.values(conteo).reduce((a, b) => a + b, 0);
 const ok = Astro.url.searchParams.get('ok');

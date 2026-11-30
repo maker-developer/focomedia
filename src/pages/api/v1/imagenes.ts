@@ -11,7 +11,7 @@ import { EditorError } from '../../../lib/editor';
  */
 export const POST: APIRoute = ({ locals, request, url, site }) =>
   handle(async () => {
-    const bucket = locals.runtime.env.IMAGENES;
+    const bucket = locals.cf.env.IMAGENES;
     const ct = request.headers.get('content-type') ?? '';
     let ruta: string;
     if (ct.startsWith('multipart/form-data')) {

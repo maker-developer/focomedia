@@ -24,6 +24,6 @@ export const POST: APIRoute = ({ locals, request, site }) =>
   handle(async () => {
     const input = NoticiaInput.parse(await readJSON(request));
     const n = await crearNoticia(getDB(locals), input, locals.agente ?? 'api');
-    locals.runtime.ctx.waitUntil(purge(site, pathsFor(n)));
+    locals.cf.ctx.waitUntil(purge(site, pathsFor(n)));
     return json(201, { ok: true, noticia: toJSON(n, site) });
   });

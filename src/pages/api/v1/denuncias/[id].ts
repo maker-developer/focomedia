@@ -13,7 +13,7 @@ export const GET: APIRoute = ({ locals, params, url }) =>
     const n = url.searchParams.get('archivo');
     if (n !== null) {
       const a = d.archivos[Number(n)];
-      const obj = a ? await locals.runtime.env.IMAGENES?.get(a.key) : null;
+      const obj = a ? await locals.cf.env.IMAGENES?.get(a.key) : null;
       if (!a || !obj || !('body' in obj)) return json(404, { error: 'Archivo no encontrado' });
       return new Response(obj.body, { headers: cabecerasArchivo(a.tipo) });
     }

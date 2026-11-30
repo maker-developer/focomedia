@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
+import { env as cfEnv } from 'cloudflare:workers';
 import { checkApiToken, verifySession, COOKIE } from './lib/auth';
 import { edgeCache, EDGE_TTL } from './lib/cache';
 
@@ -76,7 +77,10 @@ function blindar(res: Response, ...grupos: Record<string, string>[]) {
 
 export const onRequest = defineMiddleware(async (ctx, next) => {
   const { pathname } = ctx.url;
-  const env = ctx.locals.runtime?.env;
+  // Puente con los servicios de Cloudflare (base de datos, archivos, tareas en segundo plano)
+  const cf = (ctx.locals as unknown as { cfContext?: ExecutionContext }).cfContext;
+  ctx.locals.cf = { env: cfEnv as unknown as Env, ctx: cf ?? ({ waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext) };
+  const env = ctx.isPrerendered ? undefined : ctx.locals.cf.env;
 
   // www → dominio principal (una sola versión del sitio para Google)
   if (ctx.url.hostname.startsWith('www.')) {
@@ -91,7 +95,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   // ---------- API de agentes ----------
   if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
-    const agente = await checkApiToken(ctx.request, env, (p) => ctx.locals.runtime.ctx.waitUntil(p));
+    const agente = await checkApiToken(ctx.request, env, (p) => ctx.locals.cf.ctx.waitUntil(p));
     if (!agente) {
       return blindar(json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <tu clave de API>.' }), API);
     }
@@ -135,7 +139,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const copy = res.clone();
     const stored = new Response(copy.body, copy);
     stored.headers.set('Cache-Control', `public, s-maxage=${EDGE_TTL}`);
-    ctx.locals.runtime.ctx.waitUntil(cache.put(key, stored));
+    ctx.locals.cf.ctx.waitUntil(cache.put(key, stored));
   }
   if ((res.headers.get('Content-Type') ?? '').includes('text/html')) res.headers.set('Cache-Control', BROWSER);
   return res;

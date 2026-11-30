@@ -39,41 +39,62 @@ const urlOrPath = z
   .max(2000)
   .refine((s) => s === '' || /^https?:\/\//.test(s) || s.startsWith('/'), 'Debe ser una URL https:// o una ruta /…');
 
-export const NoticiaInput = z.object({
+/** Campos de una noticia SIN valores por defecto (base para crear y para editar) */
+const campos = {
   slug: z
     .string()
     .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'El slug solo admite minúsculas, números y guiones')
-    .max(120)
-    .optional(),
+    .max(120),
   titulo: z.string().trim().min(10).max(160),
   entradilla: z.string().trim().min(20).max(320),
-  antetitulo: z.string().trim().max(40).optional().nullable(),
-  fecha: fecha.optional(),
-  actualizado: fecha.optional().nullable(),
+  antetitulo: z.string().trim().max(40).nullable(),
+  fecha: fecha,
+  actualizado: fecha.nullable(),
   seccion: z.enum(SECTION_IDS),
-  autor: z.string().default('redaccion'),
-  lugar: z.string().trim().max(80).optional().nullable(),
-  imagen: urlOrPath.optional().nullable(),
-  imagenAlt: z.string().max(300).optional().nullable(),
-  imagenCredito: z.string().max(200).optional().nullable(),
-  etiquetas: z.array(z.string().trim().min(2).max(40)).max(10).default([]),
-  tipo: z.enum(tipos).default('noticia'),
-  destacado: z.boolean().default(false),
-  urgente: z.boolean().default(false),
-  tendencia: z.boolean().default(false),
-  fuentes: z
-    .array(z.object({ nombre: z.string().min(2).max(200), url: z.string().url().optional() }))
-    .max(20)
-    .default([]),
-  asistidoPorIA: z.boolean().default(false),
-  ejemplo: z.boolean().default(false),
-  estado: z.enum(['publicado', 'borrador']).default('publicado'),
+  autor: z.string(),
+  lugar: z.string().trim().max(80).nullable(),
+  imagen: urlOrPath.nullable(),
+  imagenAlt: z.string().max(300).nullable(),
+  imagenCredito: z.string().max(200).nullable(),
+  etiquetas: z.array(z.string().trim().min(2).max(40)).max(10),
+  tipo: z.enum(tipos),
+  destacado: z.boolean(),
+  urgente: z.boolean(),
+  tendencia: z.boolean(),
+  fuentes: z.array(z.object({ nombre: z.string().min(2).max(200), url: z.string().url().optional() })).max(20),
+  asistidoPorIA: z.boolean(),
+  ejemplo: z.boolean(),
+  estado: z.enum(['publicado', 'borrador']),
   cuerpo: z.string().min(50, 'El cuerpo debe tener al menos 50 caracteres').max(200_000),
+};
+
+/** Crear: obligatorios + valores por defecto */
+export const NoticiaInput = z.object({
+  ...campos,
+  slug: campos.slug.optional(),
+  antetitulo: campos.antetitulo.optional(),
+  fecha: campos.fecha.optional(),
+  actualizado: campos.actualizado.optional(),
+  autor: campos.autor.default('redaccion'),
+  lugar: campos.lugar.optional(),
+  imagen: campos.imagen.optional(),
+  imagenAlt: campos.imagenAlt.optional(),
+  imagenCredito: campos.imagenCredito.optional(),
+  etiquetas: campos.etiquetas.default([]),
+  tipo: campos.tipo.default('noticia'),
+  destacado: campos.destacado.default(false),
+  urgente: campos.urgente.default(false),
+  tendencia: campos.tendencia.default(false),
+  fuentes: campos.fuentes.default([]),
+  asistidoPorIA: campos.asistidoPorIA.default(false),
+  ejemplo: campos.ejemplo.default(false),
+  estado: campos.estado.default('publicado'),
 });
 export type NoticiaInput = z.infer<typeof NoticiaInput>;
 
 /** Para PATCH: todos los campos opcionales y sin valores por defecto */
-export const NoticiaPatchSchema = NoticiaInput.partial().extend({
+/** Editar: todos opcionales y SIN valores por defecto (un campo ausente no se toca) */
+export const NoticiaPatchSchema = z.object(campos).partial().extend({
   estado: z.enum(['publicado', 'borrador', 'eliminado']).optional(),
 });
 export type NoticiaPatchInput = z.infer<typeof NoticiaPatchSchema>;

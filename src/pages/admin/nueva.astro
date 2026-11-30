@@ -12,12 +12,12 @@ let valores: Record<string, unknown> | null = null;
 
 if (Astro.request.method === 'POST') {
   try {
-    valores = await formToNoticia(await Astro.request.formData(), Astro.locals.runtime.env.IMAGENES);
+    valores = await formToNoticia(await Astro.request.formData(), Astro.locals.cf.env.IMAGENES);
     const parsed = NoticiaInput.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
       const n = await crearNoticia(db, parsed.data);
-      Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, pathsFor(n)));
+      Astro.locals.cf.ctx.waitUntil(purge(Astro.site, pathsFor(n)));
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Noticia creada')}`);
     }
   } catch (e) {

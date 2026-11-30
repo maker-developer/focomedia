@@ -14,10 +14,10 @@ interface Env {
   ADMIN_PASSWORD?: string;
 }
 
-type Runtime = import('@astrojs/cloudflare').Runtime<Env>;
-
 declare namespace App {
-  interface Locals extends Runtime {
+  interface Locals {
+    /** Acceso a los servicios de Cloudflare (lo rellena el middleware) */
+    cf: { env: Env; ctx: ExecutionContext };
     admin?: boolean;
     /** Nombre del agente autenticado en la API */
     agente?: string;

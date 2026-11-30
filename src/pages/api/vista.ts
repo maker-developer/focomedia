@@ -9,7 +9,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (/bot|crawler|spider|preview/i.test(ua)) return new Response(null, { status: 204 });
   const dia = new Date().toISOString().slice(0, 10);
   const db = getDB(locals);
-  locals.runtime.ctx.waitUntil(
+  locals.cf.ctx.waitUntil(
     db
       .prepare(
         `INSERT INTO vistas (noticia_id, dia, n) SELECT id, ?, 1 FROM noticias WHERE id = ? AND estado = 'publicado'

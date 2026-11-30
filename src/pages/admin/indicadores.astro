@@ -34,7 +34,7 @@ if (Astro.request.method === 'POST') {
       .bind(JSON.stringify(parsed.data))
       .run();
     await registrar(db, { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: 'panel', despues: parsed.data });
-    Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, ['/']));
+    Astro.locals.cf.ctx.waitUntil(purge(Astro.site, ['/']));
     msg = 'Tasas actualizadas';
   }
 }

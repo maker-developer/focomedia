@@ -5,7 +5,7 @@ import { adminEnabled, checkPassword, createSession, COOKIE, sessionMaxAge } fro
 import { getDB } from '../../lib/news';
 import { ipHashLogin, loginBloqueado, anotarIntento, LOGIN } from '../../lib/seguridad';
 
-const env = Astro.locals.runtime.env;
+const env = Astro.locals.cf.env;
 const volverRaw = Astro.url.searchParams.get('volver') ?? '/admin';
 const volver = volverRaw.startsWith('/admin') ? volverRaw : '/admin';
 let error = '';

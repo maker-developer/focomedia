@@ -8,8 +8,9 @@ const SITE_URL = process.env.SITE_URL || 'https://alblanconews.com';
 export default defineConfig({
   site: SITE_URL,
   output: 'server',
+  // No usamos sesiones de Astro (el panel tiene su propia sesión firmada)
+  session: { driver: 'null' },
   adapter: cloudflare({
-    platformProxy: { enabled: true },
     imageService: 'passthrough',
   }),
   trailingSlash: 'never',

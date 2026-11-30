@@ -35,7 +35,7 @@ if (Astro.request.method === 'POST') {
         if (!parsed.success) errores = formatZodError(parsed.error).map((e) => e.error);
         else {
           const files = form.getAll('archivos').filter((f): f is File => typeof f !== 'string');
-          const archivos = await guardarArchivos(Astro.locals.runtime.env.IMAGENES, files);
+          const archivos = await guardarArchivos(Astro.locals.cf.env.IMAGENES, files);
           enviada = await crearDenuncia(db, parsed.data, archivos, hash, LEGAL.version);
         }
       }
