@@ -36,7 +36,7 @@ const fecha = data ? new Date(data.actualizado) : null;
             <span class="code">{t.moneda}</span>
             <span class="name">{t.nombre}</span>
             {l ? (
-              <svg class="mini" viewBox="0 0 64 22" width="64" height="22" aria-hidden="true">
+              <svg class="mini" viewBox="0 0 64 22" width="64" height="22" preserveAspectRatio="none" aria-hidden="true">
                 <path d={l.d} />
                 <circle cx={l.ult[0]} cy={l.ult[1]} r="2.5" />
               </svg>
@@ -87,7 +87,7 @@ const fecha = data ? new Date(data.actualizado) : null;
   }
   li {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 64px auto 56px;
+    grid-template-columns: 44px minmax(0, 1fr) 64px 84px 58px;
     align-items: center;
     gap: 8px;
     padding: 9px 0;
@@ -107,12 +107,16 @@ const fecha = data ? new Date(data.actualizado) : null;
     font-size: 13px;
   }
   .val {
+    text-align: right;
+    white-space: nowrap;
     font-family: var(--font-display);
     font-weight: 700;
     font-size: 21px;
     font-variation-settings: 'opsz' 72;
   }
   .chg {
+    text-align: right;
+    white-space: nowrap;
     font-size: 12px;
     font-weight: 700;
     text-align: right;

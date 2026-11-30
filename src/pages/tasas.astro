@@ -41,7 +41,7 @@ const desc = principal
                 <span class="m-code">{t.moneda}</span>
                 <span class="m-val">{t.valor.toLocaleString('es-ES')}<small> CUP</small></span>
                 <span class:list={['m-dif', dif === null ? 'flat' : dif > 0 ? 'up' : dif < 0 ? 'down' : 'flat']}>
-                  {dif === null ? '—' : <>{`${dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '■ '}${dif.toLocaleString('es-ES', { maximumFractionDigits: 1 })}`}<span class="h24"> · 24 h</span></>}
+                  {dif === null ? '—' : <>{`${dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '■ '}${dif.toLocaleString('es-ES', { maximumFractionDigits: 2 })}`}<span class="h24"> · 24 h</span></>}
                 </span>
               </button>
             );
