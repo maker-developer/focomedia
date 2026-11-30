@@ -24,6 +24,7 @@ import {
 import { getSection, SECTIONS, SITE, type SectionId } from '../config/site';
 
 const db = getDB(Astro.locals);
+const hoy = formatShort(new Date());
 
 // Una sola ida y vuelta a la base de datos para toda la portada
 const enLaMiraTipos = ['reportaje', 'explicador', 'analisis', 'entrevista'] as const;
@@ -98,7 +99,7 @@ const homeLd = {
               <a href={articleUrl(n)}>
                 <time datetime={n.data.fecha.toISOString()}>
                   <b data-fmt="time" data-ts={n.data.fecha.toISOString()}>{formatTime(n.data.fecha)}</b>
-                  <span data-fmt="short" data-ts={n.data.fecha.toISOString()}>{formatShort(n.data.fecha)}</span>
+                  {formatShort(n.data.fecha) !== hoy && <span data-fmt="short" data-ts={n.data.fecha.toISOString()}>{formatShort(n.data.fecha)}</span>}
                 </time>
                 <span class="tl-body">
                   <span class="tl-sec">{getSection(n.data.seccion).short ?? getSection(n.data.seccion).name}</span>
@@ -128,7 +129,7 @@ const homeLd = {
         </div>
         <div class="band-grid">
           {enLaMira.map((n, i) => (
-            <a href={articleUrl(n)} class:list={['band-card', { big: i === 0 }]}>
+            <a href={articleUrl(n)} class:list={['band-card', { big: i === 0, noimg: !n.data.imagen }]}>
               <Media noticia={n} ratio={i === 0 ? '4 / 3' : '16 / 10'} />
               <div class="bc-body">
                 <span class="kicker">{getSection(n.data.seccion).name}<span class="dot"></span><span class="bc-type">{TIPO_LABEL[n.data.tipo]}</span></span>
@@ -331,6 +332,9 @@ const homeLd = {
 
   .ad-row {
     padding-block: 8px 44px;
+  }
+  .ad-row:not(:has(ins[data-ad-status='filled'])) {
+    padding-block: 0 12px;
   }
 
   /* Banda En la mira */
@@ -616,6 +620,9 @@ const homeLd = {
     }
     .band-card:not(.big) h3 {
       font-size: 17px;
+    }
+    .band-card.noimg:not(.big) :global(.media) {
+      display: none;
     }
     .op-grid {
       display: flex;

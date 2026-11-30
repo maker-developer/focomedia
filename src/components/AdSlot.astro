@@ -64,6 +64,16 @@ const format = placement === 'inArticle' ? 'fluid' : 'auto';
   .ad ins {
     width: 100%;
   }
+  /* Mientras AdSense no sirva un anuncio, el espacio no ocupa nada */
+  .ad ins:not([data-ad-status='filled']) {
+    min-height: 0 !important;
+  }
+  .ad:not(:has(ins[data-ad-status='filled'])):not(.placeholder) {
+    gap: 0;
+  }
+  .ad:not(:has(ins[data-ad-status='filled'])):not(.placeholder) .ad-label {
+    display: none;
+  }
   .leaderboard .box,
   .leaderboard ins {
     max-width: 970px;

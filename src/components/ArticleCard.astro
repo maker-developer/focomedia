@@ -16,7 +16,7 @@ const href = articleUrl(noticia);
 const d = noticia.data;
 const dek = showDek ?? (variant === 'lead' || variant === 'feature');
 ---
-<article class:list={['card', variant]}>
+<article class:list={['card', variant, { noimg: !d.imagen }]}>
   <a href={href} class="wrap">
     {showImage && variant !== 'compact' && (
       <Media noticia={noticia} eager={eager} ratio={variant === 'horizontal' ? '1 / 1' : variant === 'lead' ? '16 / 9' : '16 / 10'} />
@@ -144,6 +144,11 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
       border-radius: 0;
     }
     .feature .dek {
+      display: none;
+    }
+    /* Sin foto real: fila de texto limpia, sin ilustración */
+    .standard.noimg :global(.media),
+    .horizontal.noimg :global(.media) {
       display: none;
     }
   }

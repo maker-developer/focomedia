@@ -85,6 +85,21 @@ const { items } = Astro.props;
     margin-right: 8px;
     font-variant-numeric: tabular-nums;
   }
+  @media (max-width: 760px) {
+    .ticker-in {
+      height: 38px;
+      gap: 10px;
+    }
+    .label {
+      font-size: 10px;
+      padding: 5px 8px;
+      letter-spacing: 0.06em;
+    }
+    .track {
+      gap: 28px;
+      font-size: 13px;
+    }
+  }
   @keyframes scroll {
     to { transform: translateX(-50%); }
   }

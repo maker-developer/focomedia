@@ -139,6 +139,7 @@ const ld = [orgLd, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])]
         date: { day: 'numeric', month: 'long', year: 'numeric' },
         time: { hour: '2-digit', minute: '2-digit' },
         short: { day: 'numeric', month: 'short' },
+        dshort: { day: 'numeric', month: 'short' },
       };
       try {
         document.querySelectorAll<HTMLElement>('[data-fmt]').forEach((el) => {
@@ -148,6 +149,10 @@ const ld = [orgLd, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])]
           let s = new Intl.DateTimeFormat('es-ES', { ...o, timeZone: TZ }).format(new Date(iso));
           if (el.dataset.fmt === 'datetime') s = s.replace(',', ' ·');
           if (el.dataset.fmt === 'short') s = s.replace('.', '');
+          if (el.dataset.fmt === 'dshort') {
+            const t = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(iso));
+            s = s.replace('.', '') + ' · ' + t;
+          }
           el.textContent = s;
         });
       } catch {}

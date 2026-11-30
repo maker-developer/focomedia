@@ -54,6 +54,9 @@ const year = new Date().getFullYear();
   .pre-footer {
     padding-block: 48px 40px;
   }
+  .pre-footer:not(:has(ins[data-ad-status='filled'])) {
+    padding-block: 32px 0;
+  }
   .site-footer {
     background: var(--band);
     color: var(--band-ink);

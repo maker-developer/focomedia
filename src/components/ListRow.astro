@@ -9,7 +9,7 @@ interface Props {
 const { noticia } = Astro.props;
 const d = noticia.data;
 ---
-<article class="row">
+<article class:list={["row", { noimg: !d.imagen }]}>
   <a href={articleUrl(noticia)}>
     <Media noticia={noticia} />
     <div class="b">
@@ -46,6 +46,12 @@ const d = noticia.data;
     a {
       grid-template-columns: 1fr 110px;
       gap: 14px;
+    }
+    .noimg a {
+      grid-template-columns: 1fr;
+    }
+    .noimg a :global(.media) {
+      display: none;
     }
     a :global(.media) {
       order: 2;

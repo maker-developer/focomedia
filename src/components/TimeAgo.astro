@@ -1,9 +1,11 @@
 ---
-import { formatDateTime } from '../lib/news';
+import { formatDateTime, formatDayTime } from '../lib/news';
 interface Props {
   date: Date;
   class?: string;
+  /** Fecha completa ("27 de noviembre de 2026 a las 18:30") en lugar de compacta ("27 nov · 18:30") */
+  long?: boolean;
 }
-const { date, class: cls } = Astro.props;
+const { date, class: cls, long = false } = Astro.props;
 ---
-<time class={cls} datetime={date.toISOString()} data-relative data-fmt="datetime">{formatDateTime(date)}</time>
+<time class={cls} datetime={date.toISOString()} data-relative data-fmt={long ? 'datetime' : 'dshort'}>{long ? formatDateTime(date) : formatDayTime(date)}</time>

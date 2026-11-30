@@ -178,9 +178,21 @@ p {
   font-weight: 600;
   letter-spacing: 0;
   color: var(--accent);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.kicker > * {
+  flex: none;
+}
+.kicker .extra,
+.kicker > span:last-child {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .kicker a:hover {
   text-decoration: underline;

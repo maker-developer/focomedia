@@ -14,7 +14,7 @@ const { noticia, ratio = '16 / 10', eager = false, class: cls } = Astro.props;
 const { imagen, imagenAlt, titulo, seccion, tipo } = noticia.data;
 const section = getSection(seccion);
 /** Ilustraciones en grafito con acentos rojos de marca (sin colores por sección) */
-const COVER = '#3b3b40';
+const COVER = '#1c2c52';
 void section;
 ---
 <div class:list={['media', cls]} style={`aspect-ratio:${ratio};--sc:${COVER}`}>

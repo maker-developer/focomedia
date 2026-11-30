@@ -68,6 +68,11 @@ const socials = [
             </a>
           </li>
         ))}
+        <li class="all-li">
+          <button type="button" class="all" data-menu-open aria-controls="menu" aria-expanded="false">
+            Todas <Icon name="grid" size={14} />
+          </button>
+        </li>
       </ul>
     </div>
   </nav>
@@ -285,6 +290,26 @@ const socials = [
   }
   .nav ul::-webkit-scrollbar {
     display: none;
+  }
+  .all-li {
+    display: none;
+  }
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 7px 0 7px 6px;
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--paper-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    cursor: pointer;
   }
   .nav a:not(.nav-logo) {
     display: block;
@@ -567,9 +592,38 @@ const socials = [
     .mh-right {
       gap: 0;
     }
+    .nav-in {
+      padding-inline: 0;
+    }
+    .nav ul {
+      gap: 0;
+      padding-inline: calc(var(--gutter) - 9px) var(--gutter);
+      scroll-snap-type: x proximity;
+      scroll-padding-inline: var(--gutter);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 36px), transparent);
+    }
+    .nav ul.at-start {
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+    }
+    .nav ul.at-end {
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px);
+      mask-image: linear-gradient(90deg, transparent 0, #000 14px);
+    }
+    .nav li {
+      scroll-snap-align: start;
+    }
     .nav a:not(.nav-logo) {
-      padding: 11px 10px;
+      padding: 12px 9px;
       font-size: 14px;
+    }
+    .nav a:not(.nav-logo)::after {
+      left: 9px;
+      right: 9px;
+    }
+    .all-li {
+      display: block;
     }
     .nav.stuck .nav-logo {
       display: none;
@@ -713,5 +767,13 @@ const socials = [
     const active = nav.querySelector<HTMLElement>('a.active');
     const list = nav.querySelector<HTMLElement>('[data-nav-scroll]');
     if (active && list) list.scrollLeft = active.offsetLeft - list.clientWidth / 2 + active.clientWidth / 2;
+    // Degradado solo donde hay más contenido por deslizar
+    const edges = () => {
+      if (!list) return;
+      list.classList.toggle('at-start', list.scrollLeft < 4);
+      list.classList.toggle('at-end', list.scrollLeft + list.clientWidth >= list.scrollWidth - 4);
+    };
+    list?.addEventListener('scroll', edges, { passive: true });
+    edges();
   }
 </script>

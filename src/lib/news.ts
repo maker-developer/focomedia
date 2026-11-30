@@ -364,6 +364,8 @@ export const formatDate = (d: Date) => dateFmt.format(d);
 export const formatDateTime = (d: Date) => dateTimeFmt.format(d).replace(',', ' ·');
 export const formatTime = (d: Date) => timeFmt.format(d);
 export const formatShort = (d: Date) => shortFmt.format(d).replace('.', '');
+/** "27 nov · 18:30" (fechas compactas en tarjetas) */
+export const formatDayTime = (d: Date) => `${formatShort(d)} · ${formatTime(d)}`;
 export const formatMonth = (ym: string) => {
   const s = monthFmt.format(new Date(`${ym}-15T12:00:00Z`));
   return s.charAt(0).toUpperCase() + s.slice(1);
