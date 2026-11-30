@@ -11,12 +11,12 @@
   "observability": { "enabled": true },
 
   // Base de datos de noticias (Cloudflare D1)
-  // 1) npx wrangler d1 create alblanco   2) pega aquí el database_id que te devuelve
+  // Creada con: npx wrangler d1 create alblanco
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "alblanco",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "5b274989-5f5f-4af7-bea3-4181efd29158",
       "migrations_dir": "migrations"
     }
   ]
