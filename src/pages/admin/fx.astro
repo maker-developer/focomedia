@@ -43,8 +43,8 @@ if (Astro.request.method === 'POST') {
 const ind = await getIndicadores(db);
 const filas = [...(ind?.tasas ?? []), { moneda: '', nombre: '', valor: 0, cambio: 0 }];
 ---
-<AdminLayout title="Tasas de cambio">
-  <h1 class="h">Tasas de cambio</h1>
+<AdminLayout title="FX · tasas de cambio">
+  <h1 class="h">FX · tasas de cambio</h1>
   <p class="sub">Aparecen en la portada, en el recuadro «Tasas en Cuba». También se pueden actualizar por la API (<code>PUT /api/v1/indicadores</code>).</p>
   {msg && <p class="flash ok">{msg}</p>}
   {err && <p class="flash err">{err}</p>}

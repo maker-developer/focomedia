@@ -7,7 +7,7 @@ import { ROLES } from '../../lib/permisos';
 
 const u = Astro.locals.usuario!;
 const db = getDB(Astro.locals);
-const primera = Astro.url.searchParams.has('primera');
+const primera = Astro.url.searchParams.has('onboarding');
 let msg = '';
 let err = '';
 
@@ -31,8 +31,8 @@ if (Astro.request.method === 'POST' && u.id > 0) {
   }
 }
 ---
-<AdminLayout title="Mi cuenta">
-  <h1 class="h">Mi cuenta</h1>
+<AdminLayout title="Account">
+  <h1 class="h">Account</h1>
   <p class="sub"><strong>{u.nombre}</strong>{u.email && <> · {u.email}</>} · {ROLES[u.rol]}</p>
   {u.id === 0 ? (
     <p class="panel nota">Entras como propietario con la contraseña maestra. Se cambia en Cloudflare (secreto <code>ADMIN_PASSWORD</code>).</p>

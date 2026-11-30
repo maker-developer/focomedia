@@ -1,5 +1,5 @@
 /**
- * Manual editorial interno (solo panel). Versión base; el editor jefe lo edita en /admin/manual
+ * Manual editorial interno (solo panel). Versión base; el editor jefe lo edita en /admin/style-guide
  * y la versión editada se guarda en `ajustes` (clave 'manual').
  */
 export const MANUAL_VERSION_BASE = '1.0 · 30/11/2026';
@@ -75,7 +75,7 @@ export const MANUAL_BASE = `Documento interno y confidencial de la redacción. N
 - Siglas desarrolladas la primera vez: Unión Eléctrica (UNE), moneda libremente convertible (MLC).
 - Vocabulario cubano cuando corresponde (guagua, mipyme, bodega, libreta), sin caricaturizar.
 - Cifras: separador de miles con espacio fino o punto; porcentajes con coma decimal (12,5 %). Horas: 14:30. Fechas: 30 de noviembre de 2026.
-- **Etiquetas:** 2–5, reutilizando temas existentes (\`/admin/temas\`). Nunca la sección como etiqueta.
+- **Etiquetas:** 2–5, reutilizando temas existentes (\`/admin/taxonomy\`). Nunca la sección como etiqueta.
 - **Tipos:** usar el correcto (noticia, análisis, opinión, reportaje, entrevista, explicador, en vivo, verificación). Afecta a la portada y a cómo lo entiende el lector.
 - **Urgente:** solo para última hora real; se desmarca a las 6–12 h. **Destacado:** máximo 1–2 al día.
 

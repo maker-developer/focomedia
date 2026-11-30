@@ -4,6 +4,11 @@ import { checkApiToken, verifySession, COOKIE } from './lib/auth';
 import { rutaPermitida, type Usuario } from './lib/permisos';
 import { edgeCache, EDGE_TTL } from './lib/cache';
 
+const RUTAS_LEGADO: Record<string, string> = {
+  algoritmo: 'ranking', alta: 'invite', archivo: 'files', busquedas: 'search-insights', claves: 'api-keys', cuenta: 'account', datos: 'data',
+  denuncias: 'tips', editar: 'edit', indicadores: 'fx', manual: 'style-guide', nueva: 'new', registro: 'audit-log', temas: 'taxonomy', usuarios: 'users',
+};
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
@@ -106,6 +111,14 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   // ---------- Panel de administración ----------
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    // Rutas antiguas del panel → slugs nuevos (301)
+    const viejo = pathname.match(/^\/admin\/(algoritmo|alta|archivo|busquedas|claves|cuenta|datos|denuncias|editar|indicadores|manual|nueva|registro|temas|usuarios)(?=\/|$)/);
+    if (viejo) {
+      const u = new URL(ctx.url);
+      u.pathname = pathname.replace(viejo[0], '/admin/' + RUTAS_LEGADO[viejo[1]]);
+      if (viejo[1] === 'alta' && u.searchParams.has('t')) (u.searchParams.set('token', u.searchParams.get('t')!), u.searchParams.delete('t'));
+      return blindar(Response.redirect(u.toString(), 301), PANEL);
+    }
     // Protección CSRF: los envíos de formularios del panel deben venir del propio sitio
     if (ctx.request.method !== 'GET' && ctx.request.method !== 'HEAD') {
       const origin = ctx.request.headers.get('origin');
@@ -126,13 +139,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     ctx.locals.admin = !!usuario;
     ctx.locals.usuario = usuario;
     // Páginas sin sesión: entrar y crear contraseña desde una invitación
-    if (!usuario && pathname !== '/admin/login' && pathname !== '/admin/alta') {
-      return blindar(ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search)), PANEL);
+    if (!usuario && pathname !== '/admin/login' && pathname !== '/admin/invite') {
+      return blindar(ctx.redirect('/admin/login?next=' + encodeURIComponent(pathname + ctx.url.search)), PANEL);
     }
     if (usuario) {
       // Contraseña temporal: primero hay que cambiarla
-      if (usuario.cambiarClave && !['/admin/cuenta', '/admin/salir', '/admin/login'].includes(pathname)) {
-        return blindar(ctx.redirect('/admin/cuenta?primera=1'), PANEL);
+      if (usuario.cambiarClave && !['/admin/account', '/admin/logout', '/admin/login'].includes(pathname)) {
+        return blindar(ctx.redirect('/admin/account?onboarding=1'), PANEL);
       }
       if (!rutaPermitida(usuario, pathname)) {
         return blindar(ctx.redirect('/admin?ok=' + encodeURIComponent('Tu rol no tiene acceso a esa sección.')), PANEL);

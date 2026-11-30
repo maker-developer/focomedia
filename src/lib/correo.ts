@@ -30,12 +30,12 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function correoAcceso(p: { nombre: string; rol: string; url: string; nueva: boolean; dias: number; panel: string; email: string }) {
   const subject = p.nueva ? 'Tu acceso al panel de Al Blanco News' : 'Crea una nueva contraseña · Al Blanco News';
   const intro = p.nueva
-    ? `Te damos acceso al panel editorial de Al Blanco News como <b>${esc(p.rol.toLowerCase())}</b>.`
+    ? `Te damos acceso al panel editorial de Al Blanco News como <b>${esc(p.rol)}</b>.`
     : 'Se generó un enlace para crear una nueva contraseña del panel. La anterior ya no funciona.';
   const text = [
     `Hola ${p.nombre}:`,
     '',
-    p.nueva ? `Te damos acceso al panel editorial de Al Blanco News como ${p.rol.toLowerCase()}.` : 'Se generó un enlace para crear una nueva contraseña del panel. La anterior ya no funciona.',
+    p.nueva ? `Te damos acceso al panel editorial de Al Blanco News como ${p.rol}.` : 'Se generó un enlace para crear una nueva contraseña del panel. La anterior ya no funciona.',
     '',
     `Crea tu contraseña aquí (un solo uso, caduca en ${p.dias} días):`,
     p.url,

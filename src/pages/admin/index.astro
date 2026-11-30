@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDB, listAdmin, articleUrl, formatDateTime, type Estado, type Noticia } from '../../lib/news';
 import { SECTIONS, getSection } from '../../config/site';
+import { puede, actor } from '../../lib/permisos';
 
 const db = getDB(Astro.locals);
 const sp = Astro.url.searchParams;
@@ -25,6 +26,51 @@ const stats = await db
   .bind(new Date().toISOString())
   .first<Record<string, number>>();
 
+const u = Astro.locals.usuario!;
+const mesa = puede(u, 'gestionar');
+const ahora = new Date();
+const h24 = new Date(ahora.getTime() - 86400_000);
+const hora = (d: Date) => d.toISOString().slice(0, 13);
+type Kpi = { pv: number; lect: number; comp: number; pub24: number; tips: number; urg: number; mios: number };
+const kpi = await db
+  .prepare(
+    `SELECT
+      (SELECT COALESCE(SUM(vistas),0) FROM actividad WHERE hora >= ?1) AS pv,
+      (SELECT COALESCE(SUM(lecturas),0) FROM actividad WHERE hora >= ?1) AS lect,
+      (SELECT COALESCE(SUM(compartidos),0) FROM actividad WHERE hora >= ?1) AS comp,
+      (SELECT COUNT(*) FROM noticias WHERE estado = 'publicado' AND fecha > ?2 AND fecha <= ?3) AS pub24,
+      (SELECT COUNT(*) FROM denuncias WHERE estado = 'nueva') AS tips,
+      (SELECT COUNT(*) FROM noticias WHERE estado = 'publicado' AND urgente = 1 AND fecha <= ?3) AS urg,
+      (SELECT COUNT(*) FROM noticias WHERE estado = 'borrador' AND creado_por = ?4) AS mios`,
+  )
+  .bind(hora(h24), h24.toISOString(), ahora.toISOString(), actor(u))
+  .first<Kpi>()
+  .catch(() => null);
+const top = mesa
+  ? (
+      await db
+        .prepare(
+          `SELECT n.slug, n.titulo, n.seccion, SUM(a.vistas) AS pv, SUM(a.lecturas) AS lect
+           FROM actividad a JOIN noticias n ON n.id = a.noticia_id
+           WHERE a.hora >= ? AND n.estado = 'publicado'
+           GROUP BY n.id ORDER BY pv DESC LIMIT 5`,
+        )
+        .bind(hora(h24))
+        .all<{ slug: string; titulo: string; seccion: string; pv: number; lect: number }>()
+        .catch(() => ({ results: [] as { slug: string; titulo: string; seccion: string; pv: number; lect: number }[] }))
+    ).results
+  : [];
+const nf = new Intl.NumberFormat('es');
+const ESTADO_LBL: Record<string, string> = { publicado: 'Live', programada: 'Scheduled', borrador: 'Draft', eliminado: 'Retirada' };
+const fmtCorta = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Havana' });
+const fechaCorta = (d: Date) => fmtCorta.format(d).replace(',', ' ·');
+const readRate = kpi && kpi.pv > 0 ? Math.round((kpi.lect / kpi.pv) * 100) : null;
+const saludo = (() => {
+  const h = Number(new Intl.DateTimeFormat('en', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Havana' }).format(ahora));
+  return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+})();
+const hoy = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Havana' }).format(ahora);
+
 const estadoDe = (n: Noticia) =>
   n.data.estado === 'publicado' && n.data.fecha.getTime() > Date.now() ? 'programada' : n.data.estado;
 const link = (p: number) => {
@@ -34,30 +80,68 @@ const link = (p: number) => {
 };
 const msg = sp.get('ok');
 ---
-<AdminLayout title="Noticias" wide>
+<AdminLayout title="Dashboard" wide>
   {msg && <p class="flash ok">{msg}</p>}
   <div class="top">
-    <h1>Noticias</h1>
-    <a class="btn" href="/admin/nueva">+ Nueva noticia</a>
+    <div>
+      <p class="eyebrow">{hoy}</p>
+      <h1>{u.id === 0 ? saludo : `${saludo}, ${u.nombre.split(' ')[0]}`}</h1>
+    </div>
   </div>
 
-  <div class="stats">
-    <a href="/admin?estado=publicado"><b>{stats?.publicadas ?? 0}</b><span>Publicadas</span></a>
-    <a href="/admin?estado=publicado"><b>{stats?.programadas ?? 0}</b><span>Programadas</span></a>
-    <a href="/admin?estado=borrador"><b>{stats?.borradores ?? 0}</b><span>Borradores</span></a>
-    <a href="/admin?estado=eliminado"><b>{stats?.eliminadas ?? 0}</b><span>Retiradas</span></a>
+  {mesa ? (
+    <section class="kpis" aria-label="KPIs últimas 24 horas">
+      <div class="kpi"><span>Pageviews · 24 h</span><b>{nf.format(kpi?.pv ?? 0)}</b><small>{nf.format(kpi?.comp ?? 0)} shares</small></div>
+      <div class="kpi"><span>Read rate</span><b>{readRate === null ? '—' : readRate + ' %'}</b><small>{nf.format(kpi?.lect ?? 0)} lecturas reales</small></div>
+      <div class="kpi"><span>Output · 24 h</span><b>{kpi?.pub24 ?? 0}</b><small>piezas publicadas</small></div>
+      <a class="kpi" href="/admin?estado=borrador"><span>Cola de edición</span><b>{stats?.borradores ?? 0}</b><small>drafts · {stats?.programadas ?? 0} programadas</small></a>
+      <a class="kpi" href="/admin/tips"><span>Tips nuevos</span><b class:list={{ alert: (kpi?.tips ?? 0) > 0 }}>{kpi?.tips ?? 0}</b><small>sin triage</small></a>
+      <div class="kpi"><span>Breaking activas</span><b class:list={{ alert: (kpi?.urg ?? 0) > 0 }}>{kpi?.urg ?? 0}</b><small>en la cinta «Última hora»</small></div>
+    </section>
+  ) : (
+    <section class="kpis" aria-label="Mi trabajo">
+      <a class="kpi" href="/admin?estado=borrador"><span>Mis drafts</span><b>{kpi?.mios ?? 0}</b><small>pendientes de edición</small></a>
+      <div class="kpi"><span>Output · 24 h</span><b>{kpi?.pub24 ?? 0}</b><small>piezas publicadas en el sitio</small></div>
+      <a class="kpi" href="/admin/style-guide"><span>Style guide</span><b>Abrir</b><small>normas, legal y checklist pre-publicación</small></a>
+    </section>
+  )}
+
+  {top.length > 0 && (
+    <section class="panel topn">
+      <h2>Top 5 · últimas 24 h</h2>
+      <ol>
+        {top.map((t) => (
+          <li>
+            <a href={`/admin/edit/${t.slug}`}>{t.titulo}</a>
+            <span class="sec">{getSection(t.seccion).name}</span>
+            <span class="num">{nf.format(t.pv)} <small>PV</small></span>
+            <span class="num rr">{t.pv ? Math.round((t.lect / t.pv) * 100) : 0} % <small>RR</small></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <div class="list-head">
+    <h2>Contenidos</h2>
+    <div class="pills">
+      <a href="/admin" class:list={{ on: !estado }}>Activas</a>
+      <a href="/admin?estado=publicado" class:list={{ on: estado === 'publicado' }}>Publicadas <b>{stats?.publicadas ?? 0}</b></a>
+      <a href="/admin?estado=borrador" class:list={{ on: estado === 'borrador' }}>Drafts <b>{stats?.borradores ?? 0}</b></a>
+      <a href="/admin?estado=eliminado" class:list={{ on: estado === 'eliminado' }}>Retiradas <b>{stats?.eliminadas ?? 0}</b></a>
+    </div>
   </div>
 
   <form class="filters panel" method="get">
-    <input type="search" name="q" value={q ?? ''} placeholder="Buscar por título o slug…" />
-    <select name="estado">
+    <input type="search" name="q" value={q ?? ''} placeholder="Buscar por título o slug…" aria-label="Buscar contenidos" />
+    <select name="estado" aria-label="Estado">
       <option value="">Activas (sin retiradas)</option>
       <option value="todas" selected={estado === 'todas'}>Todas</option>
       <option value="publicado" selected={estado === 'publicado'}>Publicadas</option>
       <option value="borrador" selected={estado === 'borrador'}>Borradores</option>
       <option value="eliminado" selected={estado === 'eliminado'}>Retiradas</option>
     </select>
-    <select name="seccion">
+    <select name="seccion" aria-label="Sección">
       <option value="">Todas las secciones</option>
       {SECTIONS.map((s) => <option value={s.id} selected={seccion === s.id}>{s.name}</option>)}
     </select>
@@ -67,27 +151,27 @@ const msg = sp.get('ok');
   <div class="panel table-wrap">
     <table>
       <thead>
-        <tr><th>Título</th><th>Sección</th><th>Estado</th><th>Fecha (La Habana)</th><th></th></tr>
+        <tr><th>Pieza</th><th>Sección</th><th>Estado</th><th>Fecha · CUB</th><th><span class="sr-only">Acciones</span></th></tr>
       </thead>
       <tbody>
         {items.map((n) => (
           <tr>
             <td class="t">
-              <a href={`/admin/editar/${n.id}`}><strong>{n.data.titulo}</strong></a>
+              <a href={`/admin/edit/${n.id}`}><strong>{n.data.titulo}</strong></a>
               <small>
                 /{n.id}
-                {n.data.urgente && <span class="flag">Última hora</span>}
-                {n.data.destacado && <span class="flag">Destacada</span>}
+                {n.data.urgente && <span class="flag">Breaking</span>}
+                {n.data.destacado && <span class="flag">Featured</span>}
                 {n.data.ejemplo && <span class="flag">Ejemplo</span>}
-                {n.data.modificadoPor && <span class="flag who" title={`Creada por ${n.data.creadoPor ?? '—'}`}>✎ {n.data.modificadoPor}</span>}
+                {n.data.modificadoPor && <span class="flag who" title={`Created by ${n.data.creadoPor ?? '—'} · last edit ${n.data.modificadoPor}`}>✎ {n.data.modificadoPor.replace(/\s*<[^>]+>$/, '')}</span>}
               </small>
             </td>
             <td><span class="sec">{getSection(n.data.seccion).name}</span></td>
-            <td><span class={`badge b-${estadoDe(n)}`}>{estadoDe(n)}</span></td>
-            <td class="d">{formatDateTime(n.data.fecha)}</td>
+            <td><span class={`badge b-${estadoDe(n)}`}>{ESTADO_LBL[estadoDe(n)] ?? estadoDe(n)}</span></td>
+            <td class="d" title={formatDateTime(n.data.fecha)}>{fechaCorta(n.data.fecha)}</td>
             <td>
               <div class="act">
-                <a href={`/admin/editar/${n.id}`}>Editar</a>
+                <a href={`/admin/edit/${n.id}`}>Editar</a>
                 {estadoDe(n) === 'publicado' && <a href={articleUrl(n)} target="_blank">Ver ↗</a>}
               </div>
             </td>
@@ -114,31 +198,45 @@ const msg = sp.get('ok');
     align-items: center;
     margin-bottom: 18px;
   }
-  .stats {
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .kpis {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
-  .stats a {
+  .kpi {
     background: var(--card);
     border: 1px solid var(--rule);
-    border-radius: 10px;
-    padding: 14px 16px;
+    border-radius: 12px;
+    padding: 14px 16px 12px;
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    color: inherit;
   }
-  .stats a:hover {
-    border-color: var(--accent);
-  }
-  .stats b {
-    font-family: var(--font-display);
-    font-size: 28px;
-    font-variation-settings: 'opsz' 96;
-  }
-  .stats span {
-    color: var(--muted);
-    font-size: 12.5px;
+  a.kpi:hover { border-color: var(--ink-2); }
+  .kpi span { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .kpi b { font-family: var(--font-display); font-size: 30px; line-height: 1.15; font-variation-settings: 'opsz' 96; font-variant-numeric: tabular-nums; }
+  .kpi b.alert { color: var(--sube); }
+  .kpi small { font-size: 12.5px; color: var(--muted); }
+  .topn { padding: 16px 18px; margin-bottom: 22px; }
+  .topn h2, .list-head h2 { font-size: 15px; font-family: inherit; font-weight: 750; letter-spacing: -0.005em; }
+  .topn ol { margin: 10px 0 0; padding: 0; list-style: none; counter-reset: t; }
+  .topn li { counter-increment: t; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 76px 72px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+  .topn li::before { content: counter(t); font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .topn li a { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topn .num { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; font-weight: 650; }
+  .topn .num small { color: var(--muted); font-weight: 600; font-size: 11px; }
+  .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .pills { display: flex; gap: 4px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--rule); border-radius: 9px; padding: 3px; }
+  .pills a { padding: 5px 11px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .pills a b { font-weight: 700; color: var(--muted); margin-left: 3px; font-variant-numeric: tabular-nums; }
+  .pills a.on { background: var(--ink); color: var(--paper); }
+  .pills a.on b { color: inherit; opacity: 0.75; }
+  @media (max-width: 640px) {
+    .topn li { grid-template-columns: 18px minmax(0, 1fr) 64px; }
+    .topn .sec, .topn .rr { display: none; }
   }
   .filters {
     display: grid;

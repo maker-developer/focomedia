@@ -1,6 +1,6 @@
 ---
 /**
- * Alta del equipo: la persona invitada abre /admin/alta?t=<token>, crea su contraseña y entra.
+ * Alta del equipo: la persona invitada abre /admin/invite?t=<token>, crea su contraseña y entra.
  * El enlace sirve una sola vez y caduca a los 7 días.
  */
 import AdminLayout from '../../layouts/AdminLayout.astro';
@@ -10,7 +10,7 @@ import { registrar } from '../../lib/registro';
 import { ROLES, type Rol } from '../../lib/permisos';
 
 const db = getDB(Astro.locals);
-const token = Astro.url.searchParams.get('t') ?? '';
+const token = Astro.url.searchParams.get('token') ?? '';
 type Fila = { id: number; nombre: string; email: string; rol: Rol; sesion_ver: number };
 const u = token.length >= 40
   ? await db

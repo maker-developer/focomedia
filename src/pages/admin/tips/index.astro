@@ -10,21 +10,21 @@ const { items, conteo } = await listarDenuncias(getDB(Astro.locals), estado === 
 const total = Object.values(conteo).reduce((a, b) => a + b, 0);
 const ok = Astro.url.searchParams.get('ok');
 ---
-<AdminLayout title="Denuncias" wide>
+<AdminLayout title="Tips ciudadanos" wide>
   {ok && <p class="flash ok">{ok}</p>}
   <div class="top">
-    <h1>Denuncias ciudadanas</h1>
+    <h1>Tips ciudadanos</h1>
     <a class="btn ghost" href="/denuncias" target="_blank">Ver formulario ↗</a>
   </div>
   <nav class="tabs">
     {(['nueva', 'revisada', 'en-redaccion', 'descartada'] as const).map((e) => (
-      <a href={`/admin/denuncias?estado=${e}`} class:list={{ on: estado === e }}>{ESTADOS[e]} <b>{conteo[e] ?? 0}</b></a>
+      <a href={`/admin/tips?estado=${e}`} class:list={{ on: estado === e }}>{ESTADOS[e]} <b>{conteo[e] ?? 0}</b></a>
     ))}
-    <a href="/admin/denuncias?estado=todas" class:list={{ on: estado === 'todas' }}>Todas <b>{total}</b></a>
+    <a href="/admin/tips?estado=todas" class:list={{ on: estado === 'todas' }}>Todas <b>{total}</b></a>
   </nav>
   <div class="panel list">
     {items.map((d) => (
-      <a class="item" href={`/admin/denuncias/${d.id}`}>
+      <a class="item" href={`/admin/tips/${d.id}`}>
         <div class="main">
           <strong>#{d.id} · {d.titulo}</strong>
           <p>{d.texto.slice(0, 180)}{d.texto.length > 180 ? '…' : ''}</p>

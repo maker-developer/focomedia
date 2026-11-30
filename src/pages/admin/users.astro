@@ -3,7 +3,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDB, formatDateTime } from '../../lib/news';
 import { nuevaInvitacion, INVITACION_DIAS } from '../../lib/auth';
 import { registrar } from '../../lib/registro';
-import { ROLES, type Rol } from '../../lib/permisos';
+import { ROLES, ALCANCE, type Rol } from '../../lib/permisos';
 import { enviarCorreo, correoAcceso, correoDisponible } from '../../lib/correo';
 
 const db = getDB(Astro.locals);
@@ -31,7 +31,7 @@ if (Astro.request.method === 'POST') {
         .prepare('INSERT INTO usuarios (email, nombre, rol, clave, cambiar_clave, invitacion, invitacion_expira) VALUES (?, ?, ?, ?, 0, ?, ?)')
         .bind(email, nombre, rol, SIN_CLAVE, inv.hash, inv.expira)
         .run();
-      enlace = { nombre, email, rol, url: new URL('/admin/alta?t=' + inv.token, Astro.url).toString(), nueva: true };
+      enlace = { nombre, email, rol, url: new URL('/admin/invite?token=' + inv.token, Astro.url).toString(), nueva: true };
       await registrar(db, { entidad: 'usuario', entidad_id: email, accion: 'crear', actor: 'propietario', resumen: `Invitación enviada a ${nombre} (${ROLES[rol]})` });
     } else if (accion === 'rol') {
       const rol = String(f.get('rol') ?? '') as Rol;
@@ -52,7 +52,7 @@ if (Astro.request.method === 'POST') {
         .prepare('UPDATE usuarios SET clave = ?, invitacion = ?, invitacion_expira = ?, sesion_ver = sesion_ver + 1 WHERE id = ?')
         .bind(SIN_CLAVE, inv.hash, inv.expira, id)
         .run();
-      enlace = { ...u, url: new URL('/admin/alta?t=' + inv.token, Astro.url).toString(), nueva: false };
+      enlace = { ...u, url: new URL('/admin/invite?token=' + inv.token, Astro.url).toString(), nueva: false };
       await registrar(db, { entidad: 'usuario', entidad_id: id, accion: 'editar', actor: 'propietario', resumen: 'Nuevo enlace de acceso (contraseña anterior anulada)' });
     }
   } catch (e) {
@@ -72,18 +72,16 @@ const { results: usuarios } = await db
 const ahora = new Date().toISOString();
 const texto = enlace
   ? enlace.nueva
-    ? `Hola ${enlace.nombre}: te doy acceso al panel de Al Blanco News como ${ROLES[enlace.rol].toLowerCase()}. Crea tu contraseña aquí (un solo uso, caduca en ${INVITACION_DIAS} días): ${enlace.url}`
+    ? `Hola ${enlace.nombre}: te doy acceso al panel de Al Blanco News como ${ROLES[enlace.rol]}. Crea tu contraseña aquí (un solo uso, caduca en ${INVITACION_DIAS} días): ${enlace.url}`
     : `Hola ${enlace.nombre}: este es tu enlace para crear una nueva contraseña del panel de Al Blanco News (un solo uso, caduca en ${INVITACION_DIAS} días): ${enlace.url}`
   : '';
 ---
-<AdminLayout title="Equipo" wide>
-  <h1 class="h">Equipo</h1>
-  <p class="sub">Invita con un enlace: la persona crea su propia contraseña y entra con su correo en <code>{Astro.url.host}/admin</code>. Todo lo que hace queda en el Registro con su nombre.</p>
-  <ul class="roles">
-    <li><b>Editor jefe</b> — todo lo editorial, incluido borrar definitivamente y editar el manual interno.</li>
-    <li><b>Editor</b> — publica, edita cualquier noticia, retira, gestiona temas, datos, tasas y denuncias.</li>
-    <li><b>Redactor</b> — escribe y edita sus propios borradores. No publica, no retira, no borra.</li>
-  </ul>
+<AdminLayout title="Usuarios y roles" wide>
+  <h1 class="h">Usuarios y roles</h1>
+  <p class="sub">Acceso por invitación (magic link de un solo uso, TTL {INVITACION_DIAS} días) · RBAC por rol · cada acción queda en el audit log.</p>
+  <dl class="roles">
+    {ROLES_EQUIPO.map((r) => <div><dt>{ROLES[r]}</dt><dd>{ALCANCE[r]}</dd></div>)}
+  </dl>
 
   {msg && <p class="flash ok">{msg}</p>}
   {err && <p class="flash err">{err}</p>}
@@ -105,7 +103,7 @@ const texto = enlace
   )}
 
   <form method="post" class="panel nuevo">
-    <h2>Invitar a una persona</h2>
+    <h2>Invitar usuario</h2>
     <input type="hidden" name="accion" value="crear" />
     <label>Nombre<input name="nombre" required maxlength="80" autocomplete="off" /></label>
     <label>Correo<input name="email" type="email" required maxlength="120" autocomplete="off" /></label>
@@ -117,7 +115,7 @@ const texto = enlace
 
   <div class="panel list">
     <table>
-      <thead><tr><th>Persona</th><th>Rol</th><th>Último acceso</th><th></th></tr></thead>
+      <thead><tr><th>Persona</th><th>Rol</th><th>Último acceso</th><th><span class="sr-only">Acciones</span></th></tr></thead>
       <tbody>
         {usuarios.map((u) => (
           <tr class:list={{ off: !u.activo }}>
@@ -185,7 +183,10 @@ const texto = enlace
 <style>
   .h { margin-bottom: 6px; }
   .sub { color: var(--muted); margin-bottom: 10px; max-width: 90ch; }
-  .roles { margin: 0 0 16px; padding-left: 18px; font-size: 14px; color: var(--ink-2); display: grid; gap: 4px; }
+  .roles { margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .roles div { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; }
+  .roles dt { font-weight: 700; font-size: 13.5px; }
+  .roles dd { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
   .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; }
   .flash.ok { background: #e6f6ec; color: #1e6b3a; }
   .flash.err { background: var(--red-soft); color: var(--red-ink); }
@@ -204,7 +205,8 @@ const texto = enlace
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); }
   td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
-  tr.off { opacity: 0.6; }
+  tr.off td { background: var(--paper-2); }
+  tr.off strong { color: var(--ink-2); }
   .mute { color: var(--muted); font-size: 13px; }
   .tag { display: inline-block; margin: 4px 6px 0 0; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
   .tag.pend { background: var(--accent-soft); color: var(--accent-ink); }

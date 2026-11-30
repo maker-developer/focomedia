@@ -6,7 +6,7 @@ import { getDB } from '../../lib/news';
 import { ipHashLogin, loginBloqueado, anotarIntento, LOGIN } from '../../lib/seguridad';
 
 const env = Astro.locals.cf.env;
-const volverRaw = Astro.url.searchParams.get('volver') ?? '/admin';
+const volverRaw = Astro.url.searchParams.get('next') ?? '/admin';
 const volver = volverRaw.startsWith('/admin') ? volverRaw : '/admin';
 let error = '';
 
@@ -60,7 +60,7 @@ if (Astro.request.method === 'POST') {
   <div class="login">
     <div class="panel">
       <Logo size="md" />
-      <h1>Panel editorial</h1>
+      <h1>CMS · Al Blanco News</h1>
       {!adminEnabled(env) ? (
         <p class="flash err">El panel está desactivado. Configura el secreto <code>ADMIN_PASSWORD</code> en Cloudflare.</p>
       ) : (

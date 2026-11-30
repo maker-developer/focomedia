@@ -18,7 +18,7 @@ if (!noticia) return Astro.redirect('/admin?ok=' + encodeURIComponent('Esa notic
 const u = Astro.locals.usuario!;
 const quien = actor(u);
 const editable = puedeEditarNoticia(u, noticia);
-const NO = (m: string) => Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent(m)}`);
+const NO = (m: string) => Astro.redirect(`/admin/edit/${slug}?ok=${encodeURIComponent(m)}`);
 
 let errores: { campo: string; error: string }[] = [];
 let valores: Record<string, unknown> | null = null;
@@ -36,11 +36,11 @@ if (Astro.request.method === 'POST') {
     if (accion === 'retirar') {
       await eliminarNoticia(db, slug, false, quien);
       purgar(pathsFor(noticia));
-      return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Noticia retirada del sitio')}`);
+      return Astro.redirect(`/admin/edit/${slug}?ok=${encodeURIComponent('Noticia retirada del sitio')}`);
     }
     if (accion === 'restaurar') {
       await actualizarNoticia(db, slug, { estado: 'borrador' }, quien);
-      return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Restaurada como borrador. Cambia el estado a «Publicada» para volver a mostrarla.')}`);
+      return Astro.redirect(`/admin/edit/${slug}?ok=${encodeURIComponent('Restaurada como borrador. Cambia el estado a «Publicada» para volver a mostrarla.')}`);
     }
     if (accion === 'borrar') {
       await eliminarNoticia(db, slug, true, quien);
@@ -58,7 +58,7 @@ if (Astro.request.method === 'POST') {
       if (!parsed.success) throw new EditorError('No se pudo restaurar esa versión');
       const n = await actualizarNoticia(db, slug, parsed.data, quien);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
-      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambio deshecho: se restauró la versión anterior')}`);
+      return Astro.redirect(`/admin/edit/${n.id}?ok=${encodeURIComponent('Cambio deshecho: se restauró la versión anterior')}`);
     }
     valores = await formToNoticia(form, Astro.locals.cf.env.IMAGENES);
     if (!puede(u, 'publicar')) valores.estado = 'borrador';
@@ -69,7 +69,7 @@ if (Astro.request.method === 'POST') {
       if (parsed.data.cuerpo) parsed.data.cuerpo = (await importarCuerpo(Astro.locals.cf.env.IMAGENES, parsed.data.cuerpo)) ?? parsed.data.cuerpo;
       const n = await actualizarNoticia(db, slug, parsed.data, quien);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
-      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);
+      return Astro.redirect(`/admin/edit/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);
     }
   } catch (e) {
     errores = [{ campo: '', error: e instanceof EditorError ? e.message : 'Error al guardar' }];
@@ -82,14 +82,14 @@ const vistaUrl = `/${noticia.data.seccion}/${noticia.id}?vista=${await tokenVist
 ---
 <AdminLayout title={`Editar: ${noticia.data.titulo}`} wide>
   <div class="top">
-    <a href="/admin" class="back">← Noticias</a>
+    <a href="/admin" class="back">← Dashboard</a>
     <div class="acciones">
       <button type="button" class="btn ghost" data-copiar={new URL(vistaUrl, Astro.url).toString()} title="Copia un enlace secreto para que otra persona revise la noticia antes de publicarla">Copiar enlace de revisión</button>
       <a class="btn ghost" href={vistaUrl} target="_blank">Vista previa ↗</a>
       {noticia.data.estado === 'publicado' && !programada && <a class="btn ghost" href={articleUrl(noticia)} target="_blank">Ver en el sitio ↗</a>}
     </div>
   </div>
-  <h1 class="h">Editar noticia</h1>
+  <h1 class="h">Editar pieza</h1>
   {ok && <p class="flash ok">{ok}</p>}
   {programada && <p class="flash ok">Programada: se publicará automáticamente en la fecha indicada.</p>}
   {errores.length > 0 && (

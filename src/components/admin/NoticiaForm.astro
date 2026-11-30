@@ -46,8 +46,8 @@ const estadoActual = d?.estado;
 
     <div class="field">
       <div class="body-head">
-        <span>Cuerpo * <small>(Markdown)</small></span>
-        <div class="tabs" role="tablist">
+        <label for="cuerpo" class="lbl">Cuerpo * <small>(Markdown)</small></label>
+        <div class="tabs" role="group" aria-label="Modo del editor">
           <button type="button" class="on" data-tab="write">Escribir</button>
           <button type="button" data-tab="preview">Vista previa</button>
         </div>
@@ -89,7 +89,7 @@ const estadoActual = d?.estado;
 
   <aside class="side">
     <div class="panel box">
-      <h3>Publicación</h3>
+      <h2>Publicación</h2>
       <label class="field">
         <span>Estado</span>
         {publica ? (
@@ -111,13 +111,13 @@ const estadoActual = d?.estado;
     </div>
 
     <div class="panel box calidad">
-      <h3>Control de calidad</h3>
+      <h2>Control de calidad</h2>
       <ul data-calidad></ul>
       <small>Avisos, no bloquean: ayudan a que la noticia rinda mejor en portada y en Google.</small>
     </div>
 
     <div class="panel box">
-      <h3>Clasificación</h3>
+      <h2>Clasificación</h2>
       <label class="field">
         <span>Sección *</span>
         <select name="seccion" required>
@@ -152,7 +152,7 @@ const estadoActual = d?.estado;
     </div>
 
     <div class="panel box">
-      <h3>Imagen</h3>
+      <h2>Imagen</h2>
       {val('imagen', d?.imagen) && <img class="thumb" src={val('imagen', d?.imagen ?? '')} alt="" />}
       <label class="field">
         <span>Subir foto</span>
@@ -174,7 +174,7 @@ const estadoActual = d?.estado;
     </div>
 
     <div class="panel box">
-      <h3>Video principal</h3>
+      <h2>Video principal</h2>
       <label class="field">
         <span>Subir video <small>(MP4, máx. 95 MB)</small></span>
         <input type="file" name="video_archivo" accept="video/mp4,video/webm,video/quicktime" />
@@ -188,7 +188,7 @@ const estadoActual = d?.estado;
 
     {noticia && (
       <div class="panel box">
-        <h3>URL</h3>
+        <h2>URL</h2>
         <label class="field">
           <span>Slug</span>
           <input type="text" name="slug" value={val('slug', noticia.id)} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
@@ -199,7 +199,7 @@ const estadoActual = d?.estado;
 
     {noticia && retira && (
       <div class="panel box danger-zone">
-        <h3>Zona delicada</h3>
+        <h2>Zona delicada</h2>
         {estadoActual === 'eliminado' ? (
           <button class="btn ghost" type="submit" name="accion" value="restaurar" formnovalidate>Restaurar noticia</button>
         ) : (
@@ -244,7 +244,8 @@ const estadoActual = d?.estado;
     justify-content: space-between;
     align-items: center;
   }
-  .body-head > span {
+  .body-head > span,
+  .body-head > .lbl {
     font-weight: 700;
     font-size: 13px;
   }
@@ -375,7 +376,7 @@ const estadoActual = d?.estado;
     gap: 12px;
     padding: 16px;
   }
-  .box h3 {
+  .box h2 {
     font-family: var(--font-sans);
     font-size: 11.5px;
     text-transform: uppercase;
@@ -536,7 +537,7 @@ const estadoActual = d?.estado;
     try {
       const fd = new FormData();
       fd.append('archivo', f);
-      const r = await fetch('/admin/subir', { method: 'POST', body: fd });
+      const r = await fetch('/admin/upload', { method: 'POST', body: fd });
       const j = (await r.json()) as { url?: string; tipo?: string; error?: string };
       if (!r.ok || !j.url) throw new Error(j.error ?? 'Error al subir');
       if (j.tipo === 'video') insertar(j.url);

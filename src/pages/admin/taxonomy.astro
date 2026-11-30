@@ -46,8 +46,8 @@ const { results: temas } = await db
   .bind(q)
   .all<{ slug: string; nombre: string; descripcion: string | null; noticias: number; alias: string | null }>();
 ---
-<AdminLayout title="Temas" wide>
-  <h1 class="h">Temas (#)</h1>
+<AdminLayout title="Taxonomía" wide>
+  <h1 class="h">Taxonomía</h1>
   <p class="sub">
     Cada etiqueta que se publica se convierte en un tema con su propia página. Aquí puedes darle un nombre bonito, una descripción y
     <strong>alias</strong>: otras formas de escribirlo. Si pones como alias otro tema existente, <strong>se unen</strong> y sus noticias pasan a este.

@@ -101,16 +101,16 @@ function bloque(tipo: string, args: string, cuerpo: string): string {
   const titulo = args.trim();
   switch (tipo) {
     case 'claves':
-      return `<aside class="bx bx-claves"><p class="bx-t">${escapeHtml(titulo || 'Las claves')}</p>${interior()}</aside>`;
+      return `<div class="bx bx-claves" role="note"><p class="bx-t">${escapeHtml(titulo || 'Las claves')}</p>${interior()}</div>`;
     case 'contexto':
     case 'nota':
-      return `<aside class="bx bx-contexto"><p class="bx-t">${escapeHtml(titulo || (tipo === 'nota' ? 'Nota' : 'Contexto'))}</p>${interior()}</aside>`;
+      return `<div class="bx bx-contexto" role="note"><p class="bx-t">${escapeHtml(titulo || (tipo === 'nota' ? 'Nota' : 'Contexto'))}</p>${interior()}</div>`;
     case 'cita':
       return `<figure class="pull"><blockquote>${md.parseInline(cuerpo.trim(), { async: false })}</blockquote>${titulo ? `<figcaption>${escapeHtml(titulo)}</figcaption>` : ''}</figure>`;
     case 'veredicto': {
       const clave = titulo.toLowerCase().normalize('NFC').split(/\s+/)[0] ?? '';
       const [etq, cls] = VEREDICTOS[clave] ?? [titulo || 'Veredicto', 'v-parcial'];
-      return `<aside class="veredicto ${cls}"><p class="v-etq"><span>Veredicto</span><strong>${escapeHtml(etq)}</strong></p><div class="v-txt">${interior()}</div></aside>`;
+      return `<div class="veredicto ${cls}" role="note"><p class="v-etq"><span>Veredicto</span><strong>${escapeHtml(etq)}</strong></p><div class="v-txt">${interior()}</div></div>`;
     }
     case 'galeria':
     case 'galería': {

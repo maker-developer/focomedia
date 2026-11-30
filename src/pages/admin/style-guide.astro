@@ -29,7 +29,7 @@ if (Astro.request.method === 'POST' && editaManual) {
   if (accion === 'base') {
     await db.prepare(`DELETE FROM ajustes WHERE clave = 'manual'`).run();
     await registrar(db, { entidad: 'manual', entidad_id: 'manual', accion: 'editar', actor: actor(u), resumen: 'Restaurada la versión base', antes: antes?.texto });
-    return Astro.redirect('/admin/manual?ok=' + encodeURIComponent('Versión base restaurada.'));
+    return Astro.redirect('/admin/style-guide?ok=' + encodeURIComponent('Versión base restaurada.'));
   }
   const texto = String(f.get('texto') ?? '').replace(/\r\n/g, '\n').trim();
   if (texto.length < 200) msg = 'El manual no puede quedar casi vacío.';
@@ -37,23 +37,23 @@ if (Astro.request.method === 'POST' && editaManual) {
     const g: Guardado = { texto, fecha: new Date().toISOString(), por: actor(u) };
     await db.prepare(`INSERT INTO ajustes (clave, valor) VALUES ('manual', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`).bind(JSON.stringify(g)).run();
     await registrar(db, { entidad: 'manual', entidad_id: 'manual', accion: 'editar', actor: actor(u), resumen: 'Manual editado', antes: antes?.texto ?? MANUAL_BASE });
-    return Astro.redirect('/admin/manual?ok=' + encodeURIComponent('Manual guardado.'));
+    return Astro.redirect('/admin/style-guide?ok=' + encodeURIComponent('Manual guardado.'));
   }
 }
 const texto = antes?.texto ?? MANUAL_BASE;
-const html = renderMarkdown(texto);
+const html = renderMarkdown(texto).replace(/<input[^>]*type="checkbox"[^>]*>/g, '<span class="chk" aria-hidden="true"></span>');
 const ok = Astro.url.searchParams.get('ok');
 const indice = [...texto.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
 ---
-<AdminLayout title="Manual editorial" wide>
+<AdminLayout title="Style guide" wide>
   <div class="top">
     <div>
-      <h1 class="h">Manual editorial</h1>
+      <h1 class="h">Style guide</h1>
       <p class="meta">Interno · {antes ? `editado ${formatDateTime(new Date(antes.fecha))} por ${antes.por}` : `versión ${MANUAL_VERSION_BASE}`}</p>
     </div>
     <div class="acc">
       {!editando && <button type="button" class="btn ghost" onclick="print()">Imprimir</button>}
-      {editaManual && !editando && <a class="btn" href="/admin/manual?editar">Editar</a>}
+      {editaManual && !editando && <a class="btn" href="/admin/style-guide?editar">Editar</a>}
     </div>
   </div>
   {ok && <p class="flash ok">{ok}</p>}
@@ -64,7 +64,7 @@ const indice = [...texto.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
       <textarea name="texto" rows="40" spellcheck="true">{texto}</textarea>
       <div class="acc">
         <button class="btn" type="submit" name="accion" value="guardar">Guardar</button>
-        <a class="btn ghost" href="/admin/manual">Cancelar</a>
+        <a class="btn ghost" href="/admin/style-guide">Cancelar</a>
         {antes && <button class="btn ghost" type="submit" name="accion" value="base" formnovalidate onclick="return confirm('¿Sustituir el manual por la versión base?')">Restaurar versión base</button>}
       </div>
       <small>Markdown. Cada cambio queda en el Registro con la versión anterior.</small>
@@ -100,6 +100,8 @@ const indice = [...texto.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
   .doc { padding: 24px 30px; max-width: 820px; }
   .doc :global(h2) { scroll-margin-top: 80px; }
   .doc :global(table) { font-size: 14px; }
+  .doc :global(.chk) { display: inline-block; width: 14px; height: 14px; border: 1.5px solid var(--ink-2); border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .doc :global(li:has(> .chk)) { list-style: none; margin-left: -18px; }
   .ed { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .ed textarea { width: 100%; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--rule); border-radius: 8px; padding: 12px; background: var(--card); color: var(--ink); }
   .ed small { color: var(--muted); }

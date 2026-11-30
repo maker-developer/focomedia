@@ -9,21 +9,53 @@ interface Props {
 const { title, wide = false } = Astro.props;
 const path = Astro.url.pathname;
 const u = Astro.locals.usuario;
-const todo = [
-  { href: '/admin', label: 'Noticias' },
-  { href: '/admin/nueva', label: 'Nueva noticia' },
-  { href: '/admin/denuncias', label: 'Denuncias' },
-  { href: '/admin/algoritmo', label: 'Algoritmo' },
-  { href: '/admin/temas', label: 'Temas' },
-  { href: '/admin/datos', label: 'Datos' },
-  { href: '/admin/busquedas', label: 'Búsquedas' },
-  { href: '/admin/indicadores', label: 'Tasas' },
-  { href: '/admin/manual', label: 'Manual' },
-  { href: '/admin/usuarios', label: 'Equipo' },
-  { href: '/admin/claves', label: 'Claves API' },
-  { href: '/admin/registro', label: 'Registro' },
+
+/* Arquitectura de información del CMS: áreas → módulos */
+type Item = { href: string; label: string; icon: string };
+const GRUPOS: { area: string; items: Item[] }[] = [
+  {
+    area: 'Newsroom',
+    items: [
+      { href: '/admin', label: 'Dashboard', icon: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z' },
+      { href: '/admin/new', label: 'Nueva pieza', icon: 'M12 5v14M5 12h14' },
+      { href: '/admin/tips', label: 'Tips ciudadanos', icon: 'M4 6h16v12H4zM4 7l8 6 8-6' },
+    ],
+  },
+  {
+    area: 'Data desk',
+    items: [
+      { href: '/admin/data', label: 'Datasets y gráficos', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+      { href: '/admin/fx', label: 'FX · tasas', icon: 'M4 16l5-5 4 4 7-8M15 7h5v5' },
+    ],
+  },
+  {
+    area: 'Audience',
+    items: [
+      { href: '/admin/taxonomy', label: 'Taxonomía', icon: 'M9 4 7 20M17 4l-2 16M4 9h16M3 15h16' },
+      { href: '/admin/search-insights', label: 'Search insights', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4' },
+    ],
+  },
+  {
+    area: 'Sistema',
+    items: [
+      { href: '/admin/ranking', label: 'Ranking de portada', icon: 'M5 20V12M12 20V5M19 20v-5' },
+      { href: '/admin/users', label: 'Usuarios y roles', icon: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 11a3 3 0 1 0 0-6M22 21a6 6 0 0 0-4-5.6' },
+      { href: '/admin/api-keys', label: 'API keys', icon: 'M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7z' },
+      { href: '/admin/audit-log', label: 'Audit log', icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3' },
+    ],
+  },
+  {
+    area: 'Recursos',
+    items: [{ href: '/admin/style-guide', label: 'Style guide', icon: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11' }],
+  },
 ];
-const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
+const grupos = u
+  ? GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => rutaPermitida(u, i.href)) })).filter((g) => g.items.length)
+  : [];
+const activo = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
+const actual = grupos.flatMap((g) => g.items.map((i) => ({ ...i, area: g.area }))).find((i) => activo(i.href));
+const iniciales = u ? (u.id === 0 ? 'AD' : u.nombre.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()) : '';
+const build = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__.slice(0, 7) : '';
 ---
 <!doctype html>
 <html lang="es">
@@ -31,7 +63,7 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>{title} · Panel Al Blanco News</title>
+    <title>{title} · CMS Al Blanco News</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>
       try {
@@ -41,28 +73,95 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
       } catch (e) {}
     </script>
   </head>
-  <body class="admin">
-    {Astro.locals.admin && (
-      <header class="ah">
-        <div class:list={['ah-in', { wide }]}>
-          <a href="/admin" class="brand"><Logo size="sm" /><span>Panel</span></a>
-          <nav>
-            {nav.map((n) => (
-              <a href={n.href} class:list={{ on: n.href === '/admin' ? path === '/admin' : path.startsWith(n.href) }}>{n.label}</a>
+  <body class:list={['admin', { 'con-shell': !!u }]}>
+    {u ? (
+      <div class="shell">
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true" hidden />
+        <aside class="sb" aria-label="Navegación del CMS">
+          <a href="/admin" class="sb-brand"><Logo size="sm" /><span class="cms">CMS</span></a>
+          <nav class="sb-nav" aria-label="Módulos del CMS">
+            {grupos.map((g) => (
+              <div class="sb-g">
+                <p class="sb-area">{g.area}</p>
+                <ul>
+                  {g.items.map((i) => (
+                    <li>
+                      <a href={i.href} class:list={{ on: activo(i.href) }} aria-current={activo(i.href) ? 'page' : undefined}>
+                        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d={i.icon} /></svg>
+                        <span>{i.label}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </nav>
-          <div class="right">
-            {u && <a href="/admin/cuenta" class="ghost yo" title={`Mi cuenta · ${ROLES[u.rol]}`}>{u.id === 0 ? 'Propietario' : u.nombre}</a>}
-            <a href="/" target="_blank" class="ghost">Ver sitio ↗</a>
-            <form method="post" action="/admin/salir"><button class="ghost">Salir</button></form>
+          <div class="sb-foot">
+            <span class="env"><i></i>Production</span>
+            {build && <span class="ver" title="Build desplegado">build {build}</span>}
           </div>
+        </aside>
+        <label for="nav-toggle" class="scrim" aria-hidden="true"></label>
+
+        <div class="main-col">
+          <header class="tb">
+            <label for="nav-toggle" class="tb-menu" aria-label="Abrir navegación" role="button" tabindex="0">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </label>
+            <div class="crumbs" aria-label="Ubicación">
+              {actual ? <><span>{actual.area}</span><span class="sep">/</span><b>{actual.label}</b></> : <b>{title}</b>}
+            </div>
+            <div class="tb-r">
+              {path !== '/admin/new' && <a class="btn tb-cta" href="/admin/new"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Nueva pieza</span></a>}
+              <a class="tb-icon" href="/" target="_blank" rel="noopener" title="Abrir el sitio público (live)" aria-label="Abrir el sitio público">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
+              </a>
+              <details class="um">
+                <summary aria-label="Menú de usuario">
+                  <span class="av">{iniciales}</span>
+                  <span class="um-id"><b>{u.id === 0 ? 'Administrador' : u.nombre}</b><small>{ROLES[u.rol]}</small></span>
+                  <svg class="chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </summary>
+                <div class="um-pop" role="menu">
+                  <div class="um-head">
+                    <b>{u.id === 0 ? 'Administrador' : u.nombre}</b>
+                    {u.email && <small>{u.email}</small>}
+                    <span class="role">{ROLES[u.rol]}</span>
+                  </div>
+                  <a role="menuitem" href="/admin/account">Account · contraseña</a>
+                  <a role="menuitem" href="/admin/style-guide">Style guide</a>
+                  <button role="menuitem" type="button" data-tema>Cambiar tema (claro/oscuro)</button>
+                  <form method="post" action="/admin/logout"><button role="menuitem" class="out">Cerrar sesión</button></form>
+                </div>
+              </details>
+            </div>
+          </header>
+          <main class:list={['am', { wide }]}>
+            <slot />
+          </main>
         </div>
-      </header>
+      </div>
+    ) : (
+      <main class="am solo">
+        <slot />
+      </main>
     )}
-    <script is:inline>document.querySelector('.ah nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });</script>
-    <main class:list={['am', { wide }]}>
-      <slot />
-    </main>
+    <script is:inline>
+      (function () {
+        var um = document.querySelector('.um');
+        if (um) document.addEventListener('click', function (e) { if (!um.contains(e.target)) um.open = false; });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { if (um) um.open = false; var t = document.getElementById('nav-toggle'); if (t) t.checked = false; }
+        });
+        var m = document.querySelector('.tb-menu');
+        if (m) m.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); m.click(); } });
+        var tb = document.querySelector('[data-tema]');
+        if (tb) tb.addEventListener('click', function () {
+          var d = document.documentElement, n = d.dataset.theme === 'dark' ? 'light' : 'dark';
+          d.dataset.theme = n; try { localStorage.setItem('ab-theme', n); } catch (e) {}
+        });
+      })();
+    </script>
   </body>
 </html>
 
@@ -71,89 +170,294 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
     background: var(--paper-2);
     font-size: 14.5px;
   }
-  .ah {
-    background: var(--card);
-    border-bottom: 1px solid var(--rule);
+  .shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  /* ---------- Sidebar ---------- */
+  .sb {
     position: sticky;
     top: 0;
-    z-index: 10;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border-right: 1px solid var(--rule);
+    padding: 16px 12px 12px;
+    overflow-y: auto;
   }
-  .ah-in,
-  .am {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding-inline: 20px;
-  }
-  .ah-in.wide,
-  .am.wide {
-    max-width: 1400px;
-  }
-  .ah-in {
+  .sb-brand {
     display: flex;
     align-items: center;
-    gap: 24px;
-    height: 60px;
+    gap: 8px;
+    padding: 4px 8px 18px;
   }
-  .ah .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .ah .brand > span {
-    font-size: 11px;
+  .sb-brand .cms {
+    font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .ah nav {
-    display: flex;
-    gap: 2px;
-    flex: 1;
-    min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
-  }
-  .ah nav::-webkit-scrollbar { display: none; }
-  .ah nav a {
-    white-space: nowrap;
-    font-size: 13.5px;
-    padding: 7px 10px;
-    border-radius: 6px;
-    font-weight: 600;
-    color: var(--ink-2);
-  }
-  .ah nav a:hover {
-    background: var(--paper-2);
-  }
-  .ah nav a.on {
+    padding: 2px 6px;
+    border-radius: 4px;
     background: var(--ink);
     color: var(--paper);
   }
-  .ah .right {
-    flex: none;
+  .sb-nav {
+    flex: 1;
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .sb-area {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 10px 6px;
+  }
+  .sb ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+  }
+  .sb-nav a {
+    position: relative;
+    display: flex;
     align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 550;
+    color: var(--ink-2);
   }
-  .ah .ghost { white-space: nowrap; }
-  .ah .yo { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ah .ghost {
-    border: 1px solid var(--rule);
-    background: transparent;
-    padding: 7px 12px;
-    border-radius: 6px;
-    cursor: pointer;
+  .sb-nav a svg,
+  .tb svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+  }
+  .sb-nav a svg { opacity: 0.75; }
+  .sb-nav a:hover {
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  .sb-nav a.on {
+    background: var(--paper-2);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .sb-nav a.on svg { opacity: 1; }
+  .sb-nav a.on::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+  }
+  .sb-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 10px 2px;
+    border-top: 1px solid var(--rule);
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .env {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-weight: 600;
+  }
+  .env i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #1e9e55;
+    box-shadow: 0 0 0 3px color-mix(in srgb, #1e9e55 22%, transparent);
+  }
+  .ver { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+
+  /* ---------- Topbar ---------- */
+  .tb {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 24px;
+    background: color-mix(in srgb, var(--paper-2) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .scrim { display: none; }
+  .tb-menu { display: none; cursor: pointer; padding: 6px; border-radius: 6px; color: var(--ink); }
+  .crumbs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crumbs b { color: var(--ink); font-weight: 650; overflow: hidden; text-overflow: ellipsis; }
+  .crumbs .sep { opacity: 0.5; }
+  .tb-r { display: flex; align-items: center; gap: 8px; }
+  .admin .tb-cta {
+    height: 34px;
+    padding: 0 14px;
+    gap: 6px;
     font-size: 13px;
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
   }
+  .tb-icon {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    color: var(--ink-2);
+  }
+  .tb-icon:hover { color: var(--ink); border-color: var(--ink-2); }
+  .um { position: relative; }
+  .um summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 3px 8px 3px 3px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    cursor: pointer;
+  }
+  .um summary::-webkit-details-marker { display: none; }
+  .av {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  .um-id { display: flex; flex-direction: column; line-height: 1.15; }
+  .um-id b { font-size: 12.5px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .um-id small { font-size: 11px; color: var(--muted); }
+  .um .chev { color: var(--muted); }
+  .um-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 250px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+  }
+  .um-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 10px 12px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .um-head small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .um-head .role {
+    align-self: flex-start;
+    margin-top: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .um-pop a,
+  .um-pop button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .um-pop a:hover,
+  .um-pop button:hover { background: var(--paper-2); color: var(--ink); }
+  .um-pop .out { color: var(--red-ink, #b42318); margin-top: 4px; border-top: 1px solid var(--rule); border-radius: 0 0 6px 6px; }
+
+  /* ---------- Contenido ---------- */
   .am {
-    padding-block: 28px 80px;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 24px 80px;
   }
+  .am.wide { max-width: 1320px; }
+  .am.solo { max-width: 480px; }
   .am h1 {
-    font-size: 30px;
+    font-size: 28px;
     font-variation-settings: 'opsz' 96;
+    letter-spacing: -0.01em;
+  }
+
+  @media (max-width: 1000px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .sb {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 272px;
+      z-index: 40;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+      box-shadow: 0 0 40px rgb(0 0 0 / 0.2);
+    }
+    .nav-toggle:checked ~ .sb { transform: none; }
+    .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / 0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .nav-toggle:checked ~ .scrim { opacity: 1; pointer-events: auto; }
+    .tb { padding: 0 14px; }
+    .tb-menu { display: grid; }
+    .am { padding: 20px 16px 64px; }
+  }
+  @media (max-width: 600px) {
+    .tb-cta span, .um-id, .um .chev, .crumbs > span { display: none; }
+    .admin .tb-cta { width: 34px; padding: 0; }
+    .um summary { padding: 3px; }
   }
   .panel {
     background: var(--card);
@@ -249,21 +553,5 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
   .btn.danger:hover {
     background: var(--accent);
     color: #fff;
-  }
-  @media (max-width: 760px) {
-    .ah-in {
-      height: auto;
-      flex-wrap: wrap;
-      padding-block: 10px;
-      gap: 10px;
-    }
-    .ah nav {
-      order: 3;
-      flex-basis: 100%;
-      overflow-x: auto;
-    }
-    .ah nav a {
-      white-space: nowrap;
-    }
   }
 </style>

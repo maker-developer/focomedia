@@ -284,11 +284,11 @@ Cada etiqueta es un **tema** con su propia página (`/etiqueta/<slug>`), filtros
 
 ## Buscador
 
-`/buscar?q=` entiende `"frase exacta"`, `-palabra` (excluir) y `#tema` (va directo al tema); filtros `seccion`, `tipo`, `desde` (`24h`, `7d`, `30d`, `1a`) y `orden=recientes`. Corrige faltas («¿Quisiste decir…?») y usa sinónimos y alias de temas. Lo que la gente busca sin encontrar está en `/admin/busquedas`: son ideas de cobertura.
+`/buscar?q=` entiende `"frase exacta"`, `-palabra` (excluir) y `#tema` (va directo al tema); filtros `seccion`, `tipo`, `desde` (`24h`, `7d`, `30d`, `1a`) y `orden=recientes`. Corrige faltas («¿Quisiste decir…?») y usa sinónimos y alias de temas. Lo que la gente busca sin encontrar está en `/admin/search-insights`: son ideas de cobertura.
 
 ## Cómo decide la portada (algoritmo)
 
-Cada noticia recibe una puntuación: **frescura × criterio editorial × interés del público × calidad**. Después se aplica diversidad: no se repiten tema ni sección en la cabecera. El desglose en vivo está en `/admin/algoritmo`.
+Cada noticia recibe una puntuación: **frescura × criterio editorial × interés del público × calidad**. Después se aplica diversidad: no se repiten tema ni sección en la cabecera. El desglose en vivo está en `/admin/ranking`.
 
 - **Frescura**: la puntuación se reduce a la mitad con el paso del tiempo, según el `tipo`: `en-vivo` 8 h · `noticia` 20 h · `opinion` 48 h · `analisis` 60 h · `entrevista` 72 h · `reportaje` 96 h · `explicador` 120 h. Si es `urgente`, dura un 50 % más.
 - **Criterio editorial**: `destacado` ×2,2 · `urgente` ×1,4 · `tendencia` ×1,2. Marca `destacado` solo lo verdaderamente principal.

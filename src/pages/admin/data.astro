@@ -23,8 +23,8 @@ if (Astro.request.method === 'POST') {
 const datos = await listarDatos(db);
 const TIPO: Record<string, string> = { serie: 'Serie', barras: 'Barras', elecciones: 'Elecciones' };
 ---
-<AdminLayout title="Datos" wide>
-  <h1 class="h">Datos y gráficos</h1>
+<AdminLayout title="Datasets y gráficos" wide>
+  <h1 class="h">Datasets y gráficos</h1>
   <p class="sub">Series, barras y elecciones. Se crean y actualizan por la API (<code>/api/v1/datos</code>). Para meter uno en una noticia, pega su código en el cuerpo.</p>
   {msg && <p class="flash ok">{msg}</p>}
   <div class="panel list">

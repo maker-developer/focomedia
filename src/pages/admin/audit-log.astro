@@ -12,15 +12,15 @@ const ACCION: Record<string, string> = {
   crear: 'Creó', editar: 'Editó', publicar: 'Publicó', retirar: 'Retiró', restaurar: 'Restauró', borrar: 'Borró',
   recibir: 'Recibida', estado: 'Cambió estado', entrar: 'Entró', fallo: 'Intento fallido', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', desactivar: 'Desactivó', eliminar: 'Eliminó', reindexar: 'Reindexó',
 };
-const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', acceso: 'Accesos al panel', indicadores: 'Tasas', autor: 'Autor', clave: 'Clave API', usuario: 'Equipo', manual: 'Manual', tema: 'Tema', dato: 'Datos' };
-const link = (e: (typeof items)[number]) => (e.entidad === 'denuncia' ? `/admin/denuncias/${e.entidad_id}` : null);
+const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', acceso: 'Login', indicadores: 'Tasas', autor: 'Autor', clave: 'API key', usuario: 'Usuario', manual: 'Style guide', tema: 'Taxonomía', dato: 'Dataset' };
+const link = (e: (typeof items)[number]) => (e.entidad === 'denuncia' ? `/admin/tips/${e.entidad_id}` : null);
 ---
-<AdminLayout title="Registro" wide>
-  <h1 class="h">Registro de actividad</h1>
+<AdminLayout title="Audit log" wide>
+  <h1 class="h">Audit log</h1>
   <p class="sub">Cada creación, edición, retirada o borrado queda anotado con fecha, autor y copia del estado anterior. Este registro <strong>no se puede modificar ni borrar</strong>: sirve como prueba de qué se publicó y cuándo se corrigió.</p>
   <nav class="tabs">
-    <a href="/admin/registro" class:list={{ on: !entidad }}>Todo</a>
-    {Object.entries(ENT).map(([k, v]) => <a href={`/admin/registro?entidad=${k}`} class:list={{ on: entidad === k }}>{v}</a>)}
+    <a href="/admin/audit-log" class:list={{ on: !entidad }}>Todo</a>
+    {Object.entries(ENT).map(([k, v]) => <a href={`/admin/audit-log?entidad=${k}`} class:list={{ on: entidad === k }}>{v}</a>)}
   </nav>
   <div class="panel list">
     <table>

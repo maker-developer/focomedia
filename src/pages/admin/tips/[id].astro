@@ -11,7 +11,7 @@ const quien = actor(Astro.locals.usuario);
 const bucket = Astro.locals.cf.env.IMAGENES;
 const id = Number(Astro.params.id);
 let d = Number.isFinite(id) ? await getDenuncia(db, id) : null;
-if (!d) return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent('Esa denuncia no existe'));
+if (!d) return Astro.redirect('/admin/tips?ok=' + encodeURIComponent('Esa denuncia no existe'));
 let error = '';
 
 if (Astro.request.method === 'POST') {
@@ -21,7 +21,7 @@ if (Astro.request.method === 'POST') {
   try {
     if (accion === 'borrar') {
       await borrarDenuncia(db, bucket, d, quien);
-      return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent(`Denuncia #${d.id} borrada`));
+      return Astro.redirect('/admin/tips?ok=' + encodeURIComponent(`Denuncia #${d.id} borrada`));
     }
     if (accion === 'borrador') {
       // Crea un borrador de noticia a partir de la denuncia (la primera foto pasa a ser pública)
@@ -58,11 +58,11 @@ if (Astro.request.method === 'POST') {
         quien,
       );
       await actualizarDenuncia(db, d.id, { estado: 'en-redaccion', noticia_slug: n.id, nota }, quien);
-      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Borrador creado desde la denuncia #' + d.id + '. Revísalo y verifica antes de publicar.')}`);
+      return Astro.redirect(`/admin/edit/${n.id}?ok=${encodeURIComponent('Borrador creado desde la denuncia #' + d.id + '. Revísalo y verifica antes de publicar.')}`);
     }
     if (accion in ESTADOS) {
       await actualizarDenuncia(db, d.id, { estado: accion as EstadoDenuncia, nota }, quien);
-      return Astro.redirect(`/admin/denuncias/${d.id}?ok=${encodeURIComponent('Guardado')}`);
+      return Astro.redirect(`/admin/tips/${d.id}?ok=${encodeURIComponent('Guardado')}`);
     }
   } catch (e) {
     error = e instanceof EditorError ? e.message : 'No se pudo completar la acción';
@@ -72,7 +72,7 @@ d = (await getDenuncia(db, id))!;
 const ok = Astro.url.searchParams.get('ok');
 ---
 <AdminLayout title={`Denuncia #${d.id}`} wide>
-  <a href="/admin/denuncias" class="back">← Denuncias</a>
+  <a href="/admin/tips" class="back">← Denuncias</a>
   {ok && <p class="flash ok">{ok}</p>}
   {error && <p class="flash err">{error}</p>}
   <div class="grid">
@@ -86,11 +86,11 @@ const ok = Astro.url.searchParams.get('ok');
           {d.archivos.map((a) => (
             <figure>
               {esImagen(a) ? (
-                <a href={`/admin/archivo/${a.key}`} target="_blank"><img src={`/admin/archivo/${a.key}`} alt={a.nombre} loading="lazy" /></a>
+                <a href={`/admin/files/${a.key}`} target="_blank"><img src={`/admin/files/${a.key}`} alt={a.nombre} loading="lazy" /></a>
               ) : esVideo(a) ? (
-                <video src={`/admin/archivo/${a.key}`} controls preload="metadata"></video>
+                <video src={`/admin/files/${a.key}`} controls preload="metadata"></video>
               ) : (
-                <a class="dl" href={`/admin/archivo/${a.key}`} target="_blank">Descargar</a>
+                <a class="dl" href={`/admin/files/${a.key}`} target="_blank">Descargar</a>
               )}
               <figcaption>{a.nombre} · {tamano(a.bytes)}</figcaption>
             </figure>
@@ -105,13 +105,13 @@ const ok = Astro.url.searchParams.get('ok');
         <p><b>Contacto:</b> {d.contacto || '—'}</p>
         <p><b>Publicar nombre:</b> {d.anonimo ? 'No (anónimo)' : 'Sí'}</p>
         <p class="consent"><b>Consentimiento:</b> {d.acepto_version ? <>aceptó Términos y Privacidad (versión {d.acepto_version}) el {formatDateTime(new Date(d.acepto_en!))}</> : 'enviada antes del registro de consentimiento'}</p>
-        <a href={`/admin/registro?entidad=denuncia`} class="small">Ver registro de actividad</a>
+        <a href={`/admin/audit-log?entidad=denuncia`} class="small">Ver registro de actividad</a>
       </div>
       <form method="post" class="panel box">
         <h3>Gestión</h3>
         <label class="field"><span>Nota interna</span><textarea name="nota" rows="3">{d.nota ?? ''}</textarea></label>
         {d.noticia_slug ? (
-          <a class="btn" href={`/admin/editar/${d.noticia_slug}`}>Abrir borrador de la noticia</a>
+          <a class="btn" href={`/admin/edit/${d.noticia_slug}`}>Abrir borrador de la noticia</a>
         ) : (
           <button class="btn" name="accion" value="borrador">Crear borrador de noticia</button>
         )}

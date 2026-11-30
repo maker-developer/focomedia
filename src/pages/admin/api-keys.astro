@@ -43,8 +43,8 @@ const { results: claves } = await db
   .all<{ id: number; nombre: string; prefijo: string; activa: number; creada: string; ultimo_uso: string | null }>();
 const api = new URL('/api/v1', Astro.site ?? Astro.url).toString();
 ---
-<AdminLayout title="Claves API">
-  <h1 class="h">Claves de API por agente</h1>
+<AdminLayout title="API keys">
+  <h1 class="h">API keys</h1>
   <p class="sub">Cada agente de IA (Muse, Codex…) usa su propia clave. Puedes revocar una sin afectar a las demás, y en la lista de noticias verás qué agente creó o editó cada una.</p>
 
   {msg && <p class="flash ok">{msg}</p>}
