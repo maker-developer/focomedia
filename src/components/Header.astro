@@ -38,7 +38,7 @@ const today = formatDate(new Date());
       </button>
       <a class="icon-btn" href="/buscar" aria-label="Buscar"><Icon name="search" size={20} /></a>
     </div>
-    <a href="/" class="mh-logo" aria-label="Foco Media — Portada">
+    <a href="/" class="mh-logo" aria-label="Al Blanco News — Portada">
       <Logo size={big ? 'lg' : 'md'} />
       {big && <span class="tagline">{SITE.tagline}</span>}
     </a>
@@ -393,7 +393,7 @@ const today = formatDate(new Date());
       display: none;
     }
     .mh-logo :global(.logo) {
-      font-size: 30px;
+      font-size: 26px;
     }
     .mh-left a.icon-btn {
       display: none;
@@ -449,7 +449,7 @@ const today = formatDate(new Date());
     const next = isDark ? 'light' : 'dark';
     root.dataset.theme = next;
     try {
-      localStorage.setItem('foco-theme', next);
+      localStorage.setItem('ab-theme', next);
     } catch {}
   });
 

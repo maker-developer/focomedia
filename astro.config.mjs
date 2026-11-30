@@ -2,8 +2,8 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
-// Cambia SITE_URL por tu dominio definitivo (p. ej. https://focomedia.com)
-const SITE_URL = process.env.SITE_URL || 'https://focomedia.com';
+// Cambia SITE_URL por tu dominio definitivo (p. ej. https://alblanconews.com)
+const SITE_URL = process.env.SITE_URL || 'https://alblanconews.com';
 
 export default defineConfig({
   site: SITE_URL,

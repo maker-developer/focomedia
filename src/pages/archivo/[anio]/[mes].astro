@@ -10,7 +10,7 @@ const ym = `${anio}-${mes}`;
 const page = await paginate(getDB(Astro.locals), { mes: ym }, pageParam(Astro.url), SITE.pageSize * 2);
 const nombre = formatMonth(ym);
 ---
-<BaseLayout title={`Archivo: ${nombre}`} description={`Noticias publicadas en ${nombre.toLowerCase()} en Foco Media.`}>
+<BaseLayout title={`Archivo: ${nombre}`} description={`Noticias publicadas en ${nombre.toLowerCase()} en Al Blanco News.`}>
   <Listing
     title={nombre}
     eyebrow="Archivo"

@@ -1,6 +1,6 @@
-# Guía para agentes de IA — Foco Media
+# Guía para agentes de IA — Al Blanco News
 
-Foco Media se publica a través de una **API HTTP**. Un agente de IA (o cualquier programa) puede crear, editar y retirar noticias, subir fotos y actualizar las tasas de cambio. Los cambios aparecen en el sitio **al instante** (como mucho en 60 segundos por la caché).
+Al Blanco News se publica a través de una **API HTTP**. Un agente de IA (o cualquier programa) puede crear, editar y retirar noticias, subir fotos y actualizar las tasas de cambio. Los cambios aparecen en el sitio **al instante** (como mucho en 60 segundos por la caché).
 
 - **URL base:** `https://<tu-dominio>/api/v1` (en local: `http://localhost:4321/api/v1`)
 - **Autenticación:** cabecera `Authorization: Bearer <API_TOKEN>` en todas las llamadas
@@ -14,15 +14,15 @@ Foco Media se publica a través de una **API HTTP**. Un agente de IA (o cualquie
 ## 1. Publicar una noticia
 
 ```bash
-curl -X POST "$FOCO_API/noticias" \
-  -H "Authorization: Bearer $FOCO_TOKEN" \
+curl -X POST "$AB_API/noticias" \
+  -H "Authorization: Bearer $AB_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
     "titulo": "Los apagones vuelven a superar las 20 horas diarias en el oriente cubano",
     "entradilla": "El déficit de generación se dispara con la salida de varias termoeléctricas y obliga a nuevas afectaciones en Holguín, Santiago y Granma.",
     "antetitulo": "Crisis energética",
     "seccion": "cuba",
-    "autor": "foco-ia",
+    "autor": "redaccion-ia",
     "lugar": "Holguín",
     "etiquetas": ["Apagones", "Energía"],
     "tipo": "noticia",
@@ -36,7 +36,7 @@ curl -X POST "$FOCO_API/noticias" \
 Respuesta `201`:
 
 ```json
-{ "ok": true, "noticia": { "id": 37, "slug": "los-apagones-vuelven-a-superar-las-20-horas-diarias-en", "url": "https://focomedia.com/cuba/los-apagones-…", "estado": "publicado", … } }
+{ "ok": true, "noticia": { "id": 37, "slug": "los-apagones-vuelven-a-superar-las-20-horas-diarias-en", "url": "https://alblanconews.com/cuba/los-apagones-…", "estado": "publicado", … } }
 ```
 
 ### Campos
@@ -50,7 +50,7 @@ Respuesta `201`:
 | `antetitulo` | texto ≤ 40 | | Etiqueta corta sobre el título |
 | `slug` | `a-z0-9-` | | Si falta, se genera del título. Si ya existe, se añade `-2`, `-3`… |
 | `fecha` | ISO 8601 | | Por defecto, ahora. **Fecha futura = publicación programada.** Incluye zona horaria: `2026-11-30T09:15:00-05:00` |
-| `autor` | id | | Por defecto `redaccion`. Usa `foco-ia` para piezas de IA |
+| `autor` | id | | Por defecto `redaccion`. Usa `redaccion-ia` para piezas de IA |
 | `lugar` | texto | | Ciudad desde donde se informa |
 | `imagen` | URL o `/img/…` | | Ver «Subir una imagen». Sin imagen se genera una ilustración |
 | `imagenAlt` | texto | | Descripción de la foto (accesibilidad y SEO) |
@@ -70,7 +70,7 @@ Respuesta `201`:
 
 ### Autores
 
-`redaccion` · `mesa-internacional` · `foco-economia` · `consejo-editorial` · `foco-ia` — y los que se creen con `POST /api/v1/autores`.
+`redaccion` · `mesa-internacional` · `mesa-economia` · `consejo-editorial` · `redaccion-ia` — y los que se creen con `POST /api/v1/autores`.
 
 ### Errores
 
@@ -89,7 +89,7 @@ Un agente debe leer `detalles`, corregir y reintentar. `401` = token incorrecto.
 Envía **solo los campos que cambian**:
 
 ```bash
-curl -X PATCH "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN" \
+curl -X PATCH "$AB_API/noticias/<slug>" -H "Authorization: Bearer $AB_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{ "urgente": false, "cuerpo": "Texto corregido…" }'
 ```
@@ -102,14 +102,14 @@ curl -X PATCH "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN"
 
 ```bash
 # Retirar (recomendado): desaparece del sitio, su URL responde "contenido retirado" (410). Se puede restaurar.
-curl -X DELETE "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN"
+curl -X DELETE "$AB_API/noticias/<slug>" -H "Authorization: Bearer $AB_TOKEN"
 
 # Restaurar una retirada (queda como borrador)
-curl -X PATCH "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN" \
+curl -X PATCH "$AB_API/noticias/<slug>" -H "Authorization: Bearer $AB_TOKEN" \
   -H "Content-Type: application/json" -d '{ "estado": "borrador" }'
 
 # Borrar definitivamente (no se puede deshacer)
-curl -X DELETE "$FOCO_API/noticias/<slug>?definitivo=true" -H "Authorization: Bearer $FOCO_TOKEN"
+curl -X DELETE "$AB_API/noticias/<slug>?definitivo=true" -H "Authorization: Bearer $AB_TOKEN"
 ```
 
 ## 4. Consultar
@@ -124,9 +124,9 @@ GET /api/v1/noticias/<slug>          # incluye el cuerpo en Markdown
 ## 5. Subir una imagen
 
 ```bash
-curl -X POST "$FOCO_API/imagenes" -H "Authorization: Bearer $FOCO_TOKEN" -F "archivo=@foto.jpg"
+curl -X POST "$AB_API/imagenes" -H "Authorization: Bearer $AB_TOKEN" -F "archivo=@foto.jpg"
 # o binario directo:
-curl -X POST "$FOCO_API/imagenes?nombre=apagon-holguin" -H "Authorization: Bearer $FOCO_TOKEN" \
+curl -X POST "$AB_API/imagenes?nombre=apagon-holguin" -H "Authorization: Bearer $AB_TOKEN" \
   -H "Content-Type: image/jpeg" --data-binary @foto.jpg
 ```
 
@@ -135,7 +135,7 @@ Respuesta: `{ "url": "/img/2026/11/apagon-holguin-1a2b3c4d.jpg" }` → úsala en
 ## 6. Tasas de cambio (portada)
 
 ```bash
-curl -X PUT "$FOCO_API/indicadores" -H "Authorization: Bearer $FOCO_TOKEN" -H "Content-Type: application/json" -d '{
+curl -X PUT "$AB_API/indicadores" -H "Authorization: Bearer $AB_TOKEN" -H "Content-Type: application/json" -d '{
   "actualizado": "2026-11-30T08:00:00-05:00",
   "fuente": "Nombre de la fuente",
   "tasas": [
@@ -152,7 +152,7 @@ curl -X PUT "$FOCO_API/indicadores" -H "Authorization: Bearer $FOCO_TOKEN" -H "C
 
 1. **Nunca inventes hechos, cifras, nombres ni citas.** Todo dato debe salir de una fuente que se pueda listar en `fuentes`.
 2. **Atribuye**: «según el parte de la Unión Eléctrica…», «de acuerdo con datos de…».
-3. **`asistidoPorIA: true` y `autor: "foco-ia"`** en toda pieza generada por IA. El sitio muestra un aviso de transparencia.
+3. **`asistidoPorIA: true` y `autor: "redaccion-ia"`** en toda pieza generada por IA. El sitio muestra un aviso de transparencia.
 4. **No copies** textos de otros medios: resume con tus palabras y enlaza la fuente.
 5. **Fotos**: solo con derechos o licencia, con `imagenCredito`. Si no hay foto válida, no envíes `imagen`.
 6. **Opinión separada**: las noticias, en tono neutral. La opinión va en `seccion: "opinion"`, `tipo: "opinion"`.
@@ -171,6 +171,6 @@ curl -X PUT "$FOCO_API/indicadores" -H "Authorization: Bearer $FOCO_TOKEN" -H "C
 
 - **Principal**: la más reciente con `destacado: true` · **Secundarias**: siguientes destacadas
 - **Lo último**: las 7 más recientes · **Última hora**: las `urgente: true`
-- **En foco**: reportajes, análisis, explicadores y entrevistas recientes
+- **En la mira**: reportajes, análisis, explicadores y entrevistas recientes
 - **Lo más leído**: visitas reales de los últimos 3 días (se completa con `tendencia: true`)
 - **Bloques de sección**: las más recientes de cada sección

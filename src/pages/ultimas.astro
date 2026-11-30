@@ -8,11 +8,11 @@ const db = getDB(Astro.locals);
 const page = await paginate(db, {}, pageParam(Astro.url), SITE.pageSize * 2);
 if (page.current > page.last) return Astro.rewrite('/404');
 ---
-<BaseLayout title={page.current > 1 ? `Últimas noticias — página ${page.current}` : 'Últimas noticias'} description="Todas las noticias de Foco Media, de la más reciente a la más antigua.">
+<BaseLayout title={page.current > 1 ? `Últimas noticias — página ${page.current}` : 'Últimas noticias'} description="Todas las noticias de Al Blanco News, de la más reciente a la más antigua.">
   <Listing
     title="Últimas noticias"
     eyebrow="Al minuto"
-    description="Todo lo publicado en Foco Media, de lo más reciente a lo más antiguo."
+    description="Todo lo publicado en Al Blanco News, de lo más reciente a lo más antiguo."
     items={page.items}
     showTop={false}
     page={{

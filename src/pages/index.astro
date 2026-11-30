@@ -26,14 +26,14 @@ import { getSection, SECTIONS, SITE, type SectionId } from '../config/site';
 const db = getDB(Astro.locals);
 
 // Una sola ida y vuelta a la base de datos para toda la portada
-const enFocoTipos = ['reportaje', 'explicador', 'analisis', 'entrevista'] as const;
+const enLaMiraTipos = ['reportaje', 'explicador', 'analisis', 'entrevista'] as const;
 const results = await db.batch<Record<string, unknown>>([
   listStmt(db, {}, 40),
   listStmt(db, { destacado: true }, 6),
-  listStmt(db, { tipos: [...enFocoTipos] }, 10),
+  listStmt(db, { tipos: [...enLaMiraTipos] }, 10),
   ...SECTIONS.map((s) => listStmt(db, { seccion: s.id }, 10)),
 ]);
-const [latestAll, destacados, enFocoAll, ...porSeccion] = results.map((r) => r.results.map(rowToNoticia));
+const [latestAll, destacados, enLaMiraAll, ...porSeccion] = results.map((r) => r.results.map(rowToNoticia));
 const bySec = new Map<SectionId, Noticia[]>(SECTIONS.map((s, i) => [s.id, porSeccion[i]]));
 const by = (s: SectionId) => bySec.get(s) ?? [];
 
@@ -49,7 +49,7 @@ const secondary = take(destacados.filter((n) => n.data.seccion !== 'opinion'), 2
 if (secondary.length < 2) secondary.push(...take(latestAll.filter((n) => n.data.seccion !== 'opinion'), 2 - secondary.length));
 const latest = latestAll.filter((n) => n.id !== lead?.id).slice(0, 7);
 
-const enFoco = take(enFocoAll, 4);
+const enLaMira = take(enLaMiraAll, 4);
 const cuba = take(by('cuba'), 7);
 const internacional = take(by('internacional'), 3);
 const latam = take(by('america-latina'), 4);
@@ -76,7 +76,7 @@ const homeLd = {
 <BaseLayout bigHeader jsonLd={homeLd}>
   {!lead && (
     <div class="container empty-home">
-      <h1>Foco Media</h1>
+      <h1>Al Blanco News</h1>
       <p class="dek">Todavía no hay noticias publicadas. Entra al <a href="/admin">panel</a> o usa la API para publicar la primera.</p>
     </div>
   )}
@@ -118,16 +118,16 @@ const homeLd = {
     <SectionBlock section="cuba" items={cuba} layout="feature" />
   </div>
 
-  <!-- ============ EN FOCO (banda oscura) ============ -->
-  {enFoco.length > 0 && (
+  <!-- ============ EN LA MIRA (banda oscura) ============ -->
+  {enLaMira.length > 0 && (
     <section class="band">
       <div class="container">
         <div class="band-head">
-          <h2><span class="lens" aria-hidden="true"></span>En foco</h2>
+          <h2><span class="lens" aria-hidden="true"></span>En la mira</h2>
           <p>Reportajes, análisis y explicadores para entender lo que importa.</p>
         </div>
         <div class="band-grid">
-          {enFoco.map((n, i) => (
+          {enLaMira.map((n, i) => (
             <a href={articleUrl(n)} class:list={['band-card', { big: i === 0 }]}>
               <Media noticia={n} ratio={i === 0 ? '4 / 3' : '16 / 10'} />
               <div class="bc-body">
@@ -329,7 +329,7 @@ const homeLd = {
     padding-block: 8px 44px;
   }
 
-  /* Banda En foco */
+  /* Banda En la mira */
   .band {
     background: var(--band);
     color: var(--band-ink);

@@ -42,7 +42,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     const hit = await cache.match(key);
     if (hit) {
       const r = new Response(hit.body, hit);
-      r.headers.set('X-Foco-Cache', 'HIT');
+      r.headers.set('X-AB-Cache', 'HIT');
       return r;
     }
   }
@@ -55,7 +55,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     res.headers.set('Cache-Control', `public, max-age=30, s-maxage=${EDGE_TTL}`);
     const copy = res.clone();
     ctx.locals.runtime.ctx.waitUntil(cache.put(key, copy));
-    res.headers.set('X-Foco-Cache', 'MISS');
+    res.headers.set('X-AB-Cache', 'MISS');
   }
   return res;
 });

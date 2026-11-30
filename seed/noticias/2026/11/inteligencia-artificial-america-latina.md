@@ -3,7 +3,7 @@ titulo: "América Latina acelera la adopción de inteligencia artificial, pero c
 entradilla: "Un informe regional muestra que el uso de herramientas de IA crece en empresas y gobiernos, mientras la conectividad sigue siendo desigual."
 fecha: 2026-11-27T08:00:00-05:00
 seccion: tecnologia
-autor: foco-ia
+autor: redaccion-ia
 etiquetas: ["Inteligencia artificial", "América Latina"]
 tipo: noticia
 asistidoPorIA: true

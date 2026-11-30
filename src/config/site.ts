@@ -1,25 +1,25 @@
 /**
- * Configuración central de Foco Media.
+ * Configuración central de Al Blanco News.
  * Todo lo que define la marca, las secciones y la publicidad vive aquí.
  */
 
 export const SITE = {
-  name: 'Foco Media',
-  shortName: 'Foco',
-  tagline: 'Cuba y el mundo, en foco.',
+  name: 'Al Blanco News',
+  shortName: 'Al Blanco',
+  tagline: 'Cuba y el mundo, directo al blanco.',
   description:
-    'Foco Media es un medio digital independiente con noticias de Cuba, América Latina, Estados Unidos y el mundo. Información verificada, contexto y análisis.',
+    'Al Blanco News es un medio digital independiente con noticias de Cuba, América Latina, Estados Unidos y el mundo. Información verificada, contexto y análisis.',
   locale: 'es',
   ogLocale: 'es_ES',
   timeZone: 'America/Havana',
-  email: 'redaccion@focomedia.com',
+  email: 'redaccion@alblanconews.com',
   social: {
-    x: 'https://x.com/focomedia',
-    facebook: 'https://facebook.com/focomedia',
-    instagram: 'https://instagram.com/focomedia',
-    youtube: 'https://youtube.com/@focomedia',
-    telegram: 'https://t.me/focomedia',
-    whatsapp: 'https://whatsapp.com/channel/focomedia',
+    x: 'https://x.com/alblanconews',
+    facebook: 'https://facebook.com/alblanconews',
+    instagram: 'https://instagram.com/alblanconews',
+    youtube: 'https://youtube.com/@alblanconews',
+    telegram: 'https://t.me/alblanconews',
+    whatsapp: 'https://whatsapp.com/channel/alblanconews',
   },
   /** Noticias por página en las portadas de sección */
   pageSize: 12,

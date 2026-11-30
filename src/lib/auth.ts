@@ -21,11 +21,11 @@ export function checkApiToken(request: Request, env: Env): boolean {
   return !!m && timingSafeEqual(m[1].trim(), token);
 }
 
-export const COOKIE = 'foco_admin';
+export const COOKIE = 'ab_admin';
 const SESSION_HOURS = 12;
 
 async function hmac(secret: string, data: string) {
-  const key = await crypto.subtle.importKey('raw', enc.encode('foco-admin:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', enc.encode('ab-admin:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

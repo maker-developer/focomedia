@@ -1,21 +1,21 @@
 {
-  "name": "focomedia",
+  "name": "alblanco",
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Foco Media — noticias de Cuba y el mundo",
+  "description": "Al Blanco News — noticias de Cuba y el mundo",
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
     "build:fast": "astro build",
     "preview": "astro build && wrangler dev",
     "check": "astro check",
-    "deploy": "astro build && wrangler d1 migrations apply focomedia --remote && wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply focomedia --local",
-    "db:migrate": "wrangler d1 migrations apply focomedia --remote",
-    "db:seed:local": "node scripts/generar-seed.mjs && wrangler d1 execute focomedia --local --file=seed/demo.sql",
-    "db:seed": "node scripts/generar-seed.mjs && wrangler d1 execute focomedia --remote --file=seed/demo.sql",
-    "db:demo:borrar": "wrangler d1 execute focomedia --remote --command \"DELETE FROM noticias WHERE ejemplo = 1\""
+    "deploy": "astro build && wrangler d1 migrations apply alblanco --remote && wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply alblanco --local",
+    "db:migrate": "wrangler d1 migrations apply alblanco --remote",
+    "db:seed:local": "node scripts/generar-seed.mjs && wrangler d1 execute alblanco --local --file=seed/demo.sql",
+    "db:seed": "node scripts/generar-seed.mjs && wrangler d1 execute alblanco --remote --file=seed/demo.sql",
+    "db:demo:borrar": "wrangler d1 execute alblanco --remote --command \"DELETE FROM noticias WHERE ejemplo = 1\""
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",

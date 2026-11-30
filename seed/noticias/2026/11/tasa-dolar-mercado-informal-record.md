@@ -4,7 +4,7 @@ entradilla: "La subida del dólar se traslada en pocos días a los precios de al
 antetitulo: "Bolsillo"
 fecha: 2026-11-29T07:40:00-05:00
 seccion: economia
-autor: foco-economia
+autor: mesa-economia
 lugar: La Habana
 etiquetas: ["Tasa de cambio", "Inflación", "Mipymes"]
 destacado: true

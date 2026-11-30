@@ -42,7 +42,7 @@ if (noticia.data.seccion !== seccion) return Astro.redirect(articleUrl(noticia),
 const d = noticia.data;
 const section = getSection(d.seccion);
 const autor = await getAutor(db, d.autor);
-const autorNombre = autor?.nombre ?? 'Redacción Foco Media';
+const autorNombre = autor?.nombre ?? 'Redacción Al Blanco News';
 const minutes = readingTime(noticia);
 const url = new URL(articleUrl(noticia), Astro.site).toString();
 
@@ -155,7 +155,7 @@ const ld = [
     <div class="container a-layout">
       <div class="a-main">
         {d.ejemplo && (
-          <p class="notice demo"><Icon name="info" size={16} /> Artículo de demostración para mostrar el diseño de Foco Media. No es una noticia real.</p>
+          <p class="notice demo"><Icon name="info" size={16} /> Artículo de demostración para mostrar el diseño de Al Blanco News. No es una noticia real.</p>
         )}
         <div class="prose">
           {parts.map((p, i) => (
@@ -178,7 +178,7 @@ const ld = [
         )}
 
         {d.asistidoPorIA && (
-          <p class="notice ai"><Icon name="sparkle" size={16} /> Este artículo se elaboró con asistencia de herramientas de inteligencia artificial y fue revisado por el equipo editorial de Foco Media, según nuestros <a href="/principios-editoriales">principios editoriales</a>.</p>
+          <p class="notice ai"><Icon name="sparkle" size={16} /> Este artículo se elaboró con asistencia de herramientas de inteligencia artificial y fue revisado por el equipo editorial de Al Blanco News, según nuestros <a href="/principios-editoriales">principios editoriales</a>.</p>
         )}
 
         {d.etiquetas.length > 0 && (

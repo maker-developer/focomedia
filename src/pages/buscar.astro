@@ -9,7 +9,7 @@ const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
 let results: Noticia[] = [];
 if (q) results = await buscar(getDB(Astro.locals), q, 40);
 ---
-<BaseLayout title={q ? `Buscar: ${q}` : 'Buscar'} description="Busca noticias en Foco Media." noindex>
+<BaseLayout title={q ? `Buscar: ${q}` : 'Buscar'} description="Busca noticias en Al Blanco News." noindex>
   <div class="container search">
     <h1>Buscar</h1>
     <form class="box" role="search" action="/buscar" method="get">

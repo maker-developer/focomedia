@@ -3,7 +3,7 @@ titulo: "Más gasolineras venden combustible solo en dólares: qué implica para
 entradilla: "La ampliación de la venta en divisas deja a quienes cobran en pesos con menos opciones y alimenta un mercado paralelo de combustible."
 fecha: 2026-11-28T16:10:00-05:00
 seccion: economia
-autor: foco-economia
+autor: mesa-economia
 etiquetas: ["Combustible", "Dolarización", "Economía"]
 tipo: explicador
 ejemplo: true

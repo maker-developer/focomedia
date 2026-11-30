@@ -14,7 +14,7 @@ tipo: noticia
 imagenAlt: "Ilustración: crisis energética en Cuba"
 fuentes:
   - nombre: "Parte diario de la Unión Eléctrica (ejemplo)"
-  - nombre: "Testimonios recogidos por Foco Media"
+  - nombre: "Testimonios recogidos por Al Blanco News"
 ejemplo: true
 ---
 
@@ -32,10 +32,10 @@ Los negocios privados también acusan el golpe. Cafeterías y pequeños talleres
 
 ## ¿Qué se espera en los próximos días?
 
-Las autoridades del sector han anunciado la reincorporación gradual de algunas unidades, aunque sin fechas precisas. Especialistas consultados por Foco Media advierten que, sin inversiones de fondo en el sistema electroenergético, los picos de déficit seguirán repitiéndose cada vez que una planta salga de servicio.
+Las autoridades del sector han anunciado la reincorporación gradual de algunas unidades, aunque sin fechas precisas. Especialistas consultados por Al Blanco News advierten que, sin inversiones de fondo en el sistema electroenergético, los picos de déficit seguirán repitiéndose cada vez que una planta salga de servicio.
 
 - **Holguín y Granma:** afectaciones de más de 20 horas en circuitos residenciales.
 - **Santiago de Cuba:** cortes rotativos con horarios cambiantes.
 - **La Habana:** bloques de cuatro a seis horas sin servicio.
 
-Foco Media seguirá actualizando esta información a medida que se publiquen los partes oficiales.
+Al Blanco News seguirá actualizando esta información a medida que se publiquen los partes oficiales.

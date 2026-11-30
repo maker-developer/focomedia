@@ -3,7 +3,7 @@ titulo: "Nuevas plataformas de envío de remesas compiten por el mercado cubano"
 entradilla: "Aplicaciones con entrega a domicilio en dólares y pagos con criptomonedas ganan terreno frente a los canales tradicionales."
 fecha: 2026-11-28T12:30:00-05:00
 seccion: economia
-autor: foco-economia
+autor: mesa-economia
 etiquetas: ["Remesas", "Fintech", "Economía"]
 tipo: reportaje
 ejemplo: true

@@ -3,7 +3,7 @@ titulo: "Jubilados ante la inflación: cuando la pensión no alcanza para una se
 entradilla: "Con pensiones mínimas que apenas cubren unos pocos productos básicos, miles de adultos mayores dependen de la ayuda familiar o de trabajos informales."
 fecha: 2026-11-27T11:45:00-05:00
 seccion: economia
-autor: foco-economia
+autor: mesa-economia
 lugar: Matanzas
 etiquetas: ["Pensiones", "Inflación", "Adultos mayores"]
 tipo: reportaje

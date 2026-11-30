@@ -1,6 +1,6 @@
 ---
 /**
- * Logotipo de Foco Media. La "O" de FOCO es un visor de enfoque.
+ * Logotipo de Al Blanco News. La "O" final de BLANCO es una diana: dar en el blanco.
  */
 interface Props {
   size?: 'sm' | 'md' | 'lg';
@@ -8,48 +8,54 @@ interface Props {
 }
 const { size = 'md', invert = false } = Astro.props;
 ---
-<span class:list={['logo', size, { invert }]} aria-label="Foco Media">
+<span class:list={['logo', size, { invert }]} aria-label="Al Blanco News">
   <span class="word" aria-hidden="true">
-    F<svg class="lens" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="13" />
-      <circle cx="50" cy="50" r="13" fill="var(--red)" />
-      <path d="M50 2v12M50 86v12M2 50h12M86 50h12" stroke="var(--red)" stroke-width="7" stroke-linecap="round" />
-    </svg>CO
+    <span class="al">AL</span>BLANC<svg class="lens" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="12" />
+      <circle cx="50" cy="50" r="22" fill="none" stroke="currentColor" stroke-width="6" opacity=".55" />
+      <circle cx="50" cy="50" r="10" fill="var(--red)" />
+      <path d="M50 0v12M50 88v12M0 50h12M88 50h12" stroke="var(--red)" stroke-width="7" stroke-linecap="round" />
+    </svg>
   </span>
-  <span class="media-word" aria-hidden="true">MEDIA</span>
+  <span class="news" aria-hidden="true">NEWS</span>
 </span>
 
 <style>
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 0.42em;
+    gap: 0.36em;
     color: var(--ink);
     line-height: 1;
     font-size: 34px;
+    white-space: nowrap;
   }
-  .logo.sm { font-size: 24px; }
-  .logo.lg { font-size: clamp(40px, 6vw, 64px); }
+  .logo.sm { font-size: 22px; }
+  .logo.lg { font-size: clamp(36px, 5.4vw, 60px); }
   .logo.invert { color: var(--band-ink); }
   .word {
     font-family: var(--font-display);
     font-weight: 900;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.03em;
     font-variation-settings: 'opsz' 144;
     display: inline-flex;
     align-items: center;
   }
+  .al {
+    color: var(--red);
+    margin-right: 0.16em;
+  }
   .lens {
-    width: 0.78em;
-    height: 0.78em;
-    margin: 0 0.07em 0 0.08em;
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: 0.05em;
     transform: translateY(0.01em);
   }
-  .media-word {
+  .news {
     font-family: var(--font-sans);
     font-weight: 800;
-    font-size: 0.36em;
-    letter-spacing: 0.32em;
+    font-size: 0.34em;
+    letter-spacing: 0.3em;
     padding: 0.42em 0.2em 0.42em 0.55em;
     border-left: 2px solid var(--red);
     color: inherit;

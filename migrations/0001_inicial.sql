@@ -1,4 +1,4 @@
--- Foco Media — esquema inicial
+-- Al Blanco News — esquema inicial
 
 CREATE TABLE autores (
   id        TEXT PRIMARY KEY,
@@ -82,10 +82,10 @@ CREATE TABLE ajustes (
 );
 
 INSERT INTO autores (id, nombre, cargo, bio) VALUES
-  ('redaccion', 'Redacción Foco Media', 'Equipo editorial', 'La redacción de Foco Media cubre la actualidad de Cuba, la región y el mundo, con verificación y contexto.'),
-  ('mesa-internacional', 'Mesa Internacional', 'Internacional y América Latina', 'Equipo de Foco Media dedicado a la cobertura internacional, con especial atención a América Latina y Estados Unidos.'),
-  ('foco-economia', 'Foco Economía', 'Economía y datos', 'Seguimos precios, tasas de cambio, remesas y la economía cotidiana de los cubanos, con datos y explicaciones claras.'),
-  ('consejo-editorial', 'Consejo Editorial', 'Opinión', 'Las columnas del Consejo Editorial expresan la posición institucional de Foco Media sobre los temas de actualidad.'),
-  ('foco-ia', 'Foco IA', 'Redacción asistida por IA · revisada por editores', 'Piezas elaboradas con asistencia de agentes de inteligencia artificial que monitorean fuentes y redactan borradores. Todas pasan por revisión editorial humana antes de publicarse.');
+  ('redaccion', 'Redacción Al Blanco News', 'Equipo editorial', 'La redacción de Al Blanco News cubre la actualidad de Cuba, la región y el mundo, con verificación y contexto.'),
+  ('mesa-internacional', 'Mesa Internacional', 'Internacional y América Latina', 'Equipo de Al Blanco News dedicado a la cobertura internacional, con especial atención a América Latina y Estados Unidos.'),
+  ('mesa-economia', 'Mesa de Economía', 'Economía y datos', 'Seguimos precios, tasas de cambio, remesas y la economía cotidiana de los cubanos, con datos y explicaciones claras.'),
+  ('consejo-editorial', 'Consejo Editorial', 'Opinión', 'Las columnas del Consejo Editorial expresan la posición institucional de Al Blanco News sobre los temas de actualidad.'),
+  ('redaccion-ia', 'Al Blanco IA', 'Redacción asistida por IA · revisada por editores', 'Piezas elaboradas con asistencia de agentes de inteligencia artificial que monitorean fuentes y redactan borradores. Todas pasan por revisión editorial humana antes de publicarse.');
 
 INSERT INTO ajustes (clave, valor) VALUES ('indicadores', '{"ejemplo":true,"actualizado":"2026-11-29T08:00:00-05:00","fuente":"Valores de ejemplo","tasas":[{"moneda":"USD","nombre":"Dólar","valor":425,"cambio":5},{"moneda":"EUR","nombre":"Euro","valor":460,"cambio":3},{"moneda":"MLC","nombre":"MLC","valor":310,"cambio":-2}]}');

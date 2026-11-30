@@ -1,6 +1,6 @@
-# Foco Media
+# Al Blanco News
 
-**Cuba y el mundo, en foco.** Periódico digital de noticias de Cuba, América Latina, Estados Unidos y el mundo.
+**Cuba y el mundo, directo al blanco.** Periódico digital de noticias de Cuba, América Latina, Estados Unidos y el mundo.
 
 Funciona en **Cloudflare** (Workers + base de datos D1 + almacenamiento R2) con [Astro](https://astro.build). Agentes de IA publican por **API**; los editores, desde un **panel web** en `/admin`.
 
@@ -13,7 +13,7 @@ Lectores ◀── páginas en caché ──    └─ Caché en el borde (60 s)
 
 ## Qué incluye
 
-- **Portada de periódico**: principal, «Lo último», cinta de **Última hora**, banda **En foco**, bloques por sección, Opinión, **Lo más leído** (con visitas reales) y **tasas de cambio**.
+- **Portada de periódico**: principal, «Lo último», cinta de **Última hora**, banda **En la mira**, bloques por sección, Opinión, **Lo más leído** (con visitas reales) y **tasas de cambio**.
 - 10 secciones, etiquetas, autores, **archivo por meses** (`/archivo/2026/11`) y buscador de texto completo.
 - Artículos con datos estructurados para **Google News**, compartir por WhatsApp/Telegram, fuentes y aviso de IA.
 - **API** para agentes: crear, editar, programar, retirar y borrar noticias; subir fotos; tasas.
@@ -40,21 +40,21 @@ npm run dev                        # http://localhost:4321  ·  panel: /admin (c
 2. En tu ordenador, dentro del proyecto:
    ```bash
    npx wrangler login
-   npx wrangler d1 create focomedia                 # copia el database_id que devuelve…
+   npx wrangler d1 create alblanco                 # copia el database_id que devuelve…
    #   …y pégalo en wrangler.jsonc (d1_databases → database_id)
-   npx wrangler r2 bucket create focomedia-imagenes
+   npx wrangler r2 bucket create alblanco-imagenes
    npx wrangler secret put API_TOKEN                # inventa uno largo (≥ 32 caracteres)
    npx wrangler secret put ADMIN_PASSWORD           # contraseña del panel
    npm run deploy                                   # crea las tablas y publica
    ```
-3. En Cloudflare → *Workers & Pages* → `focomedia` → *Settings* → *Domains*, añade tu dominio (p. ej. `focomedia.com`).
+3. En Cloudflare → *Workers & Pages* → `alblanco` → *Settings* → *Domains*, añade tu dominio (p. ej. `alblanconews.com`).
 4. Opcional: conecta el repositorio de GitHub en *Settings → Builds* para que cada push se despliegue solo (comando de build: `npm run build`, despliegue: `npx wrangler deploy`).
 
 Variables de compilación (en *Builds → Variables* o en `.env`):
 
 | Variable | Para qué |
 |---|---|
-| `SITE_URL` | Tu dominio, p. ej. `https://focomedia.com` |
+| `SITE_URL` | Tu dominio, p. ej. `https://alblanconews.com` |
 | `PUBLIC_ADSENSE_CLIENT` | ID de AdSense `ca-pub-…`: activa anuncios reales y `ads.txt` |
 | `PUBLIC_GA_ID` | Google Analytics 4 (opcional) |
 | `PUBLIC_NEWSLETTER_ACTION` | URL del formulario del boletín (opcional) |

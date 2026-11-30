@@ -7,7 +7,7 @@ import { getDB, listAutores } from '../../../lib/news';
 export const GET: APIRoute = async ({ locals }) => {
   const autores = await listAutores(getDB(locals));
   return json(200, {
-    nombre: 'API de Foco Media',
+    nombre: 'API de Al Blanco News',
     version: 1,
     documentacion: 'Ver AGENTS.md en el repositorio',
     endpoints: {

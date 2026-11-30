@@ -10,7 +10,7 @@ const name = await getEtiquetaNombre(db, slug);
 if (!name) return Astro.rewrite('/404');
 const page = await paginate(db, { etiqueta: slug }, pageParam(Astro.url), SITE.pageSize);
 ---
-<BaseLayout title={`${name} — Noticias`} description={`Últimas noticias sobre ${name} en Foco Media.`}>
+<BaseLayout title={`${name} — Noticias`} description={`Últimas noticias sobre ${name} en Al Blanco News.`}>
   <Listing
     title={name}
     eyebrow="Tema"
