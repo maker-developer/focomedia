@@ -1,0 +1,43 @@
+---
+export const prerender = true;
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Sin conexión" noindex>
+  <div class="container off">
+    <div class="lens" aria-hidden="true"><span></span></div>
+    <h1>Estás sin conexión</h1>
+    <p class="dek">No pudimos cargar esta página. Puedes leer las noticias que ya abriste antes:</p>
+    <ul data-saved></ul>
+    <button class="btn" onclick="location.reload()">Reintentar</button>
+  </div>
+</BaseLayout>
+<style>
+  .off { max-width: 680px; padding-block: 48px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .lens { width: 72px; height: 72px; border-radius: 50%; border: 8px solid var(--ink); display: grid; place-items: center; opacity: .5; }
+  .lens span { width: 20px; height: 20px; border-radius: 50%; background: var(--red); }
+  h1 { font-size: clamp(30px, 5vw, 44px); font-variation-settings: 'opsz' 144; }
+  .dek { font-size: 18px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  ul :global(li a) { display: block; padding: 12px 0; border-top: 1px solid var(--rule); font-weight: 600; }
+  .btn { align-self: flex-start; }
+</style>
+<script>
+  (async () => {
+    const ul = document.querySelector('[data-saved]');
+    if (!ul || !('caches' in window)) return;
+    const keys = (await Promise.all((await caches.keys()).filter((k) => k.endsWith('paginas')).map(async (k) => (await caches.open(k)).keys()))).flat();
+    const seen = new Set<string>();
+    for (const r of keys.reverse()) {
+      const u = new URL(r.url);
+      if (u.pathname.split('/').length !== 3 || seen.has(u.pathname)) continue;
+      seen.add(u.pathname);
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = u.pathname;
+      a.textContent = decodeURIComponent(u.pathname.split('/')[2]).replace(/-/g, ' ');
+      li.appendChild(a);
+      ul.appendChild(li);
+    }
+    if (!seen.size) ul.outerHTML = '<p>Todavía no hay noticias guardadas en este dispositivo.</p>';
+  })();
+</script>

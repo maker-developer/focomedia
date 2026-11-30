@@ -110,5 +110,41 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
     .title {
       font-size: 19px;
     }
+    /* Móvil: tarjetas estándar como filas compactas con miniatura */
+    .standard .wrap {
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .standard :global(.media) {
+      width: 104px;
+      flex: none;
+      aspect-ratio: 1 / 1 !important;
+      border-radius: 8px;
+    }
+    .standard .body {
+      flex: 1;
+      gap: 6px;
+    }
+    .standard .title {
+      font-size: 17px;
+      line-height: 1.22;
+    }
+    .standard .dek {
+      display: none;
+    }
+    .lead .title {
+      font-size: 30px;
+    }
+    .lead .dek {
+      font-size: 16.5px;
+    }
+    .lead :global(.media) {
+      margin-inline: calc(-1 * var(--gutter));
+      border-radius: 0;
+    }
+    .feature .dek {
+      display: none;
+    }
   }
 </style>

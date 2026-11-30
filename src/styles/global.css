@@ -408,3 +408,21 @@ a:hover .media > svg {
     transition: none !important;
   }
 }
+
+/* ---------- Móvil tipo app ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 760px) {
+  body {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  .block-head {
+    margin-bottom: 14px;
+  }
+}
+/* Las secciones fuera de pantalla no se pintan hasta que hacen falta */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}

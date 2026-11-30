@@ -29,7 +29,7 @@ export const SITE = {
 export const ADS = {
   client: import.meta.env.PUBLIC_ADSENSE_CLIENT ?? '',
   /** Muestra cajas de muestra cuando aún no hay cuenta de AdSense configurada */
-  showPlaceholders: true,
+  showPlaceholders: false,
   /** IDs de bloques de anuncio creados en AdSense (opcional; vacíos = anuncios automáticos) */
   slots: {
     leaderboard: '',

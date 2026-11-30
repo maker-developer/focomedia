@@ -165,7 +165,7 @@ const homeLd = {
 
     <!-- ============ OPINIÓN ============ -->
     {opinion.length > 0 && (
-      <section class="opinion" style="--accent:#4a4a4a">
+      <section class="opinion cv-auto" style="--accent:#4a4a4a">
         <div class="block-head">
           <h2><a href="/opinion">Opinión</a></h2>
           <a class="more" href="/opinion">Más columnas</a>
@@ -184,7 +184,7 @@ const homeLd = {
     )}
 
     <!-- ============ SECCIONES INFERIORES ============ -->
-    <div class="four">
+    <div class="four cv-auto">
       {bottom.map(({ s, items }) => <SectionBlock section={s} items={items} layout="column" />)}
     </div>
 
@@ -564,7 +564,67 @@ const homeLd = {
   @media (max-width: 760px) {
     .hero {
       grid-template-columns: 1fr;
-      padding-top: 18px;
+      padding-top: 0;
+      padding-bottom: 20px;
+      gap: 22px;
+    }
+    .hero-second {
+      gap: 16px;
+    }
+    .hero-second > :global(* + *) {
+      padding-top: 16px;
+    }
+    .timeline li:nth-child(n + 6) {
+      display: none;
+    }
+    .ad-row {
+      padding-block: 0 24px;
+    }
+    .main-col {
+      gap: 36px;
+    }
+    .opinion,
+    .four,
+    .nl-wrap {
+      margin-top: 40px;
+    }
+    .four {
+      gap: 36px;
+    }
+    .band-head h2 {
+      font-size: 34px;
+    }
+    .band-head p {
+      font-size: 15px;
+    }
+    .band-grid {
+      gap: 18px;
+    }
+    .band-card:not(.big) {
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .band-card:not(.big) :global(.media) {
+      width: 104px;
+      flex: none;
+      aspect-ratio: 1 / 1 !important;
+    }
+    .band-card:not(.big) h3 {
+      font-size: 17px;
+    }
+    .op-grid {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      gap: 12px;
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .op-card {
+      flex: 0 0 80%;
+      scroll-snap-align: start;
     }
     .hero-second {
       border-left: 0;

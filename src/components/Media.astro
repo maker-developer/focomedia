@@ -14,7 +14,7 @@ const { noticia, ratio = '16 / 10', eager = false, class: cls } = Astro.props;
 const { imagen, imagenAlt, titulo, seccion, tipo } = noticia.data;
 const section = getSection(seccion);
 ---
-<div class:list={['media', cls]} style={`aspect-ratio:${ratio}`}>
+<div class:list={['media', cls]} style={`aspect-ratio:${ratio};--sc:${section.color}`}>
   {imagen ? (
     <img
       src={imagen}
@@ -22,6 +22,8 @@ const section = getSection(seccion);
       loading={eager ? 'eager' : 'lazy'}
       fetchpriority={eager ? 'high' : 'auto'}
       decoding="async"
+      referrerpolicy="no-referrer"
+      onerror="this.parentElement.classList.add('broken');this.remove()"
     />
   ) : (
     <CoverArt seed={noticia.id} color={section.color} label={imagenAlt ?? `Ilustración: ${titulo}`} />
@@ -30,6 +32,12 @@ const section = getSection(seccion);
 </div>
 
 <style>
+  /* Si una foto no carga, se muestra un fondo de marca en lugar de una caja rota */
+  .media.broken {
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23ffffff' fill-opacity='.6'/%3E%3C/svg%3E") center / 22% no-repeat,
+      radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--sc) 80%, #000), color-mix(in srgb, var(--sc) 35%, #000));
+  }
   .live {
     position: absolute;
     left: 12px;

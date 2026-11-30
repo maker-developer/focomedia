@@ -10,6 +10,21 @@ interface Props {
 }
 const { current, big = false } = Astro.props;
 const today = formatDate(new Date());
+const path = Astro.url.pathname;
+const socials = [
+  { href: SITE.social.x, label: 'X', icon: 'x', size: 15 },
+  { href: SITE.social.telegram, label: 'Telegram', icon: 'telegram', size: 17 },
+  { href: SITE.social.whatsapp, label: 'WhatsApp', icon: 'whatsapp', size: 17 },
+  { href: SITE.social.facebook, label: 'Facebook', icon: 'facebook', size: 17 },
+  { href: SITE.social.instagram, label: 'Instagram', icon: 'instagram', size: 17 },
+  { href: SITE.social.youtube, label: 'YouTube', icon: 'youtube', size: 18 },
+] as const;
+const tabs = [
+  { href: '/', label: 'Portada', icon: 'home', on: path === '/' },
+  { href: '#secciones', label: 'Secciones', icon: 'grid', menu: true, on: !!current },
+  { href: '/ultimas', label: 'Lo último', icon: 'bolt', on: path.startsWith('/ultimas') },
+  { href: '/buscar', label: 'Buscar', icon: 'search', on: path.startsWith('/buscar') },
+] as const;
 ---
 <header class:list={['site-header', { big }]}>
   <div class="topbar">
@@ -20,12 +35,9 @@ const today = formatDate(new Date());
         <span class="city"><Icon name="pin" size={13} /> La Habana · <span data-havana-time></span></span>
       </div>
       <div class="top-actions">
-        <a href={SITE.social.telegram} aria-label="Telegram" target="_blank" rel="noopener"><Icon name="telegram" size={16} /></a>
-        <a href={SITE.social.whatsapp} aria-label="WhatsApp" target="_blank" rel="noopener"><Icon name="whatsapp" size={16} /></a>
-        <a href={SITE.social.x} aria-label="X" target="_blank" rel="noopener"><Icon name="x" size={14} /></a>
-        <a href={SITE.social.facebook} aria-label="Facebook" target="_blank" rel="noopener"><Icon name="facebook" size={16} /></a>
-        <a href={SITE.social.instagram} aria-label="Instagram" target="_blank" rel="noopener"><Icon name="instagram" size={16} /></a>
-        <a href={SITE.social.youtube} aria-label="YouTube" target="_blank" rel="noopener"><Icon name="youtube" size={17} /></a>
+        {socials.map((s) => (
+          <a href={s.href} aria-label={s.label} target="_blank" rel="noopener"><Icon name={s.icon} size={s.size - 1} /></a>
+        ))}
         <a href="/rss.xml" aria-label="RSS"><Icon name="rss" size={15} /></a>
       </div>
     </div>
@@ -33,7 +45,7 @@ const today = formatDate(new Date());
 
   <div class="masthead container">
     <div class="mh-left">
-      <button class="icon-btn" data-menu-open aria-label="Abrir menú" aria-controls="drawer" aria-expanded="false">
+      <button class="icon-btn" data-menu-open aria-label="Abrir secciones" aria-controls="menu" aria-expanded="false">
         <Icon name="menu" size={22} />
       </button>
       <a class="icon-btn" href="/buscar" aria-label="Buscar"><Icon name="search" size={20} /></a>
@@ -43,6 +55,7 @@ const today = formatDate(new Date());
       {big && <span class="tagline">{SITE.tagline}</span>}
     </a>
     <div class="mh-right">
+      <a class="icon-btn only-m" href="/buscar" aria-label="Buscar"><Icon name="search" size={20} /></a>
       <button class="icon-btn" data-theme-toggle aria-label="Cambiar tema">
         <Icon name="moon" size={19} class="i-moon" />
         <Icon name="sun" size={19} class="i-sun" />
@@ -54,11 +67,11 @@ const today = formatDate(new Date());
   <nav class="nav" aria-label="Secciones">
     <div class="container nav-in">
       <a href="/" class="nav-logo" aria-label="Portada"><Logo size="sm" /></a>
-      <ul>
+      <ul data-nav-scroll>
         {SECTIONS.map((s) => (
           <li>
-            <a href={`/${s.id}`} class:list={{ active: current === s.id }} style={`--accent:${s.color}`}>
-              {s.name}
+            <a href={`/${s.id}`} class:list={{ active: current === s.id }} aria-current={current === s.id ? 'page' : undefined} style={`--accent:${s.color}`}>
+              {s.short ?? s.name}
             </a>
           </li>
         ))}
@@ -67,30 +80,67 @@ const today = formatDate(new Date());
   </nav>
 </header>
 
-<div class="drawer" id="drawer" hidden>
-  <div class="drawer-backdrop" data-menu-close></div>
-  <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menú">
-    <div class="drawer-head">
+<!-- Barra inferior tipo app (solo móvil) -->
+<nav class="tabbar" aria-label="Navegación principal">
+  {tabs.map((t) =>
+    'menu' in t ? (
+      <button type="button" class:list={['tab', { on: t.on }]} data-menu-open aria-controls="menu" aria-expanded="false">
+        <Icon name={t.icon} size={22} /><span>{t.label}</span>
+      </button>
+    ) : (
+      <a href={t.href} class:list={['tab', { on: t.on }]} aria-current={t.on ? 'page' : undefined}>
+        <Icon name={t.icon} size={22} /><span>{t.label}</span>
+      </a>
+    ),
+  )}
+</nav>
+
+<!-- Panel de secciones: hoja inferior en móvil, panel centrado en escritorio -->
+<div class="sheet" id="menu" hidden>
+  <div class="sheet-backdrop" data-menu-close></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Secciones">
+    <div class="grab" data-grab aria-hidden="true"><span></span></div>
+    <div class="sheet-head">
       <Logo size="sm" />
-      <button class="icon-btn" data-menu-close aria-label="Cerrar menú"><Icon name="close" size={22} /></button>
+      <button class="icon-btn" data-menu-close aria-label="Cerrar"><Icon name="close" size={22} /></button>
     </div>
-    <form action="/buscar" method="get" class="drawer-search">
+
+    <form action="/buscar" method="get" class="sheet-search" role="search">
       <Icon name="search" size={18} />
-      <input type="search" name="q" placeholder="Buscar noticias…" aria-label="Buscar" />
+      <input type="search" name="q" placeholder="Buscar en Al Blanco News…" aria-label="Buscar" enterkeyhint="search" />
     </form>
-    <ul class="drawer-sections">
-      <li><a href="/">Portada</a></li>
+
+    <p class="sheet-label">Secciones</p>
+    <ul class="sec-grid">
       {SECTIONS.map((s) => (
-        <li><a href={`/${s.id}`} style={`--accent:${s.color}`}><i></i>{s.name}</a></li>
+        <li>
+          <a href={`/${s.id}`} class:list={{ on: current === s.id }} style={`--c:${s.color}`}>
+            <i aria-hidden="true"></i>
+            <span>{s.name}</span>
+          </a>
+        </li>
       ))}
     </ul>
-    <ul class="drawer-extra">
-      <li><a href="/archivo">Archivo de noticias</a></li>
-      <li><a href="/quienes-somos">Quiénes somos</a></li>
-      <li><a href="/principios-editoriales">Principios editoriales</a></li>
-      <li><a href="/contacto">Contacto</a></li>
-      <li><a href="/publicidad">Anúnciate</a></li>
-    </ul>
+
+    <div class="quick">
+      <a href="/ultimas"><Icon name="bolt" size={18} /> Lo último</a>
+      <a href="/archivo"><Icon name="archive" size={18} /> Archivo</a>
+      <a href="/#boletin" data-menu-close><Icon name="mail" size={18} /> Boletín</a>
+    </div>
+
+    <div class="sheet-foot">
+      <div class="socials">
+        {socials.map((s) => (
+          <a href={s.href} aria-label={s.label} target="_blank" rel="noopener"><Icon name={s.icon} size={s.size} /></a>
+        ))}
+      </div>
+      <div class="small-links">
+        <a href="/quienes-somos">Quiénes somos</a>
+        <a href="/principios-editoriales">Principios</a>
+        <a href="/contacto">Contacto</a>
+        <a href="/publicidad">Anúnciate</a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -128,6 +178,7 @@ const today = formatDate(new Date());
     align-items: center;
     gap: 5px;
     color: var(--band-muted);
+    font-variant-numeric: tabular-nums;
   }
   .top-actions {
     display: flex;
@@ -176,8 +227,8 @@ const today = formatDate(new Date());
     font-variation-settings: 'opsz' 24;
   }
   .icon-btn {
-    width: 40px;
-    height: 40px;
+    width: 42px;
+    height: 42px;
     display: grid;
     place-items: center;
     border-radius: 50%;
@@ -185,9 +236,13 @@ const today = formatDate(new Date());
     background: transparent;
     cursor: pointer;
     transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
   }
   .icon-btn:hover {
     background: var(--paper-2);
+  }
+  .only-m {
+    display: none;
   }
   :global(.i-sun) {
     display: none;
@@ -203,11 +258,12 @@ const today = formatDate(new Date());
     padding: 0 16px;
   }
 
+  /* ---------- Barra de secciones ---------- */
   .nav {
     position: sticky;
     top: 0;
     z-index: 40;
-    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    background: color-mix(in srgb, var(--paper) 94%, transparent);
     backdrop-filter: saturate(1.4) blur(10px);
     -webkit-backdrop-filter: saturate(1.4) blur(10px);
     border-top: 1px solid var(--rule-strong);
@@ -220,11 +276,15 @@ const today = formatDate(new Date());
     gap: 18px;
   }
   .nav-logo {
-    display: none;
     flex: none;
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease;
   }
   .nav.stuck .nav-logo {
-    display: block;
+    width: auto;
+    opacity: 1;
   }
   .nav ul {
     list-style: none;
@@ -236,7 +296,8 @@ const today = formatDate(new Date());
     scrollbar-width: none;
     flex: 1;
     justify-content: center;
-    mask-image: linear-gradient(90deg, #000 92%, transparent);
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
   }
   .nav.stuck ul {
     justify-content: flex-start;
@@ -274,101 +335,197 @@ const today = formatDate(new Date());
     transform: scaleX(1);
   }
 
-  /* Drawer */
-  .drawer {
-    position: fixed;
-    inset: 0;
-    z-index: 80;
-  }
-  .drawer[hidden] {
+  /* ---------- Barra inferior (móvil) ---------- */
+  .tabbar {
     display: none;
   }
-  .drawer-backdrop {
+
+  /* ---------- Panel de secciones ---------- */
+  .sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: start center;
+    padding-top: 72px;
+  }
+  .sheet[hidden] {
+    display: none;
+  }
+  .sheet-backdrop {
     position: absolute;
     inset: 0;
-    background: rgb(0 0 0 / 0.45);
+    background: rgb(0 0 0 / 0.5);
     animation: fade 0.2s ease;
   }
-  .drawer-panel {
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: min(360px, 88vw);
-    background: var(--paper);
-    padding: 18px 22px 30px;
+  .sheet-panel {
+    position: relative;
+    width: min(760px, calc(100vw - 32px));
+    max-height: calc(100dvh - 100px);
     overflow-y: auto;
-    animation: slide 0.25s cubic-bezier(0.2, 0.7, 0.2, 1);
-    box-shadow: var(--shadow);
+    overscroll-behavior: contain;
+    background: var(--paper);
+    border-radius: 16px;
+    padding: 18px 24px 22px;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+    animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .drawer-head {
+  .grab {
+    display: none;
+  }
+  .sheet-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
-  .drawer-search {
+  .sheet-search {
     display: flex;
     align-items: center;
     gap: 10px;
     border: 1px solid var(--rule);
     background: var(--card);
-    border-radius: 999px;
+    border-radius: 12px;
     padding: 0 14px;
-    height: 44px;
+    height: 48px;
     color: var(--muted);
   }
-  .drawer-search input {
+  .sheet-search:focus-within {
+    border-color: var(--ink);
+  }
+  .sheet-search input {
     border: 0;
     outline: 0;
     background: transparent;
     flex: 1;
     font: inherit;
+    font-size: 16px;
     color: var(--ink);
+    min-width: 0;
   }
-  .drawer-sections,
-  .drawer-extra {
+  .sheet-label {
+    margin: 20px 0 10px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sec-grid {
     list-style: none;
+    margin: 0;
     padding: 0;
-    margin: 20px 0 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
   }
-  .drawer-sections a {
+  .sec-grid a {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 11px 0;
-    border-bottom: 1px solid var(--rule);
-    font-family: var(--font-display);
-    font-size: 22px;
-    font-weight: 600;
-    font-variation-settings: 'opsz' 72;
+    gap: 10px;
+    height: 52px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    font-weight: 700;
+    font-size: 14px;
+    white-space: nowrap;
+    transition: border-color 0.15s, transform 0.15s;
+    -webkit-tap-highlight-color: transparent;
   }
-  .drawer-sections a:hover {
-    color: var(--red);
+  .sec-grid a:hover,
+  .sec-grid a.on {
+    border-color: var(--c);
   }
-  .drawer-sections i {
-    width: 8px;
-    height: 8px;
+  .sec-grid a:active {
+    transform: scale(0.97);
+  }
+  .sec-grid i {
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--accent, var(--ink));
+    background: var(--c);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+    flex: none;
   }
-  .drawer-extra a {
-    display: block;
-    padding: 7px 0;
-    color: var(--muted);
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .quick a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 700;
     font-size: 14px;
   }
-  @keyframes fade {
-    from { opacity: 0; }
+  .quick a:hover {
+    background: var(--red);
+    color: #fff;
   }
-  @keyframes slide {
-    from { transform: translateX(-100%); }
+  .sheet-foot {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .socials {
+    display: flex;
+    gap: 8px;
+  }
+  .socials a {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+  }
+  .socials a:hover {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .small-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .small-links a:hover {
+    color: var(--red);
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+  @keyframes up {
+    from {
+      transform: translateY(100%);
+    }
   }
 
   @media (max-width: 860px) {
-    .city {
-      display: none;
-    }
+    .city,
     .today .sep {
       display: none;
     }
@@ -376,33 +533,113 @@ const today = formatDate(new Date());
       justify-content: flex-start;
     }
   }
-  @media (max-width: 640px) {
-    .topbar .top-actions a:nth-child(n + 4) {
+
+  /* ---------- Móvil: experiencia tipo app ---------- */
+  @media (max-width: 760px) {
+    .topbar {
       display: none;
     }
-    .masthead {
-      padding-block: 12px;
-    }
+    .masthead,
     .big .masthead {
-      padding-block: 16px 14px;
+      grid-template-columns: 1fr auto;
+      padding-block: 10px;
+      padding-top: max(10px, env(safe-area-inset-top));
     }
-    .tagline {
-      display: none;
-    }
+    .mh-left,
+    .tagline,
     .sub {
       display: none;
     }
+    .mh-logo {
+      align-items: flex-start;
+    }
     .mh-logo :global(.logo) {
-      font-size: 26px;
+      font-size: 25px;
     }
-    .mh-left a.icon-btn {
-      display: none;
-    }
-    .masthead {
-      grid-template-columns: 48px 1fr 48px;
+    .only-m {
+      display: grid;
     }
     .mh-right {
       gap: 0;
+    }
+    .nav a:not(.nav-logo) {
+      padding: 11px 10px;
+      font-size: 14px;
+    }
+    .nav.stuck .nav-logo {
+      display: none;
+    }
+
+    .tabbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 70;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--paper) 92%, transparent);
+      backdrop-filter: saturate(1.5) blur(14px);
+      -webkit-backdrop-filter: saturate(1.5) blur(14px);
+      border-top: 1px solid var(--rule);
+    }
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 52px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 12px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab.on {
+      color: var(--red);
+    }
+    .tab:active {
+      background: var(--paper-2);
+    }
+
+    .sheet {
+      place-items: end stretch;
+      padding-top: 0;
+    }
+    .sheet-panel {
+      width: 100%;
+      max-height: 88dvh;
+      border-radius: 20px 20px 0 0;
+      padding: 6px 18px calc(20px + env(safe-area-inset-bottom));
+      animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      touch-action: pan-y;
+    }
+    .grab {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0 10px;
+      cursor: grab;
+    }
+    .grab span {
+      width: 40px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--rule);
+    }
+    .sheet-head {
+      display: none;
+    }
+    .sec-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .quick a {
+      font-size: 13px;
     }
   }
 </style>
@@ -423,41 +660,87 @@ const today = formatDate(new Date());
   tick();
   setInterval(tick, 30_000);
 
-  // Menú lateral
-  const drawer = document.getElementById('drawer');
-  const openBtn = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+  // Panel de secciones
+  const sheet = document.getElementById('menu');
+  const panel = sheet?.querySelector<HTMLElement>('.sheet-panel');
+  const openers = document.querySelectorAll<HTMLElement>('[data-menu-open]');
+  let lastFocus: HTMLElement | null = null;
   const open = () => {
-    drawer?.removeAttribute('hidden');
-    openBtn?.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-    drawer?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
+    if (!sheet) return;
+    lastFocus = document.activeElement as HTMLElement;
+    sheet.removeAttribute('hidden');
+    openers.forEach((b) => b.setAttribute('aria-expanded', 'true'));
+    document.documentElement.style.overflow = 'hidden';
+    if (matchMedia('(min-width: 761px)').matches) sheet.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true });
   };
   const close = () => {
-    drawer?.setAttribute('hidden', '');
-    openBtn?.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
+    if (!sheet || sheet.hidden) return;
+    sheet.setAttribute('hidden', '');
+    openers.forEach((b) => b.setAttribute('aria-expanded', 'false'));
+    document.documentElement.style.overflow = '';
+    if (panel) panel.style.transform = '';
+    lastFocus?.focus?.({ preventScroll: true });
   };
-  openBtn?.addEventListener('click', open);
-  document.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', close));
+  openers.forEach((b) => b.addEventListener('click', (e) => (e.preventDefault(), open())));
+  sheet?.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', close));
   document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
 
-  // Tema claro / oscuro
-  document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-    const root = document.documentElement;
-    const isDark =
-      root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    const next = isDark ? 'light' : 'dark';
-    root.dataset.theme = next;
-    try {
-      localStorage.setItem('ab-theme', next);
-    } catch {}
-  });
+  // Deslizar hacia abajo para cerrar (móvil)
+  if (panel) {
+    let y0 = 0;
+    let dy = 0;
+    let dragging = false;
+    panel.addEventListener(
+      'touchstart',
+      (e) => {
+        if (panel.scrollTop > 0) return;
+        dragging = true;
+        y0 = e.touches[0].clientY;
+        dy = 0;
+        panel.style.transition = 'none';
+      },
+      { passive: true },
+    );
+    panel.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!dragging) return;
+        dy = Math.max(0, e.touches[0].clientY - y0);
+        panel.style.transform = `translateY(${dy}px)`;
+      },
+      { passive: true },
+    );
+    panel.addEventListener('touchend', () => {
+      if (!dragging) return;
+      dragging = false;
+      panel.style.transition = 'transform 0.2s ease';
+      if (dy > 110) close();
+      else panel.style.transform = '';
+    });
+  }
 
-  // Barra de secciones con logo al quedar fija
+  // Tema claro / oscuro
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const root = document.documentElement;
+      const isDark = root.dataset.theme === 'dark' || (!root.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+      const next = isDark ? 'light' : 'dark';
+      root.dataset.theme = next;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#0e0e0f' : '#faf8f4');
+      try {
+        localStorage.setItem('ab-theme', next);
+      } catch {}
+    }),
+  );
+
+  // Barra de secciones: logo al quedar fija y sección activa visible
   const nav = document.querySelector('.nav');
   if (nav) {
     const sentinel = document.createElement('div');
     nav.parentNode?.insertBefore(sentinel, nav);
     new IntersectionObserver(([e]) => nav.classList.toggle('stuck', !e.isIntersecting)).observe(sentinel);
+    const active = nav.querySelector<HTMLElement>('a.active');
+    const list = nav.querySelector<HTMLElement>('[data-nav-scroll]');
+    if (active && list) list.scrollLeft = active.offsetLeft - list.clientWidth / 2 + active.clientWidth / 2;
   }
 </script>

@@ -131,9 +131,29 @@ const year = new Date().getFullYear();
       grid-template-columns: 1fr;
     }
   }
-  @media (max-width: 520px) {
+  @media (max-width: 760px) {
+    .site-footer {
+      padding: 36px 0 20px;
+    }
+    .top {
+      gap: 24px;
+      padding-bottom: 24px;
+    }
+    /* En móvil las secciones ya están en la barra inferior */
     .cols {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
+    }
+    .cols > div:nth-child(-n + 2) {
+      display: none;
+    }
+    .cols ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 13.5px;
+    }
+    .pre-footer {
+      padding-block: 8px;
     }
   }
 </style>

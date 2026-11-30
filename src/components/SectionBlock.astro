@@ -113,6 +113,19 @@ const [first, ...rest] = items;
     .feature-grid,
     .grid3 {
       grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .f-mid {
+      gap: 16px;
+    }
+    .grid3 > :global(* + *),
+    .f-mid > :global(* + *) {
+      border-top: 1px solid var(--rule);
+      padding-top: 16px;
+    }
+    .f-list > :global(*:first-child) {
+      border-top: 1px solid var(--rule);
+      padding-top: 16px;
     }
   }
 </style>
