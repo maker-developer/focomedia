@@ -443,6 +443,9 @@ const hayFiltros = !!(seccion || tipo || desde);
     border-radius: 2px;
     padding: 0 1px;
   }
+  :global(:root[data-theme='dark']) .r :global(mark) {
+    background: color-mix(in srgb, #ffd84d 24%, transparent);
+  }
   .r-img {
     width: 120px;
     border-radius: 8px;

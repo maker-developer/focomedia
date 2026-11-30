@@ -24,7 +24,7 @@ const s = sizes[placement];
 const format = placement === 'inArticle' ? 'fluid' : 'auto';
 ---
 {ADS.client ? (
-  <aside class:list={['ad', placement, cls]} aria-label={`Publicidad (${placement})`}>
+  <div role="group" class:list={['ad', placement, cls]} aria-label={`Publicidad (${placement})`}>
     <span class="ad-label">Publicidad</span>
     <ins
       class="adsbygoogle"
@@ -36,15 +36,15 @@ const format = placement === 'inArticle' ? 'fluid' : 'auto';
       data-full-width-responsive="true"
     ></ins>
     <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
-  </aside>
+  </div>
 ) : ADS.showPlaceholders ? (
-  <aside class:list={['ad', 'placeholder', placement, cls]} aria-label="Espacio publicitario">
+  <div role="group" class:list={['ad', 'placeholder', placement, cls]} aria-label="Espacio publicitario">
     <span class="ad-label">Publicidad</span>
     <div class="box" style={`min-height:${s.minH}px`}>
       <span>Espacio publicitario</span>
       <small>{s.label}</small>
     </div>
-  </aside>
+  </div>
 ) : null}
 
 <style>
