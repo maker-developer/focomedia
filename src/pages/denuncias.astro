@@ -125,12 +125,12 @@ const ahora = Date.now();
                 <input type="text" name="contacto" maxlength="120" value={v.contacto ?? ''} placeholder="WhatsApp, Telegram o correo" />
               </label>
             </div>
-            <label class="chk"><input type="checkbox" name="anonimo" checked /> No publicar mi nombre</label>
+            <label class="chk"><input type="checkbox" name="anonimo" checked /> <span>No publicar mi nombre</span></label>
           </fieldset>
 
           <label class="chk consent">
             <input type="checkbox" name="acepto" required />
-            He leído y acepto los <a href="/terminos" target="_blank">Términos de uso</a> y la <a href="/privacidad" target="_blank">Política de privacidad</a>, y concedo a {SITE.name} la licencia sobre el material enviado descrita en el apartado 5 de los Términos.
+            <span>He leído y acepto los <a href="/terminos" target="_blank">Términos de uso</a> y la <a href="/privacidad" target="_blank">Política de privacidad</a>, y concedo a {SITE.name} la licencia sobre el material enviado descrita en el apartado 5 de los Términos.</span>
           </label>
 
           <button class="btn send" type="submit" data-send>Enviar denuncia</button>
@@ -277,9 +277,9 @@ const ahora = Date.now();
     cursor: pointer;
   }
   .chk input {
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
+    width: 22px;
+    height: 22px;
+    margin-top: 0;
     accent-color: var(--accent);
     flex: none;
   }

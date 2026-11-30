@@ -310,7 +310,7 @@ const homeLd = {
     color: var(--accent);
   }
   .timeline time span {
-    font-size: 10.5px;
+    font-size: 12px;
     color: var(--muted);
     text-transform: uppercase;
   }
@@ -324,7 +324,7 @@ const homeLd = {
   }
   .tl-sec {
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -332,6 +332,7 @@ const homeLd = {
   .all-latest {
     margin-top: auto;
     padding-top: 12px;
+    min-height: 44px;
     font-size: 13px;
     font-weight: 700;
     display: inline-flex;
@@ -421,6 +422,10 @@ const homeLd = {
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  /* Sobre el fondo azul marino, la sección en un azul claro legible */
+  .band-card .kicker {
+    color: #8fb2ff;
   }
   .bc-type {
     color: var(--band-muted);

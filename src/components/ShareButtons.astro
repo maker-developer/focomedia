@@ -49,11 +49,13 @@ const links = [
     transition: all 0.15s;
     color: var(--ink-2);
   }
-  a:hover,
-  button:hover {
-    background: var(--ink);
-    color: var(--paper);
-    border-color: var(--ink);
+  @media (hover: hover) {
+    a:hover,
+    button:hover {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
   }
   .copied {
     font-size: 12px;

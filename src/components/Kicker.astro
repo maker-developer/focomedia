@@ -6,15 +6,21 @@ import { TIPO_LABEL } from '../lib/news';
 interface Props {
   noticia: Noticia;
   link?: boolean;
+  /** Dentro de un bloque de sección el nombre de la sección sobra */
+  hideSection?: boolean;
 }
-const { noticia, link = true } = Astro.props;
+const { noticia, link = true, hideSection = false } = Astro.props;
 const s = getSection(noticia.data.seccion);
 const extra = noticia.data.antetitulo ?? (noticia.data.tipo !== 'noticia' ? TIPO_LABEL[noticia.data.tipo] : undefined);
 ---
-<span class="kicker">
-  {link ? <a href={`/${s.id}`}>{s.short ?? s.name}</a> : <span>{s.short ?? s.name}</span>}
-  {extra && <><span class="dot"></span><span class="extra">{extra}</span></>}
-</span>
+{hideSection ? (
+  extra && <span class="kicker"><span class="extra">{extra}</span></span>
+) : (
+  <span class="kicker">
+    {link ? <a href={`/${s.id}`}>{s.short ?? s.name}</a> : <span>{s.short ?? s.name}</span>}
+    {extra && <><span class="dot"></span><span class="extra">{extra}</span></>}
+  </span>
+)}
 <style>
   .extra {
     color: var(--muted);

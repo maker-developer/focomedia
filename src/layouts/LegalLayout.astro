@@ -1,6 +1,6 @@
 ---
 /**
- * Plantilla de documentos legales: resumen en lenguaje claro, índice automático,
+ * Plantilla de documentos legales: índice automático,
  * tablas legibles en móvil, versión vigente e historial de versiones.
  */
 import BaseLayout from './BaseLayout.astro';
@@ -10,11 +10,9 @@ import { LEGAL } from '../config/site';
 interface Props {
   title: string;
   description: string;
-  /** Puntos clave en lenguaje claro */
-  resumen?: string[];
   eyebrow?: string;
 }
-const { title, description, resumen = [], eyebrow = 'Legal' } = Astro.props;
+const { title, description, eyebrow = 'Legal' } = Astro.props;
 
 const slug = (s: string) =>
   s
@@ -84,13 +82,6 @@ const path = Astro.url.pathname;
       </aside>
 
       <article class="doc">
-        {resumen.length > 0 && (
-          <section class="sum">
-            <h2 class="sum-h">En pocas palabras</h2>
-            <ul>{resumen.map((r) => <li set:html={r} />)}</ul>
-            <p class="sum-n">Este resumen facilita la lectura; el texto completo que sigue es el que tiene validez.</p>
-          </section>
-        )}
         <div class="prose no-dropcap body" set:html={html} />
 
         <section class="hist">
@@ -159,13 +150,17 @@ const path = Astro.url.pathname;
   }
   .toc summary,
   .docs p {
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--muted);
     cursor: pointer;
     list-style: none;
+  }
+  .toc summary {
+    padding-block: 12px;
+    margin-block: -12px;
   }
   .toc summary::-webkit-details-marker {
     display: none;
@@ -213,30 +208,6 @@ const path = Astro.url.pathname;
   .doc {
     max-width: 780px;
     min-width: 0;
-  }
-  .sum {
-    background: var(--accent-soft);
-    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
-    border-radius: 12px;
-    padding: 18px 22px;
-    margin-bottom: 30px;
-  }
-  .sum-h {
-    font-size: 18px;
-    margin-bottom: 8px;
-  }
-  .sum ul {
-    margin: 0;
-    padding-left: 20px;
-    display: grid;
-    gap: 6px;
-    font-size: 15.5px;
-    line-height: 1.5;
-  }
-  .sum-n {
-    margin-top: 10px;
-    font-size: 12.5px;
-    color: var(--muted);
   }
   .body {
     font-size: 17px;
@@ -357,7 +328,7 @@ const path = Astro.url.pathname;
     .body :global(td[data-label]::before) {
       content: attr(data-label);
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;

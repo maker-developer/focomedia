@@ -4,15 +4,8 @@ import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import Titular from '../components/legal/Titular.astro';
 import { SITE, LEGAL } from '../config/site';
-const RESUMEN = [
-  'Puedes leer, compartir y citar brevemente nuestras noticias <strong>con enlace a la fuente</strong>; para reproducirlas completas necesitas permiso.',
-  'Si nos envías fotos o videos, <strong>sigues siendo el autor</strong>, pero nos das permiso para publicarlos con fines periodísticos.',
-  'Nuestros contenidos son <strong>informativos</strong>: no son asesoramiento legal, migratorio ni financiero.',
-  'Si una publicación te afecta, <strong>escríbenos primero</strong>: corregimos rápido cuando hay un error.',
-  'Si crees que infringimos tus derechos de autor, te explicamos cómo pedir la retirada.',
-];
 ---
-<LegalLayout title="Términos de uso" description="Condiciones que regulan el acceso y el uso de Al Blanco News, incluido el envío de denuncias y materiales." resumen={RESUMEN}>
+<LegalLayout title="Términos de uso" description="Condiciones que regulan el acceso y el uso de Al Blanco News, incluido el envío de denuncias y materiales.">
 
   <h2>1. Objeto y aceptación</h2>
   <p>Estos Términos de uso (los «Términos») regulan el acceso y el uso del sitio web <strong>alblanconews.com</strong> y de sus servicios (el «Sitio»), cuyo titular es <Titular /> («{SITE.name}», «nosotros»). Al acceder al Sitio o utilizarlo aceptas estos Términos, junto con la <a href="/privacidad">Política de privacidad</a> y la <a href="/cookies">Política de cookies</a>. Si no estás de acuerdo, no utilices el Sitio.</p>

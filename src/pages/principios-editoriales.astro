@@ -3,15 +3,8 @@ export const prerender = true;
 import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import { SITE } from '../config/site';
-const RESUMEN = [
-  'Publicamos solo información <strong>contrastada</strong> y decimos de dónde viene.',
-  'Antes de publicar acusaciones contra alguien, <strong>le pedimos su versión</strong>.',
-  'Protegemos a nuestras fuentes y solo usamos el anonimato cuando está justificado.',
-  'Cuando nos equivocamos, <strong>lo corregimos a la vista</strong>, con fecha.',
-  'La opinión va separada de la información y la publicidad no decide lo que publicamos.',
-];
 ---
-<LegalLayout title="Principios editoriales" description="Las normas con las que trabajamos cada información: verificación, fuentes, réplica, correcciones e independencia." eyebrow="Redacción" resumen={RESUMEN}>
+<LegalLayout title="Principios editoriales" description="Las normas con las que trabajamos cada información: verificación, fuentes, réplica, correcciones e independencia." eyebrow="Redacción">
   <p>{SITE.name} es un medio independiente. Estos principios rigen el trabajo de todas las personas que publican en el Sitio y son el compromiso que asumimos con nuestros lectores y con las personas sobre las que informamos.</p>
 
   <h2>1. Veracidad y verificación</h2>

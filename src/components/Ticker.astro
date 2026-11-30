@@ -46,7 +46,7 @@ const { items } = Astro.props;
     background: var(--red);
     color: #fff;
     font-weight: 800;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     padding: 6px 10px;
@@ -92,7 +92,7 @@ const { items } = Astro.props;
       gap: 10px;
     }
     .label {
-      font-size: 10px;
+      font-size: 12px;
       padding: 5px 8px;
       letter-spacing: 0.06em;
     }
@@ -106,5 +106,10 @@ const { items } = Astro.props;
   }
   @media (prefers-reduced-motion: reduce) {
     .track-wrap { overflow-x: auto; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .ticker-in {
+      height: 36px;
+    }
   }
 </style>

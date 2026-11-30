@@ -3,13 +3,8 @@ export const prerender = true;
 import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import { SITE, LEGAL } from '../config/site';
-const RESUMEN = [
-  'Aquí se identifica a quién pertenece Al Blanco News y cómo contactarnos.',
-  'El uso del sitio se rige por los Términos de uso, la Política de privacidad y la de cookies.',
-  'Si una información te afecta y es inexacta, puedes pedir su rectificación.',
-];
 ---
-<LegalLayout title="Aviso legal" description="Identificación del titular de Al Blanco News y condiciones generales del sitio web." resumen={RESUMEN}>
+<LegalLayout title="Aviso legal" description="Identificación del titular de Al Blanco News y condiciones generales del sitio web.">
 
   <h2>1. Datos identificativos</h2>
   <ul>

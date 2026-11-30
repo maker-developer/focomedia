@@ -72,17 +72,22 @@ if (q) results = await buscar(getDB(Astro.locals), q, 40);
     margin-top: 18px;
   }
   .chips a {
-    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 13.5px;
     font-weight: 600;
-    padding: 6px 12px;
+    padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid var(--rule);
     background: var(--card);
   }
-  .chips a:hover {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
+  @media (hover: hover) {
+    .chips a:hover {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+    }
   }
   .status {
     margin-top: 28px;

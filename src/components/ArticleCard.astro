@@ -10,8 +10,9 @@ interface Props {
   showDek?: boolean;
   showImage?: boolean;
   eager?: boolean;
+  hideSection?: boolean;
 }
-const { noticia, variant = 'standard', showDek, showImage = true, eager = false } = Astro.props;
+const { noticia, variant = 'standard', showDek, showImage = true, eager = false, hideSection = false } = Astro.props;
 const href = articleUrl(noticia);
 const d = noticia.data;
 const dek = showDek ?? (variant === 'lead' || variant === 'feature');
@@ -22,7 +23,7 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
       <Media noticia={noticia} eager={eager} ratio={variant === 'horizontal' ? '1 / 1' : variant === 'lead' ? '16 / 9' : '16 / 10'} />
     )}
     <div class="body">
-      <Kicker noticia={noticia} link={false} />
+      <Kicker noticia={noticia} link={false} hideSection={hideSection} />
       <h3 class="title"><span class="hl-link">{d.titulo}</span></h3>
       {dek && <p class="dek">{d.entradilla}</p>}
       <div class="meta">
@@ -54,7 +55,7 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
     line-height: 1.15;
     font-weight: 650;
     font-variation-settings: 'opsz' 36;
-    text-wrap: balance;
+    text-wrap: pretty;
   }
   .dek {
     font-size: 16px;
@@ -150,6 +151,11 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
     .standard.noimg :global(.media),
     .horizontal.noimg :global(.media) {
       display: none;
+    }
+  }
+  @media (min-width: 761px) {
+    .title {
+      text-wrap: balance;
     }
   }
 </style>

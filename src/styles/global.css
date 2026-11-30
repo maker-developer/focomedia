@@ -145,6 +145,9 @@ p {
   max-width: var(--max);
   margin-inline: auto;
   padding-inline: var(--gutter);
+  /* iPhone en horizontal: nada queda bajo la muesca */
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
 .sr-only {
   position: absolute;
@@ -237,7 +240,7 @@ a:hover .hl-link,
 /* ---------- Encabezado de bloque ---------- */
 .block-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   border-top: 3px solid var(--rule-strong);
@@ -394,7 +397,7 @@ a:hover .media > svg {
   content: '● ● ●';
   color: var(--accent);
   letter-spacing: 0.6em;
-  font-size: 10px;
+  font-size: 12px;
 }
 .prose table {
   width: 100%;
@@ -441,8 +444,41 @@ html {
     margin-bottom: 14px;
   }
 }
-/* Las secciones fuera de pantalla no se pintan hasta que hacen falta */
-.cv-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
+/* (.cv-auto se mantiene como marcador; sin content-visibility para que el scroll no salte) */
+
+/* =========================================================
+   Pantallas táctiles: zonas de toque de al menos 44 px
+   (el área pulsable crece sin mover el diseño)
+   ========================================================= */
+@media (pointer: coarse) {
+  .crumbs a,
+  .correction a,
+  .block-head .more,
+  .block-head h2 a,
+  .kicker a,
+  .track a,
+  .consent a,
+  .site-footer .bottom a {
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+  .site-footer .cols ul a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+/* Toques inmediatos (sin la espera del doble toque) y anclas que no quedan bajo la barra fija */
+a,
+button,
+summary,
+label,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+html {
+  scroll-padding-top: 64px;
 }

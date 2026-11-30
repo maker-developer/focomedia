@@ -4,15 +4,8 @@ import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import Titular from '../components/legal/Titular.astro';
 import { SITE, LEGAL } from '../config/site';
-const RESUMEN = [
-  'Puedes leer Al Blanco News <strong>sin registrarte</strong> y sin darnos datos personales.',
-  '<strong>No vendemos</strong> tus datos. Solo usamos lo necesario para que el sitio funcione, sea seguro y se financie con publicidad.',
-  'Si nos envías una denuncia, puedes hacerlo <strong>de forma anónima</strong>; protegemos a nuestras fuentes y no publicamos tu nombre sin permiso.',
-  'Google muestra anuncios y puede usar cookies; en Europa te pedimos permiso antes.',
-  'Puedes pedir acceso, corrección o borrado de tus datos cuando quieras.',
-];
 ---
-<LegalLayout title="Política de privacidad" description="Qué datos tratamos, para qué, con qué base legal, durante cuánto tiempo y cuáles son tus derechos." resumen={RESUMEN}>
+<LegalLayout title="Política de privacidad" description="Qué datos tratamos, para qué, con qué base legal, durante cuánto tiempo y cuáles son tus derechos.">
   <p>Esta Política de privacidad explica cómo se tratan los datos personales de las personas que visitan <strong>alblanconews.com</strong> (el «Sitio») o se comunican con {SITE.name}. Se ha redactado teniendo en cuenta el Reglamento (UE) 2016/679 General de Protección de Datos («RGPD»), la normativa de protección de datos del Reino Unido, la Ley de Privacidad del Consumidor de California y su reforma («CCPA/CPRA») y otras normas aplicables. Te recomendamos leerla junto con nuestra <a href="/cookies">Política de cookies</a> y nuestros <a href="/terminos">Términos de uso</a>.</p>
 
   <h2>1. Responsable del tratamiento</h2>
