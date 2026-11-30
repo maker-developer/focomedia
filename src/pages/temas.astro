@@ -1,0 +1,279 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getDB } from '../lib/news';
+import { todosLosTemas, temasDelMomento } from '../lib/temas';
+
+const db = getDB(Astro.locals);
+const [todos, momento] = await Promise.all([todosLosTemas(db), temasDelMomento(db, 14)]);
+
+// Agrupados por inicial (sin tildes)
+const inicial = (s: string) => {
+  const c = s.normalize('NFD').replace(/[̀-ͯ]/g, '').charAt(0).toUpperCase();
+  return /[A-Z]/.test(c) ? c : '#';
+};
+const grupos = new Map<string, typeof todos>();
+for (const t of todos) grupos.set(inicial(t.nombre), [...(grupos.get(inicial(t.nombre)) ?? []), t]);
+const letras = [...grupos.keys()].sort((a, b) => (a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b)));
+const max = Math.max(1, ...todos.map((t) => t.total));
+---
+<BaseLayout title="Temas" description="Todos los temas que cubre Al Blanco News: personas, lugares, instituciones y asuntos.">
+  <div class="container temas">
+    <header class="th">
+      <span class="kicker">Explorar</span>
+      <h1>Temas</h1>
+      <p class="dek">{todos.length} temas. Toca uno para ver todas sus noticias.</p>
+    </header>
+
+    {momento.length > 0 && (
+      <section class="hot">
+        <h2>Del momento</h2>
+        <ol class="hot-list">
+          {momento.map((t, i) => (
+            <li><a href={`/etiqueta/${t.slug}`}><b>{i + 1}</b><span>#{t.nombre}</span></a></li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    <section class="az">
+      <div class="az-head">
+        <h2>De la A a la Z</h2>
+        <label class="filtro">
+          <span class="sr-only">Filtrar temas</span>
+          <input type="search" placeholder="Filtrar temas…" data-filtro autocomplete="off" enterkeyhint="search" />
+        </label>
+      </div>
+      <nav class="letras" aria-label="Iniciales">
+        {letras.map((l) => <a href={`#l-${l === '#' ? 'otros' : l}`}>{l}</a>)}
+      </nav>
+      {letras.map((l) => (
+        <div class="grupo" id={`l-${l === '#' ? 'otros' : l}`} data-grupo>
+          <h3>{l}</h3>
+          <ul>
+            {grupos.get(l)!.map((t) => (
+              <li data-nombre={t.nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()}>
+                <a href={`/etiqueta/${t.slug}`} style={`--w:${Math.round(40 + 60 * (t.total / max))}%`}>
+                  <span class="n">{t.nombre}</span>
+                  <span class="c">{t.total}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p class="nada" hidden data-nada>No hay temas con ese nombre.</p>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('[data-filtro]');
+  const grupos = document.querySelectorAll<HTMLElement>('[data-grupo]');
+  const nada = document.querySelector<HTMLElement>('[data-nada]');
+  input?.addEventListener('input', () => {
+    const q = input.value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    let visibles = 0;
+    grupos.forEach((g) => {
+      let n = 0;
+      g.querySelectorAll<HTMLElement>('li').forEach((li) => {
+        const ok = !q || (li.dataset.nombre ?? '').includes(q);
+        li.hidden = !ok;
+        if (ok) n++;
+      });
+      g.hidden = n === 0;
+      visibles += n;
+    });
+    if (nada) nada.hidden = visibles > 0;
+  });
+</script>
+
+<style>
+  .temas {
+    padding-block: 40px 32px;
+    max-width: 1100px;
+  }
+  .th {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .th .kicker {
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(40px, 6vw, 72px);
+    letter-spacing: -0.035em;
+    font-weight: 800;
+  }
+  .hot {
+    margin-top: 28px;
+  }
+  h2 {
+    font-size: 20px;
+    margin-bottom: 14px;
+  }
+  .hot-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .hot-list a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .hot-list b {
+    font-size: 13px;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+  }
+  .hot-list span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .az {
+    margin-top: 36px;
+  }
+  .az-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .az-head h2 {
+    margin: 0;
+  }
+  .filtro input {
+    width: min(320px, 100%);
+    height: 44px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 0 16px;
+    font: inherit;
+    font-size: 16px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .filtro {
+    flex: 1 1 220px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .letras {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .letras a {
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--ink-2);
+    background: var(--paper-2);
+  }
+  .grupo {
+    padding-block: 14px;
+    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+    scroll-margin-top: 80px;
+  }
+  h3 {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--muted);
+    line-height: 1;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 4px 16px;
+  }
+  .grupo li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 8px;
+    position: relative;
+  }
+  .grupo li a::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 6px;
+    height: 2px;
+    width: var(--w);
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    border-radius: 2px;
+  }
+  .n {
+    font-weight: 600;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .c {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .nada {
+    color: var(--muted);
+    padding: 20px 0;
+  }
+  @media (hover: hover) {
+    .grupo li a:hover {
+      background: var(--paper-2);
+      color: var(--accent);
+    }
+  }
+  @media (max-width: 640px) {
+    .grupo {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    h3 {
+      font-size: 22px;
+    }
+    .filtro {
+      justify-content: stretch;
+    }
+    .filtro input {
+      width: 100%;
+    }
+  }
+</style>

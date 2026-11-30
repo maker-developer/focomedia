@@ -1,0 +1,88 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB } from '../../lib/news';
+
+const db = getDB(Astro.locals);
+const dias = [7, 30, 90].includes(Number(Astro.url.searchParams.get('dias'))) ? Number(Astro.url.searchParams.get('dias')) : 7;
+const desde = new Date(Date.now() - dias * 86400_000).toISOString().slice(0, 10);
+
+type Fila = { q: string; n: number; resultados: number };
+const [top, sinResultados, totales] = await db.batch<Record<string, unknown>>([
+  db.prepare(`SELECT q, SUM(n) AS n, MAX(resultados) AS resultados FROM busquedas WHERE dia >= ? GROUP BY q ORDER BY n DESC LIMIT 50`).bind(desde),
+  db.prepare(`SELECT q, SUM(n) AS n, MAX(resultados) AS resultados FROM busquedas WHERE dia >= ? GROUP BY q HAVING MAX(resultados) = 0 ORDER BY n DESC LIMIT 50`).bind(desde),
+  db.prepare(`SELECT COALESCE(SUM(n), 0) AS total, COUNT(DISTINCT q) AS distintas, COALESCE(SUM(CASE WHEN resultados = 0 THEN n END), 0) AS vacias FROM busquedas WHERE dia >= ?`).bind(desde),
+]);
+const t = totales.results[0] as { total: number; distintas: number; vacias: number };
+const filasTop = top.results as Fila[];
+const filasSin = sinResultados.results as Fila[];
+const max = Math.max(1, ...filasTop.map((f) => f.n));
+---
+<AdminLayout title="Búsquedas" wide>
+  <h1 class="h">Lo que busca la gente</h1>
+  <p class="sub">
+    Búsquedas hechas en el sitio, agregadas por día y sin ningún dato de quién busca (se borran a los 90 días).
+    Las que <strong>no encuentran nada</strong> son ideas de noticias: temas que interesan y aún no cubrimos.
+  </p>
+
+  <nav class="tabs">
+    {[7, 30, 90].map((d) => <a href={`?dias=${d}`} class:list={{ on: dias === d }}>Últimos {d} días</a>)}
+  </nav>
+
+  <div class="kpis">
+    <div class="kpi"><b>{Number(t.total).toLocaleString('es')}</b><span>Búsquedas</span></div>
+    <div class="kpi"><b>{Number(t.distintas).toLocaleString('es')}</b><span>Términos distintos</span></div>
+    <div class="kpi"><b>{t.total ? Math.round((Number(t.vacias) / Number(t.total)) * 100) : 0} %</b><span>Sin resultados</span></div>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Más buscado</h2>
+      <ol class="rank">
+        {filasTop.map((f) => (
+          <li>
+            <a href={`/buscar?q=${encodeURIComponent(f.q)}`} target="_blank" rel="noopener">{f.q}</a>
+            <span class="bar" style={`--w:${Math.round((f.n / max) * 100)}%`}></span>
+            <span class="n">{f.n}</span>
+          </li>
+        ))}
+        {filasTop.length === 0 && <li class="empty">Aún no hay búsquedas en este periodo.</li>}
+      </ol>
+    </section>
+    <section class="panel">
+      <h2>Buscado sin resultados <small>ideas de cobertura</small></h2>
+      <ol class="rank">
+        {filasSin.map((f) => (
+          <li>
+            <span class="qv">{f.q}</span>
+            <span class="n">{f.n}</span>
+          </li>
+        ))}
+        {filasSin.length === 0 && <li class="empty">Todo lo buscado encontró resultados.</li>}
+      </ol>
+    </section>
+  </div>
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 16px; max-width: 90ch; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); font-weight: 600; font-size: 13.5px; }
+  .tabs a.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; }
+  .kpi b { font-size: 24px; }
+  .kpi span { font-size: 12.5px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  h2 { font-size: 16px; margin-bottom: 10px; }
+  h2 small { font-weight: 500; color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 48px; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+  .rank li:first-child { border-top: 0; }
+  .rank a { font-weight: 600; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qv { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: span 2; }
+  .bar { height: 6px; border-radius: 3px; background: var(--paper-2); position: relative; }
+  .bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--w); background: var(--accent); border-radius: 3px; }
+  .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .empty { color: var(--muted); display: block !important; }
+  @media (max-width: 900px) { .cols, .kpis { grid-template-columns: 1fr; } }
+</style>

@@ -82,6 +82,7 @@ const LIST_COLS = `n.id, n.slug, n.titulo, n.entradilla, n.antetitulo, n.fecha, 
   n.lugar, n.imagen, n.imagen_alt, n.imagen_credito, n.etiquetas, n.tipo, n.destacado, n.urgente, n.tendencia,
   n.fuentes, n.asistido_ia, n.ejemplo, n.estado, n.palabras, n.creado_por, n.modificado_por`;
 const FULL_COLS = `${LIST_COLS}, n.cuerpo_md, n.cuerpo_html`;
+export const LIST_COLS_PUBLIC = LIST_COLS;
 
 const parseJSON = <T>(v: unknown, fallback: T): T => {
   try {

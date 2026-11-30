@@ -47,6 +47,7 @@ export const LEGAL = {
   actualizado: '30 de noviembre de 2026',
   /** Historial de versiones de los textos legales (la más reciente primero) */
   historial: [
+    { version: '2026-11-30 (rev. 3)', resumen: 'Privacidad: se añade el registro agregado y anónimo de términos de búsqueda (90 días).' },
     { version: '2026-11-30 (rev. 2)', resumen: 'Privacidad y cookies: se detalla la medición agregada de lecturas completas y veces compartido que ordena la portada, con sus plazos de conservación.' },
     { version: '2026-11-30', resumen: 'Nueva Política de privacidad (RGPD y CCPA/CPRA), Política de cookies, Términos de uso, Aviso legal y Principios editoriales; registro de consentimiento en denuncias.' },
   ],
@@ -132,6 +133,7 @@ export function getSection(id: string): Section {
 
 export const FOOTER_LINKS = [
   { href: '/denuncias', label: 'Envía tu denuncia' },
+  { href: '/temas', label: 'Temas' },
   { href: '/archivo', label: 'Archivo' },
   { href: '/quienes-somos', label: 'Quiénes somos' },
   { href: '/principios-editoriales', label: 'Principios editoriales' },

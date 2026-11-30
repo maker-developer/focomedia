@@ -1,4 +1,5 @@
 import { z } from 'astro/zod';
+import { canonizar } from './temas';
 import { SECTION_IDS } from '../config/site';
 import { renderMarkdown, countWords } from './markdown';
 import { getNoticia, slugify, tagSlug, type Noticia } from './news';
@@ -123,13 +124,18 @@ async function slugLibre(db: D1Database, base: string, excluirId?: number) {
   return `${base}-${Date.now()}`;
 }
 
-function sideTables(db: D1Database, id: number, d: { titulo: string; entradilla: string; cuerpo: string; etiquetas: string[] }) {
-  const etiquetas = [...new Map(d.etiquetas.map((t) => [tagSlug(t), t])).entries()].filter(([s]) => s);
+function sideTables(
+  db: D1Database,
+  id: number,
+  d: { titulo: string; entradilla: string; cuerpo: string; etiquetas: string[] },
+  temas: { slug: string; nombre: string }[],
+) {
   return [
     db.prepare('DELETE FROM noticia_etiquetas WHERE noticia_id = ?').bind(id),
-    ...etiquetas.map(([slug, nombre]) =>
-      db.prepare('INSERT INTO noticia_etiquetas (noticia_id, slug, nombre) VALUES (?, ?, ?)').bind(id, slug, nombre),
-    ),
+    ...temas.flatMap(({ slug, nombre }) => [
+      db.prepare('INSERT OR IGNORE INTO temas (slug, nombre) VALUES (?, ?)').bind(slug, nombre),
+      db.prepare('INSERT OR IGNORE INTO noticia_etiquetas (noticia_id, slug, nombre) VALUES (?, ?, ?)').bind(id, slug, nombre),
+    ]),
     db.prepare('DELETE FROM noticias_fts WHERE rowid = ?').bind(id),
     db
       .prepare('INSERT INTO noticias_fts (rowid, titulo, entradilla, cuerpo, etiquetas) VALUES (?, ?, ?, ?, ?)')
@@ -153,6 +159,9 @@ export class EditorError extends Error {
 export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 'panel'): Promise<Noticia> {
   if (!(await autorExiste(db, input.autor))) throw new EditorError(`El autor "${input.autor}" no existe`);
   const slug = await slugLibre(db, input.slug ?? slugify(input.titulo));
+  // Etiquetas → temas canónicos (sin duplicados ni variantes)
+  const temas = await canonizar(db, input.etiquetas);
+  input = { ...input, etiquetas: temas.map((t) => t.nombre) };
   const html = renderMarkdown(input.cuerpo);
   const now = nowIso();
   const r = await db
@@ -196,7 +205,7 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 
   if (!r) throw new EditorError('No se pudo guardar la noticia', 500);
   const creada = (await getNoticia(db, slug, true))!;
   await db.batch([
-    ...sideTables(db, r.id, { ...input, cuerpo: input.cuerpo }),
+    ...sideTables(db, r.id, { ...input, cuerpo: input.cuerpo }, temas),
     registrarStmt(db, {
       entidad: 'noticia',
       entidad_id: r.id,
@@ -245,6 +254,8 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
   if (patch.actualizado !== undefined) actualizado = iso(patch.actualizado);
   else if (contenidoCambia && d.estado === 'publicado' && d.fecha.getTime() < Date.now() - 10 * 60_000) actualizado = nowIso();
 
+  const temas = await canonizar(db, merged.etiquetas);
+  merged.etiquetas = temas.map((t) => t.nombre);
   const slug = patch.slug && patch.slug !== prev.id ? await slugLibre(db, patch.slug, prev.nid) : prev.id;
   const html = merged.cuerpo === prev.body ? prev.html : renderMarkdown(merged.cuerpo);
 
@@ -284,7 +295,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
         actor,
         prev.nid,
       ),
-    ...sideTables(db, prev.nid, merged),
+    ...sideTables(db, prev.nid, merged, temas),
   ];
 
   // Si cambia la URL (slug o sección), la antigua redirige a la nueva
@@ -364,4 +375,89 @@ export async function eliminarNoticia(db: D1Database, slug: string, definitivo =
     ]);
   }
   return { slug, definitivo };
+}
+
+/**
+ * Vuelve a normalizar los temas de todas las noticias (tras unir temas o crear alias)
+ * y reconstruye el índice del buscador. Devuelve cuántas noticias se revisaron y cambiaron.
+ */
+export async function reindexarTemas(db: D1Database, actor = 'panel', soloTemas?: string[]) {
+  const filtro = soloTemas?.length
+    ? ` AND id IN (SELECT noticia_id FROM noticia_etiquetas WHERE slug IN (${soloTemas.map(() => '?').join(',')}))`
+    : '';
+  const { results } = await db
+    .prepare(`SELECT id, titulo, entradilla, cuerpo_md, etiquetas FROM noticias WHERE estado != 'eliminado'${filtro}`)
+    .bind(...(soloTemas ?? []))
+    .all<{ id: number; titulo: string; entradilla: string; cuerpo_md: string; etiquetas: string }>();
+  let cambiadas = 0;
+  for (let i = 0; i < results.length; i += 20) {
+    const stmts: D1PreparedStatement[] = [];
+    for (const r of results.slice(i, i + 20)) {
+      let antes: string[] = [];
+      try {
+        antes = JSON.parse(r.etiquetas);
+      } catch {}
+      const temas = await canonizar(db, antes);
+      const despues = temas.map((t) => t.nombre);
+      if (JSON.stringify(antes) !== JSON.stringify(despues)) {
+        cambiadas++;
+        stmts.push(db.prepare('UPDATE noticias SET etiquetas = ? WHERE id = ?').bind(JSON.stringify(despues), r.id));
+      }
+      stmts.push(...sideTables(db, r.id, { titulo: r.titulo, entradilla: r.entradilla, cuerpo: r.cuerpo_md, etiquetas: despues }, temas));
+    }
+    if (stmts.length) await db.batch(stmts);
+  }
+  // Temas que ya no usa ninguna noticia ni son destino de un alias
+  await db.batch([
+    db.prepare(`DELETE FROM temas WHERE slug NOT IN (SELECT slug FROM noticia_etiquetas) AND slug NOT IN (SELECT slug FROM tema_alias) AND descripcion IS NULL`),
+    registrarStmt(db, { entidad: 'tema', entidad_id: 0, accion: 'reindexar', actor, resumen: `Temas normalizados en ${results.length} noticias (${cambiadas} con cambios)` }),
+  ]);
+  return { revisadas: results.length, cambiadas };
+}
+
+export const TemaSchema = z.object({
+  nombre: z.string().trim().min(2).max(60).optional(),
+  descripcion: z.string().trim().max(400).nullable().optional(),
+  /** Otras formas de escribirlo. Si un alias es otro tema existente, ese tema se UNE a este. */
+  alias: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+});
+export type TemaInput = z.infer<typeof TemaSchema>;
+
+/** Edita un tema: nombre visible, descripción y alias (uniendo temas duplicados) */
+export async function guardarTema(db: D1Database, slug: string, t: TemaInput, actor = 'panel') {
+  const prev = await db.prepare('SELECT slug, nombre, descripcion FROM temas WHERE slug = ?').bind(slug).first<{ slug: string; nombre: string; descripcion: string | null }>();
+  if (!prev) throw new EditorError('Tema no encontrado', 404);
+  const stmts: D1PreparedStatement[] = [];
+  const unidos: string[] = [];
+  if (t.nombre !== undefined || t.descripcion !== undefined) {
+    stmts.push(db.prepare('UPDATE temas SET nombre = ?, descripcion = ? WHERE slug = ?').bind(t.nombre ?? prev.nombre, t.descripcion === undefined ? prev.descripcion : t.descripcion || null, slug));
+  }
+  if (t.alias) {
+    const nuevos = [...new Set(t.alias.map(tagSlug).filter((a) => a && a !== slug))];
+    stmts.push(db.prepare('DELETE FROM tema_alias WHERE slug = ?').bind(slug));
+    for (const a of nuevos) {
+      const otro = await db.prepare('SELECT slug FROM temas WHERE slug = ?').bind(a).first<{ slug: string }>();
+      if (otro) {
+        // Unir: el otro tema pasa a ser un alias de este y sus alias también
+        unidos.push(a);
+        stmts.push(db.prepare('UPDATE tema_alias SET slug = ? WHERE slug = ?').bind(slug, a), db.prepare('DELETE FROM temas WHERE slug = ?').bind(a));
+      }
+      stmts.push(db.prepare('INSERT OR REPLACE INTO tema_alias (alias, slug) VALUES (?, ?)').bind(a, slug));
+    }
+  }
+  stmts.push(
+    registrarStmt(db, {
+      entidad: 'tema',
+      entidad_id: slug,
+      accion: 'guardar',
+      actor,
+      resumen: unidos.length ? `Tema «${t.nombre ?? prev.nombre}» actualizado; se le unen: ${unidos.join(', ')}` : `Tema «${t.nombre ?? prev.nombre}» actualizado`,
+      antes: prev,
+      despues: t,
+    }),
+  );
+  await db.batch(stmts);
+  // Las noticias afectadas adoptan el nombre canónico
+  const r = await reindexarTemas(db, actor, [slug, ...unidos]);
+  return { slug, unidos, ...r };
 }

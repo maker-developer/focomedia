@@ -178,6 +178,20 @@ Las denuncias **no están verificadas**: nunca publiques su contenido como un he
 - Primer párrafo: lo esencial. Párrafos de 2–4 frases. Subtítulos `##` en textos de más de 400 palabras.
 - 300–800 palabras para noticias; 800–1500 para reportajes y explicadores.
 
+## Temas (#etiquetas)
+
+Cada etiqueta es un **tema** con su propia página (`/etiqueta/<slug>`), filtros por sección, «más leídas» y temas relacionados. Para que funcione bien:
+
+- **Antes de etiquetar, consulta los temas existentes y reutilízalos:** `GET /api/v1/temas?q=apag` → `[{ slug, nombre, noticias, alias }]`.
+- 2–5 temas por noticia: personas (`Donald Trump`), lugares (`Holguín`), instituciones (`Unión Eléctrica`) o asuntos (`Apagones`). No repitas la sección como tema (`Cuba` en la sección Cuba no aporta).
+- El sistema **normaliza solo**: alias (`trump` → `Donald Trump`, `EEUU` → `Estados Unidos`), mayúsculas, tildes y singular/plural (`apagón` → `Apagones`). La respuesta de `POST /noticias` trae ya los nombres canónicos.
+- Detalle de un tema: `GET /api/v1/temas/<slug>`. Editar nombre, descripción o alias: `PATCH /api/v1/temas/<slug> { "nombre": "…", "descripcion": "…", "alias": ["…"] }`. **Si un alias es otro tema existente, ese tema se une a este** (sus noticias pasan aquí). Úsalo solo para duplicados claros.
+- Renormalizar todo tras cambios grandes: `POST /api/v1/temas { "accion": "reindexar" }`.
+
+## Buscador
+
+`/buscar?q=` entiende `"frase exacta"`, `-palabra` (excluir) y `#tema` (va directo al tema); filtros `seccion`, `tipo`, `desde` (`24h`, `7d`, `30d`, `1a`) y `orden=recientes`. Corrige faltas («¿Quisiste decir…?») y usa sinónimos y alias de temas. Lo que la gente busca sin encontrar está en `/admin/busquedas`: son ideas de cobertura.
+
 ## Cómo decide la portada (algoritmo)
 
 Cada noticia recibe una puntuación: **frescura × criterio editorial × interés del público × calidad**. Después se aplica diversidad: no se repiten tema ni sección en la cabecera. El desglose en vivo está en `/admin/algoritmo`.

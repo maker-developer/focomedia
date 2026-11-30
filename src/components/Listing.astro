@@ -58,6 +58,7 @@ const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
       )}
     </div>
     <aside class="l-side">
+      <slot name="side" />
       <MostRead items={mostRead} />
       <div class="sticky"><AdSlot placement="sidebar" /></div>
     </aside>

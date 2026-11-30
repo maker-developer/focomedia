@@ -1,51 +1,190 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ListRow from '../components/ListRow.astro';
 import Icon from '../components/Icon.astro';
-import { SECTIONS } from '../config/site';
-import { getDB, buscar, type Noticia } from '../lib/news';
+import Media from '../components/Media.astro';
+import TimeAgo from '../components/TimeAgo.astro';
+import { SECTIONS, getSection, type SectionId } from '../config/site';
+import { getDB, articleUrl, TIPO_LABEL } from '../lib/news';
+import { buscarAvanzado, quisisteDecir, anotarBusqueda, type Desde } from '../lib/busqueda';
+import { buscarTemas, temasDelMomento, resolverTema, temaSlug } from '../lib/temas';
 
-const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
-let results: Noticia[] = [];
-if (q) results = await buscar(getDB(Astro.locals), q, 40);
+const db = getDB(Astro.locals);
+const sp = Astro.url.searchParams;
+const q = (sp.get('q') ?? '').trim().slice(0, 120);
+const seccion = (sp.get('seccion') ?? '') as SectionId | '';
+const tipo = sp.get('tipo') ?? '';
+const desde = (sp.get('desde') ?? '') as Desde;
+const orden = sp.get('orden') === 'recientes' ? 'recientes' : 'relevancia';
+const pagina = Math.max(1, Number(sp.get('pagina')) || 1);
+
+// «#tema» va directo a la página del tema
+if (/^#\S/.test(q) && !q.includes(' ')) {
+  const t = await resolverTema(db, temaSlug(q));
+  if (t) return Astro.redirect(`/etiqueta/${t.slug}`, 302);
+}
+
+const res = q ? await buscarAvanzado(db, { q, seccion: seccion || undefined, tipo: tipo || undefined, desde, orden, pagina }) : null;
+const [temas, momento, sugerencia] = await Promise.all([
+  q ? buscarTemas(db, q.replace(/^#/, ''), 6) : Promise.resolve([]),
+  temasDelMomento(db, 12),
+  res && res.total === 0 ? quisisteDecir(db, q) : Promise.resolve(null),
+]);
+
+// Lo que busca la gente (agregado, sin datos personales), solo la primera página y sin filtros
+const ua = Astro.request.headers.get('user-agent') ?? '';
+if (res && pagina === 1 && !seccion && !tipo && !desde && !/bot|crawl|spider|preview/i.test(ua)) {
+  Astro.locals.cf.ctx.waitUntil(anotarBusqueda(db, q, res.total));
+}
+
+const link = (cambios: Record<string, string | number | undefined>) => {
+  const u = new URLSearchParams();
+  const base: Record<string, string | number | undefined> = { q, seccion, tipo, desde, orden: orden === 'recientes' ? 'recientes' : undefined, pagina: undefined, ...cambios };
+  for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== '') u.set(k, String(v));
+  return `/buscar?${u.toString()}`;
+};
+const FECHAS: [Desde, string][] = [['', 'Cualquier fecha'], ['24h', 'Últimas 24 h'], ['7d', 'Última semana'], ['30d', 'Último mes'], ['1a', 'Último año']];
+const TIPOS = Object.entries(TIPO_LABEL).filter(([k]) => k !== 'noticia');
+const hayFiltros = !!(seccion || tipo || desde);
 ---
 <BaseLayout title={q ? `Buscar: ${q}` : 'Buscar'} description="Busca noticias en Al Blanco News." noindex>
   <div class="container search">
     <h1>Buscar</h1>
     <form class="box" role="search" action="/buscar" method="get">
       <Icon name="search" size={22} />
-      <input type="search" name="q" value={q} placeholder="Apagones, remesas, béisbol, Miami…" aria-label="Buscar noticias" autocomplete="off" autofocus />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Apagones, remesas, #Béisbol…"
+        aria-label="Buscar noticias"
+        autocomplete="off"
+        enterkeyhint="search"
+        data-sugerir
+        autofocus={!q}
+      />
+      {seccion && <input type="hidden" name="seccion" value={seccion} />}
+      {desde && <input type="hidden" name="desde" value={desde} />}
       <button class="btn" type="submit">Buscar</button>
     </form>
-    <div class="chips">
-      {SECTIONS.map((s) => <a href={`/${s.id}`}>{s.name}</a>)}
-      <a href="/archivo">Archivo</a>
-    </div>
-    {q && (
-      <p class="status" role="status">
-        {results.length
-          ? `${results.length}${results.length === 40 ? '+' : ''} resultado${results.length === 1 ? '' : 's'} para «${q}»`
-          : `No encontramos resultados para «${q}». Prueba con otras palabras.`}
-      </p>
+    <p class="tips">Consejos: <code>"frase exacta"</code> · <code>-palabra</code> para excluir · <code>#tema</code> para ir al tema</p>
+
+    {res && (
+      <>
+        <!-- Filtros -->
+        <div class="filters" aria-label="Filtros">
+          <div class="frow" role="group" aria-label="Sección">
+            <a href={link({ seccion: undefined })} class:list={{ on: !seccion }}>Todo <span>{res.porSeccion.reduce((s, x) => s + x.c, 0)}</span></a>
+            {res.porSeccion.map((x) => (
+              <a href={link({ seccion: x.seccion })} class:list={{ on: seccion === x.seccion }}>{getSection(x.seccion).name} <span>{x.c}</span></a>
+            ))}
+          </div>
+          <div class="fsel">
+            <details class="drop">
+              <summary>{FECHAS.find((f) => f[0] === desde)?.[1]} <Icon name="chevron" size={14} /></summary>
+              <div class="menu">{FECHAS.map(([k, l]) => <a href={link({ desde: k || undefined })} class:list={{ on: desde === k }}>{l}</a>)}</div>
+            </details>
+            <details class="drop">
+              <summary>{tipo ? TIPO_LABEL[tipo] : 'Todos los formatos'} <Icon name="chevron" size={14} /></summary>
+              <div class="menu">
+                <a href={link({ tipo: undefined })} class:list={{ on: !tipo }}>Todos los formatos</a>
+                {TIPOS.map(([k, l]) => <a href={link({ tipo: k })} class:list={{ on: tipo === k }}>{l}</a>)}
+              </div>
+            </details>
+            <div class="sort" role="group" aria-label="Orden">
+              <a href={link({ orden: undefined })} class:list={{ on: orden === 'relevancia' }}>Relevancia</a>
+              <a href={link({ orden: 'recientes' })} class:list={{ on: orden === 'recientes' }}>Recientes</a>
+            </div>
+          </div>
+        </div>
+
+        <p class="status" role="status">
+          {res.total
+            ? <>{res.total}{res.total >= 300 ? '+' : ''} resultado{res.total === 1 ? '' : 's'} para «<strong>{q}</strong>»{res.parcial && ' · con alguna de las palabras'}</>
+            : <>No encontramos resultados para «<strong>{q}</strong>»{hayFiltros && <> con estos filtros. <a href={link({ seccion: undefined, tipo: undefined, desde: undefined })}>Quitar filtros</a></>}.</>}
+        </p>
+        {sugerencia && <p class="dym">¿Quisiste decir <a href={link({ q: sugerencia, pagina: undefined })}>{sugerencia}</a>?</p>}
+      </>
     )}
-    <div class="results">
-      {results.map((n) => <ListRow noticia={n} />)}
-    </div>
+
+    {temas.length > 0 && (
+      <div class="topics">
+        <span class="tl">Temas</span>
+        {temas.map((t) => <a href={`/etiqueta/${t.slug}`}>#{t.nombre} <span>{t.total}</span></a>)}
+      </div>
+    )}
+
+    {res && res.resultados.length > 0 && (
+      <ol class="results">
+        {res.resultados.map(({ noticia: n, tituloHtml, fragmentoHtml }) => (
+          <li class="r">
+            <a href={articleUrl(n)} class="r-link">
+              <div class="r-body">
+                <span class="r-meta">
+                  <b>{getSection(n.data.seccion).name}</b>
+                  {n.data.tipo !== 'noticia' && TIPO_LABEL[n.data.tipo] !== getSection(n.data.seccion).name && <span>· {TIPO_LABEL[n.data.tipo]}</span>}
+                  <span>· <TimeAgo date={n.data.fecha} /></span>
+                </span>
+                <h2 class="r-t" set:html={tituloHtml} />
+                <p class="r-f" set:html={fragmentoHtml} />
+              </div>
+              {n.data.imagen && <div class="r-img"><Media noticia={n} ratio="1 / 1" /></div>}
+            </a>
+            {n.data.etiquetas.length > 0 && (
+              <div class="r-tags">{n.data.etiquetas.slice(0, 4).map((t) => <a href={`/etiqueta/${temaSlug(t)}`}>#{t}</a>)}</div>
+            )}
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {res && res.paginas > 1 && (
+      <nav class="pager" aria-label="Paginación">
+        {pagina > 1 ? <a class="btn ghost" href={link({ pagina: pagina - 1 })}>← Anteriores</a> : <span></span>}
+        <span class="pg">Página {pagina} de {res.paginas}</span>
+        {pagina < res.paginas ? <a class="btn" href={link({ pagina: pagina + 1 })}>Más resultados <Icon name="arrow" size={15} /></a> : <span></span>}
+      </nav>
+    )}
+
+    {(!res || res.total === 0) && momento.length > 0 && (
+      <section class="trend">
+        <h2>Temas del momento</h2>
+        <div class="tchips">{momento.map((t) => <a href={`/etiqueta/${t.slug}`}>#{t.nombre}</a>)}</div>
+        <a class="all" href="/temas">Todos los temas <Icon name="arrow" size={14} /></a>
+      </section>
+    )}
+
+    {!res && (
+      <section class="trend">
+        <h2>Secciones</h2>
+        <div class="tchips plain">
+          {SECTIONS.map((s) => <a href={`/${s.id}`}>{s.name}</a>)}
+          <a href="/archivo">Archivo</a>
+        </div>
+      </section>
+    )}
   </div>
 </BaseLayout>
+
+<script>
+  // Los desplegables de filtros se cierran al tocar fuera o al abrir otro
+  const drops = document.querySelectorAll<HTMLDetailsElement>('.drop');
+  document.addEventListener('click', (e) => drops.forEach((d) => !d.contains(e.target as Node) && (d.open = false)));
+  drops.forEach((d) => d.addEventListener('toggle', () => d.open && drops.forEach((o) => o !== d && (o.open = false))));
+</script>
 
 <style>
   .search {
     max-width: 920px;
-    padding-block: 44px 20px;
+    padding-block: 40px 28px;
   }
   h1 {
-    font-size: clamp(40px, 6vw, 68px);
+    font-size: clamp(36px, 6vw, 64px);
     font-variation-settings: 'opsz' 144;
     letter-spacing: -0.03em;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
   .box {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -65,48 +204,306 @@ if (q) results = await buscar(getDB(Astro.locals), q, 40);
     color: var(--ink);
     height: 44px;
   }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 18px;
+  .tips {
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
   }
-  .chips a {
+  .tips code {
+    font-size: 12.5px;
+    background: var(--paper-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+
+  /* Filtros */
+  .filters {
+    margin-top: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .frow {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+  }
+  .frow::-webkit-scrollbar {
+    display: none;
+  }
+  .frow a,
+  .sort a,
+  .drop summary {
     display: inline-flex;
     align-items: center;
-    min-height: 40px;
-    font-size: 13.5px;
-    font-weight: 600;
-    padding: 6px 14px;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 14px;
     border-radius: 999px;
     border: 1px solid var(--rule);
     background: var(--card);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex: none;
+    color: var(--ink-2);
   }
-  @media (hover: hover) {
-    .chips a:hover {
-      border-color: var(--ink);
-      background: var(--ink);
-      color: var(--paper);
-    }
+  .frow a span {
+    font-weight: 500;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .frow a.on,
+  .sort a.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .frow a.on span {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .fsel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .drop {
+    position: relative;
+  }
+  .drop summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .drop summary::-webkit-details-marker {
+    display: none;
+  }
+  .drop[open] summary {
+    border-color: var(--ink);
+  }
+  .menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 200px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+  }
+  .menu a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .menu a.on {
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .sort {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: auto;
   }
   .status {
-    margin-top: 28px;
+    margin-top: 22px;
     color: var(--muted);
     font-size: 14px;
   }
-  .results {
-    margin-top: 20px;
+  .status strong {
+    color: var(--ink);
+  }
+  .status a,
+  .dym a {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .dym {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+
+  /* Temas que coinciden */
+  .topics {
+    margin-top: 16px;
     display: flex;
-    flex-direction: column;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
   }
-  .results > :global(* + *) {
+  .tl {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .topics a,
+  .tchips a,
+  .r-tags a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .topics a span {
+    font-weight: 500;
+    font-size: 12px;
+    opacity: 0.75;
+  }
+
+  /* Resultados */
+  .results {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+  }
+  .r {
+    padding-block: 20px;
     border-top: 1px solid var(--rule);
-    padding-top: 24px;
   }
-  @media (max-width: 520px) {
+  .r-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px;
+    align-items: start;
+  }
+  .r-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .r-meta b {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .r-t {
+    margin-top: 6px;
+    font-size: 21px;
+    line-height: 1.2;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+  }
+  .r-f {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .r :global(mark) {
+    background: color-mix(in srgb, #ffd84d 55%, transparent);
+    color: inherit;
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+  .r-img {
+    width: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .r-tags {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .r-tags a {
+    min-height: 30px;
+    font-size: 12.5px;
+    padding: 0 10px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  @media (hover: hover) {
+    .r-link:hover .r-t {
+      color: var(--accent);
+    }
+    .frow a:not(.on):hover,
+    .sort a:not(.on):hover,
+    .menu a:hover {
+      background: var(--paper-2);
+    }
+  }
+  .pager {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .pg {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Temas del momento */
+  .trend {
+    margin-top: 36px;
+  }
+  .trend h2 {
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+  .tchips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tchips.plain a {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+  .all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent);
+  }
+
+  @media (max-width: 620px) {
     .box .btn {
       display: none;
+    }
+    .r-img {
+      width: 84px;
+    }
+    .r-t {
+      font-size: 18px;
+    }
+    .sort {
+      margin-left: 0;
     }
   }
 </style>

@@ -1,28 +1,206 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Listing from '../../components/Listing.astro';
-import { getDB, paginate, pageParam, pageUrl, getEtiquetaNombre } from '../../lib/news';
-import { SITE } from '../../config/site';
+import Icon from '../../components/Icon.astro';
+import { getDB, formatMonth } from '../../lib/news';
+import { getSection, SITE, type SectionId } from '../../config/site';
+import { resolverTema, getTema, temasRelacionados, seccionesDeTema, noticiasDeTema } from '../../lib/temas';
 
-const slug = Astro.params.tag ?? '';
 const db = getDB(Astro.locals);
-const name = await getEtiquetaNombre(db, slug);
-if (!name) return Astro.rewrite('/404');
-const page = await paginate(db, { etiqueta: slug }, pageParam(Astro.url), SITE.pageSize);
+const pedido = (Astro.params.tag ?? '').toLowerCase();
+const r = await resolverTema(db, pedido);
+if (!r) return Astro.rewrite('/404');
+// Un alias («trump») o una variante redirige a la página del tema canónico («donald-trump»)
+if (r.esAlias || r.slug !== Astro.params.tag) return Astro.redirect(`/etiqueta/${r.slug}${Astro.url.search}`, 301);
+
+const tema = await getTema(db, r.slug);
+if (!tema) return Astro.rewrite('/404');
+
+const sp = Astro.url.searchParams;
+const secciones = await seccionesDeTema(db, tema.slug);
+const seccionPedida = sp.get('seccion') as SectionId | null;
+const seccion = secciones.some((s) => s.seccion === seccionPedida) ? (seccionPedida as SectionId) : undefined;
+const orden = sp.get('orden') === 'leidas' ? 'leidas' : 'recientes';
+const pagina = Math.max(1, Number(sp.get('pagina')) || 1);
+
+const [lista, relacionados] = await Promise.all([
+  noticiasDeTema(db, tema.slug, { seccion, orden, pagina, porPagina: SITE.pageSize }),
+  temasRelacionados(db, tema.slug, 12),
+]);
+
+const link = (c: Record<string, string | number | undefined>) => {
+  const u = new URLSearchParams();
+  const base: Record<string, string | number | undefined> = { seccion, orden: orden === 'leidas' ? 'leidas' : undefined, ...c };
+  for (const [k, v] of Object.entries(base)) if (v !== undefined && v !== '') u.set(k, String(v));
+  const s = u.toString();
+  return `/etiqueta/${tema.slug}${s ? `?${s}` : ''}`;
+};
+
+const desde = tema.primera ? formatMonth(tema.primera.slice(0, 7)).toLowerCase() : '';
+const descripcion = tema.descripcion ?? `Todas las noticias, análisis y reportajes de Al Blanco News sobre ${tema.nombre}.`;
+const meta = `${tema.total} ${tema.total === 1 ? 'noticia' : 'noticias'}${desde && tema.total > 1 ? ` · desde ${desde}` : ''}`;
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `${tema.nombre} — ${SITE.name}`,
+  description: descripcion,
+  url: new URL(`/etiqueta/${tema.slug}`, Astro.site).toString(),
+  about: { '@type': 'Thing', name: tema.nombre },
+};
+// Las páginas filtradas o paginadas no compiten en Google con la principal del tema
+const noindex = !!(seccion || orden === "leidas" || pagina > 1);
 ---
-<BaseLayout title={`${name} — Noticias`} description={`Últimas noticias sobre ${name} en Al Blanco News.`}>
+<BaseLayout title={`${tema.nombre}: últimas noticias`} description={descripcion} jsonLd={ld} noindex={noindex}>
   <Listing
-    title={name}
+    title={`#${tema.nombre}`}
     eyebrow="Tema"
-    description={`${page.total} ${page.total === 1 ? 'noticia' : 'noticias'} sobre ${name}.`}
-    items={page.items}
-    showTop={page.current === 1 && page.items.length >= 4}
+    description={tema.descripcion ?? meta}
+    items={lista.items}
+    showTop={pagina === 1 && !seccion && orden === 'recientes' && lista.items.length >= 4}
     page={{
-      current: page.current,
-      last: page.last,
-      total: page.total,
-      prev: page.current > 1 ? pageUrl(Astro.url, page.current - 1) : undefined,
-      next: page.current < page.last ? pageUrl(Astro.url, page.current + 1) : undefined,
+      current: lista.pagina,
+      last: lista.paginas,
+      total: lista.total,
+      prev: lista.pagina > 1 ? link({ pagina: lista.pagina - 1 }) : undefined,
+      next: lista.pagina < lista.paginas ? link({ pagina: lista.pagina + 1 }) : undefined,
     }}
-  />
+  >
+    <div slot="head" class="t-tools">
+      {tema.descripcion && <p class="t-meta">{meta}</p>}
+      <div class="t-row">
+        {secciones.length > 1 && (
+          <div class="t-secs" role="group" aria-label="Filtrar por sección">
+            <a href={link({ seccion: undefined })} class:list={{ on: !seccion }}>Todo <span>{tema.total}</span></a>
+            {secciones.map((s) => (
+              <a href={link({ seccion: s.seccion })} class:list={{ on: seccion === s.seccion }}>{getSection(s.seccion).name} <span>{s.c}</span></a>
+            ))}
+          </div>
+        )}
+        {tema.total > 2 && (
+          <div class="t-sort" role="group" aria-label="Orden">
+            <a href={link({ orden: undefined })} class:list={{ on: orden === 'recientes' }}>Recientes</a>
+            <a href={link({ orden: 'leidas' })} class:list={{ on: orden === 'leidas' }}>Más leídas</a>
+          </div>
+        )}
+      </div>
+    </div>
+
+    {relacionados.length > 0 && (
+      <section slot="side" class="t-rel">
+        <h2>Temas relacionados</h2>
+        <div class="t-chips">
+          {relacionados.map((t) => <a href={`/etiqueta/${t.slug}`}>#{t.nombre}</a>)}
+        </div>
+        <a class="t-all" href="/temas">Todos los temas <Icon name="arrow" size={14} /></a>
+      </section>
+    )}
+  </Listing>
 </BaseLayout>
+
+<style>
+  .t-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .t-meta {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .t-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .t-secs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .t-secs::-webkit-scrollbar {
+    display: none;
+  }
+  .t-secs a,
+  .t-sort a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    background: var(--card);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex: none;
+    color: var(--ink-2);
+  }
+  .t-secs a span {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .t-secs a.on,
+  .t-sort a.on {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .t-secs a.on span {
+    color: inherit;
+    opacity: 0.7;
+  }
+  .t-sort {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .t-rel {
+    margin-bottom: 28px;
+  }
+  .t-rel h2 {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .t-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .t-chips a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .t-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: 6px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  @media (hover: hover) {
+    .t-secs a:not(.on):hover,
+    .t-sort a:not(.on):hover {
+      background: var(--paper-2);
+    }
+  }
+</style>

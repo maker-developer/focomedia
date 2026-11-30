@@ -83,13 +83,14 @@ const hasNewsletter = !!NEWSLETTER.action;
 
     <form action="/buscar" method="get" class="sheet-search" role="search">
       <Icon name="search" size={16} />
-      <input type="search" name="q" placeholder="Buscar" aria-label="Buscar noticias" enterkeyhint="search" />
+      <input type="search" name="q" placeholder="Buscar noticias o #temas" aria-label="Buscar noticias" enterkeyhint="search" autocomplete="off" data-sugerir />
     </form>
 
     <nav class="sheet-body" aria-label="Secciones">
       <ul class="sec-list">
         <li><a href="/" class:list={{ on: !current && Astro.url.pathname === '/' }}>Portada</a></li>
         <li><a href="/ultimas" class:list={{ on: Astro.url.pathname === '/ultimas' }}>Lo último</a></li>
+        <li><a href="/temas" class:list={{ on: Astro.url.pathname === '/temas' }}>Temas</a></li>
       </ul>
       <p class="sheet-label">Secciones</p>
       <ul class="sec-list">
@@ -406,6 +407,7 @@ const hasNewsletter = !!NEWSLETTER.action;
     color: var(--ink);
   }
   .sheet-search {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -652,6 +654,10 @@ const hasNewsletter = !!NEWSLETTER.action;
     }
   }
 </style>
+
+<script>
+  import '../scripts/sugerir';
+</script>
 
 <script>
   // Fecha y hora de La Habana en vivo
