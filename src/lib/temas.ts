@@ -8,7 +8,7 @@
  */
 import { slugify, rowToNoticia, LIST_COLS_PUBLIC } from './news';
 import { getSenales } from './algoritmo';
-import type { SectionId } from '../config/site';
+import { SECTION_IDS, type SectionId } from '../config/site';
 
 export const temaSlug = (t: string) => slugify(t, 20);
 
@@ -168,7 +168,10 @@ export async function temasDelMomento(db: D1Database, limit = 10) {
     x.n++;
     puntos.set(r.slug, x);
   }
+  // Los temas que ya son una sección (Cuba, Estados Unidos…) no cuentan como «del momento»
+  const secciones = new Set<string>(SECTION_IDS);
   return [...puntos.values()]
+    .filter((x) => !secciones.has(x.slug))
     .map((x) => ({ ...x, p: x.p / Math.sqrt(1 + (dfMap.get(x.slug) ?? 1) * 0.25) }))
     .sort((a, b) => b.p - a.p)
     .slice(0, limit);
