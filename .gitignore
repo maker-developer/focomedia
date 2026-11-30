@@ -8,3 +8,4 @@ dist/
 npm-debug.log*
 .wrangler/
 .dev.vars
+og/node_modules/

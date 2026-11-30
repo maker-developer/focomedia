@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "abn-og",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "rules": [{ "type": "Data", "globs": ["**/*.woff"], "fallthrough": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "alblanco", "database_id": "5b274989-5f5f-4af7-bea3-4181efd29158" }
+  ],
+  "observability": { "enabled": true }
+}

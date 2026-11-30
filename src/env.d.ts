@@ -6,6 +6,8 @@ interface Env {
   DB: D1Database;
   IMAGENES: R2Bucket;
   ASSETS: Fetcher;
+  /** Generador de imágenes para compartir (Worker abn-og) */
+  OG?: Fetcher;
   /** Clave secreta para la API de agentes (Authorization: Bearer <API_TOKEN>) */
   API_TOKEN?: string;
   /** Contraseña del panel /admin */

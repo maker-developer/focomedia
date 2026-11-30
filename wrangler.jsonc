@@ -21,6 +21,9 @@
     }
   ],
 
+  // Imágenes para compartir (Worker abn-og, carpeta og/)
+  "services": [{ "binding": "OG", "service": "abn-og" }],
+
   // Fotos (Cloudflare R2)
   "r2_buckets": [
     { "binding": "IMAGENES", "bucket_name": "alblanco-imagenes" }

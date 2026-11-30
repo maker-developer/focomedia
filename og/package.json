@@ -1,0 +1,19 @@
+{
+  "name": "abn-og",
+  "private": true,
+  "type": "module",
+  "description": "Genera las imágenes para compartir (Open Graph) de Al Blanco News",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@fontsource/fraunces": "^5.3.0",
+    "@fontsource/schibsted-grotesk": "^5.3.0",
+    "workers-og": "^0.0.27"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "wrangler": "^4.169.1"
+  }
+}

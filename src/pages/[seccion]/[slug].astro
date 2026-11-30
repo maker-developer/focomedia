@@ -70,7 +70,10 @@ const [more, mostRead] = await Promise.all([
   getMasLeidas(db, 5, [noticia.nid]),
 ]);
 
-const imageAbs = d.imagen ? new URL(d.imagen, Astro.site).toString() : new URL('/og-default.png', Astro.site).toString();
+// Imagen para compartir: la foto de la noticia o, si no tiene, una tarjeta generada con el titular
+const ogVersion = [...(d.titulo + (d.antetitulo ?? '') + d.seccion)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+const shareImage = d.imagen ?? `/og/${noticia.id}.png?v=${ogVersion}`;
+const imageAbs = new URL(shareImage, Astro.site).toString();
 const ld = [
   {
     '@context': 'https://schema.org',
@@ -105,7 +108,7 @@ const ld = [
 <BaseLayout
   title={d.titulo}
   description={d.entradilla}
-  image={d.imagen}
+  image={shareImage}
   type="article"
   current={d.seccion}
   jsonLd={ld}
