@@ -5,7 +5,7 @@
 
 export const SITE = {
   name: 'Al Blanco News',
-  shortName: 'Al Blanco',
+  shortName: 'ABN',
   tagline: 'Cuba y el mundo, directo al blanco.',
   description:
     'Al Blanco News es un medio digital independiente con noticias de Cuba, América Latina, Estados Unidos y el mundo. Información verificada, contexto y análisis.',
