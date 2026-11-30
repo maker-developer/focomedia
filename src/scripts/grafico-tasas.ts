@@ -73,8 +73,8 @@ function montar(caja: HTMLElement) {
     };
     if (puntos.length < 2) {
       set('[data-cambio]', '—', 'flat');
-      set('[data-min]', '—');
-      set('[data-max]', '—');
+      set('[data-min]', puntos.length ? fmtValor(puntos[0][1]) : '—');
+      set('[data-max]', puntos.length ? fmtValor(puntos[0][1]) : '—');
       return;
     }
     const ini = puntos[0][1];
@@ -105,10 +105,10 @@ function montar(caja: HTMLElement) {
   const dibujar = () => {
     lienzo.replaceChildren();
     tip.hidden = true;
-    vacio.hidden = puntos.length >= 2;
+    vacio.hidden = puntos.length >= 1;
     actualizarResumen();
     pintarTabla();
-    if (puntos.length < 2) {
+    if (puntos.length < 1) {
       geom = null;
       return;
     }
@@ -123,8 +123,9 @@ function montar(caja: HTMLElement) {
     lo -= pad;
     hi += pad;
     const ticks = bonitos(lo, hi, 4).filter((v) => v >= lo && v <= hi);
-    const t0 = ts[0];
-    const t1 = ts[ts.length - 1];
+    // Un solo punto: se centra en una ventana de ±12 h
+    const t0 = ts.length > 1 ? ts[0] : ts[0] - 12 * 3600_000;
+    const t1 = ts.length > 1 ? ts[ts.length - 1] : ts[0] + 12 * 3600_000;
     const x = (t: number) => m.l + ((t - t0) / (t1 - t0 || 1)) * (W - m.l - m.r);
     const y = (v: number) => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
     geom = { x, y, ts };
@@ -146,7 +147,12 @@ function montar(caja: HTMLElement) {
     }
     // Eje de tiempo: 4–6 etiquetas
     const nEt = Math.max(2, Math.min(6, Math.floor((W - m.r) / 110)));
-    for (let i = 0; i < nEt; i++) {
+    if (ts.length === 1) {
+      const tx = el('text', { x: x(ts[0]), y: H - 6, class: 'gt-eje', 'text-anchor': 'middle' });
+      tx.textContent = fmtFecha(puntos[0][0], rango === '1d' ? '1s' : rango);
+      add(svg, tx);
+    }
+    for (let i = 0; i < (ts.length > 1 ? nEt : 0); i++) {
       const t = t0 + ((t1 - t0) * i) / (nEt - 1);
       const tx = el('text', { x: x(t), y: H - 6, class: 'gt-eje', 'text-anchor': i === 0 ? 'start' : i === nEt - 1 ? 'end' : 'middle' });
       tx.textContent = fmtEje(t, rango, t1 - t0);
@@ -154,10 +160,10 @@ function montar(caja: HTMLElement) {
     }
 
     const d = puntos.map((p, i) => `${i ? 'L' : 'M'}${x(ts[i]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
-    add(svg, el('path', { d: `${d}L${x(t1).toFixed(1)},${H - m.b}L${x(t0).toFixed(1)},${H - m.b}Z`, fill: `url(#g-${moneda})` }));
-    add(svg, el('path', { d, class: 'gt-linea' }));
+    if (ts.length > 1) add(svg, el('path', { d: `${d}L${x(t1).toFixed(1)},${H - m.b}L${x(t0).toFixed(1)},${H - m.b}Z`, fill: `url(#g-${moneda})` }));
+    if (ts.length > 1) add(svg, el('path', { d, class: 'gt-linea' }));
     // Último valor
-    const ux = x(t1);
+    const ux = x(ts[ts.length - 1]);
     const uy = y(vals[vals.length - 1]);
     add(svg, el('circle', { cx: ux, cy: uy, r: 4, class: 'gt-ultimo' }));
 
