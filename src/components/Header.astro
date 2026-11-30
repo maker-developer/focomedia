@@ -70,7 +70,7 @@ const tabs = [
       <ul data-nav-scroll>
         {SECTIONS.map((s) => (
           <li>
-            <a href={`/${s.id}`} class:list={{ active: current === s.id }} aria-current={current === s.id ? 'page' : undefined} style={`--accent:${s.color}`}>
+            <a href={`/${s.id}`} class:list={{ active: current === s.id }} aria-current={current === s.id ? 'page' : undefined}>
               {s.short ?? s.name}
             </a>
           </li>
@@ -111,12 +111,16 @@ const tabs = [
     </form>
 
     <p class="sheet-label">Secciones</p>
-    <ul class="sec-grid">
-      {SECTIONS.map((s) => (
+    <ul class="sec-list">
+      {SECTIONS.map((s, i) => (
         <li>
-          <a href={`/${s.id}`} class:list={{ on: current === s.id }} style={`--c:${s.color}`}>
-            <i aria-hidden="true"></i>
-            <span>{s.name}</span>
+          <a href={`/${s.id}`} class:list={{ on: current === s.id }} aria-current={current === s.id ? 'page' : undefined}>
+            <span class="num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            <span class="txt">
+              <span class="n">{s.name}</span>
+              <span class="d">{s.description}</span>
+            </span>
+            <Icon name="arrow" size={16} class="go" />
           </a>
         </li>
       ))}
@@ -321,7 +325,7 @@ const tabs = [
     right: 11px;
     bottom: -1px;
     height: 3px;
-    background: var(--accent);
+    background: var(--red);
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 0.2s ease;
@@ -411,43 +415,72 @@ const tabs = [
     text-transform: uppercase;
     color: var(--muted);
   }
-  .sec-grid {
+  .sec-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
   }
-  .sec-grid a {
+  .sec-list li {
+    min-width: 0;
+  }
+  .sec-list a {
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 52px;
-    padding: 0 12px;
-    border-radius: 12px;
-    background: var(--card);
-    border: 1px solid var(--rule);
-    font-weight: 700;
-    font-size: 14px;
-    white-space: nowrap;
-    transition: border-color 0.15s, transform 0.15s;
+    gap: 14px;
+    padding: 13px 4px;
+    border-bottom: 1px solid var(--rule);
     -webkit-tap-highlight-color: transparent;
   }
-  .sec-grid a:hover,
-  .sec-grid a.on {
-    border-color: var(--c);
-  }
-  .sec-grid a:active {
-    transform: scale(0.97);
-  }
-  .sec-grid i {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--c);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent);
+  .num {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    width: 18px;
     flex: none;
+  }
+  .txt {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+  .n {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'opsz' 72;
+    line-height: 1.15;
+  }
+  .d {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .sec-list :global(.go) {
+    color: var(--muted);
+    flex: none;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+  .sec-list a:hover .n,
+  .sec-list a.on .n {
+    color: var(--red);
+  }
+  .sec-list a:hover :global(.go),
+  .sec-list a.on :global(.go) {
+    color: var(--red);
+    transform: translateX(4px);
+  }
+  .sec-list a.on .num {
+    color: var(--red);
   }
   .quick {
     display: grid;
@@ -635,8 +668,21 @@ const tabs = [
     .sheet-head {
       display: none;
     }
-    .sec-grid {
-      grid-template-columns: 1fr 1fr;
+    .sec-list {
+      column-gap: 16px;
+    }
+    .sec-list a {
+      padding: 12px 2px;
+      gap: 10px;
+    }
+    .n {
+      font-size: 17px;
+    }
+    .d {
+      display: none;
+    }
+    .num {
+      width: 16px;
     }
     .quick a {
       font-size: 13px;

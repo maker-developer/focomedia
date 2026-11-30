@@ -83,7 +83,7 @@ const msg = sp.get('ok');
                 {n.data.modificadoPor && <span class="flag who" title={`Creada por ${n.data.creadoPor ?? '—'}`}>✎ {n.data.modificadoPor}</span>}
               </small>
             </td>
-            <td><span class="sec" style={`--c:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).name}</span></td>
+            <td><span class="sec">{getSection(n.data.seccion).name}</span></td>
             <td><span class={`badge b-${estadoDe(n)}`}>{estadoDe(n)}</span></td>
             <td class="d">{formatDateTime(n.data.fecha)}</td>
             <td>
@@ -210,7 +210,7 @@ const msg = sp.get('ok');
   .sec {
     font-weight: 700;
     font-size: 12.5px;
-    color: var(--c);
+    color: var(--ink-2);
     white-space: nowrap;
   }
   .d {

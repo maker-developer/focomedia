@@ -101,7 +101,7 @@ const homeLd = {
                   <span data-fmt="short" data-ts={n.data.fecha.toISOString()}>{formatShort(n.data.fecha)}</span>
                 </time>
                 <span class="tl-body">
-                  <span class="tl-sec" style={`color:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).short ?? getSection(n.data.seccion).name}</span>
+                  <span class="tl-sec">{getSection(n.data.seccion).short ?? getSection(n.data.seccion).name}</span>
                   <span class="hl-link">{n.data.titulo}</span>
                 </span>
               </a>
@@ -165,7 +165,7 @@ const homeLd = {
 
     <!-- ============ OPINIÓN ============ -->
     {opinion.length > 0 && (
-      <section class="opinion cv-auto" style="--accent:#4a4a4a">
+      <section class="opinion cv-auto">
         <div class="block-head">
           <h2><a href="/opinion">Opinión</a></h2>
           <a class="more" href="/opinion">Más columnas</a>
@@ -309,6 +309,7 @@ const homeLd = {
     line-height: 1.3;
   }
   .tl-sec {
+    color: var(--muted);
     font-size: 10.5px;
     font-weight: 800;
     letter-spacing: 0.08em;

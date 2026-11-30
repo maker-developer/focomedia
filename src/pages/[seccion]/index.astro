@@ -20,7 +20,6 @@ if (page.current > page.last) return Astro.rewrite('/404');
     title={section.name}
     eyebrow="Sección"
     description={section.description}
-    accent={section.color}
     items={page.items}
     showTop={page.current === 1}
     page={{

@@ -18,8 +18,8 @@ if (q) results = await buscar(getDB(Astro.locals), q, 40);
       <button class="btn" type="submit">Buscar</button>
     </form>
     <div class="chips">
-      {SECTIONS.map((s) => <a href={`/${s.id}`} style={`--c:${s.color}`}>{s.name}</a>)}
-      <a href="/archivo" style="--c:var(--red)">Archivo</a>
+      {SECTIONS.map((s) => <a href={`/${s.id}`}>{s.name}</a>)}
+      <a href="/archivo">Archivo</a>
     </div>
     {q && (
       <p class="status" role="status">
@@ -80,8 +80,9 @@ if (q) results = await buscar(getDB(Astro.locals), q, 40);
     background: var(--card);
   }
   .chips a:hover {
-    border-color: var(--c);
-    color: var(--c);
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
   }
   .status {
     margin-top: 28px;

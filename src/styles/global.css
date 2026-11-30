@@ -19,6 +19,7 @@
   --red: #d62828;
   --red-ink: #b01d1d;
   --red-soft: #fbe9e7;
+  --accent: var(--red);
   --band: #121212;
   --band-ink: #f4f1ea;
   --band-muted: #a9a49a;
@@ -228,11 +229,9 @@ a:hover .hl-link,
 }
 .block-head h2::before {
   content: '';
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent, var(--red));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--red)) 25%, transparent);
+  width: 4px;
+  height: 0.9em;
+  background: var(--red);
 }
 .block-head .more {
   font-size: 13px;

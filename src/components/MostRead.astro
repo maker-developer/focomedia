@@ -16,7 +16,7 @@ const { items, title = 'Lo más leído' } = Astro.props;
         <a href={articleUrl(n)}>
           <span class="num">{i + 1}</span>
           <span class="txt">
-            <span class="sec" style={`color:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).name}</span>
+            <span class="sec">{getSection(n.data.seccion).name}</span>
             <span class="t hl-link">{n.data.titulo}</span>
           </span>
         </a>
@@ -71,6 +71,7 @@ const { items, title = 'Lo más leído' } = Astro.props;
     gap: 4px;
   }
   .sec {
+    color: var(--muted);
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;

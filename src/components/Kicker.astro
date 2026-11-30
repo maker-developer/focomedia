@@ -11,7 +11,7 @@ const { noticia, link = true } = Astro.props;
 const s = getSection(noticia.data.seccion);
 const extra = noticia.data.antetitulo ?? (noticia.data.tipo !== 'noticia' ? TIPO_LABEL[noticia.data.tipo] : undefined);
 ---
-<span class="kicker" style={`--k:${s.color}`}>
+<span class="kicker">
   {link ? <a href={`/${s.id}`}>{s.short ?? s.name}</a> : <span>{s.short ?? s.name}</span>}
   {extra && <><span class="dot"></span><span class="extra">{extra}</span></>}
 </span>

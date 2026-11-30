@@ -15,7 +15,7 @@ const s = getSection(section);
 const [first, ...rest] = items;
 ---
 {items.length > 0 && (
-  <section class:list={['sblock', layout]} style={`--accent:${s.color}`}>
+  <section class:list={['sblock', layout]}>
     <div class="block-head">
       <h2><a href={`/${s.id}`}>{title ?? s.name}</a></h2>
       <a class="more" href={`/${s.id}`}>Ver todo <Icon name="arrow" size={14} class="inl" /></a>

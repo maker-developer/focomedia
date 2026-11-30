@@ -13,8 +13,11 @@ interface Props {
 const { noticia, ratio = '16 / 10', eager = false, class: cls } = Astro.props;
 const { imagen, imagenAlt, titulo, seccion, tipo } = noticia.data;
 const section = getSection(seccion);
+/** Ilustraciones en grafito con acentos rojos de marca (sin colores por sección) */
+const COVER = '#3b3b40';
+void section;
 ---
-<div class:list={['media', cls]} style={`aspect-ratio:${ratio};--sc:${section.color}`}>
+<div class:list={['media', cls]} style={`aspect-ratio:${ratio};--sc:${COVER}`}>
   {imagen ? (
     <img
       src={imagen}
@@ -26,7 +29,7 @@ const section = getSection(seccion);
       onerror="this.parentElement.classList.add('broken');this.remove()"
     />
   ) : (
-    <CoverArt seed={noticia.id} color={section.color} label={imagenAlt ?? `Ilustración: ${titulo}`} />
+    <CoverArt seed={noticia.id} color={COVER} label={imagenAlt ?? `Ilustración: ${titulo}`} />
   )}
   {tipo === 'en-vivo' && <span class="live"><i></i>En vivo</span>}
 </div>
