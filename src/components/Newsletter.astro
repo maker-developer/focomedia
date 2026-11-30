@@ -60,7 +60,7 @@ const { variant = 'band' } = Astro.props;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--red);
+    color: var(--accent);
   }
   h2 {
     font-size: clamp(24px, 2.8vw, 36px);
@@ -88,13 +88,13 @@ const { variant = 'band' } = Astro.props;
     outline: none;
   }
   input:focus {
-    border-color: var(--red);
+    border-color: var(--accent);
   }
   .form .btn {
     height: 48px;
     padding: 0 24px;
-    background: var(--red);
-    border-color: var(--red);
+    background: var(--accent);
+    border-color: var(--accent);
     color: #fff;
   }
   .form .btn:hover {
@@ -120,7 +120,7 @@ const { variant = 'band' } = Astro.props;
   .nl.box {
     background: var(--card);
     border: 1px solid var(--rule);
-    border-top: 3px solid var(--red);
+    border-top: 3px solid var(--accent);
     border-radius: 6px;
     padding: 22px;
     color: var(--ink);

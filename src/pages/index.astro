@@ -203,7 +203,7 @@ const homeLd = {
     margin-bottom: 12px;
   }
   .empty-home a {
-    color: var(--red);
+    color: var(--accent);
     text-decoration: underline;
   }
   .hero {
@@ -230,15 +230,18 @@ const homeLd = {
     flex-direction: column;
   }
   .latest-h {
-    font-family: var(--font-sans);
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    background: var(--navy);
+    color: #fff;
+    padding: 12px 16px;
+    border-radius: 6px;
   }
   .pulse {
     width: 9px;
@@ -283,7 +286,7 @@ const homeLd = {
     height: 7px;
     border-radius: 50%;
     background: var(--paper);
-    border: 1.5px solid var(--red);
+    border: 1.5px solid var(--accent);
   }
   .timeline time {
     display: flex;
@@ -293,7 +296,7 @@ const homeLd = {
   }
   .timeline time b {
     font-size: 13px;
-    color: var(--red);
+    color: var(--accent);
   }
   .timeline time span {
     font-size: 10.5px;
@@ -323,7 +326,7 @@ const homeLd = {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--red);
+    color: var(--accent);
   }
 
   .ad-row {
@@ -369,7 +372,7 @@ const homeLd = {
     width: 0.2em;
     height: 0.2em;
     border-radius: 50%;
-    background: var(--red);
+    background: var(--accent);
   }
   .band-head p {
     color: var(--band-muted);
@@ -479,7 +482,7 @@ const homeLd = {
     font-size: 64px;
     line-height: 0.6;
     height: 28px;
-    color: var(--red);
+    color: var(--accent);
     font-weight: 800;
   }
   .op-card h3 {

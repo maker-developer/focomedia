@@ -149,8 +149,8 @@ const nav = [
     color: #1e6b3a;
   }
   .flash.err {
-    background: var(--red-soft);
-    color: var(--red-ink);
+    background: var(--accent-soft);
+    color: var(--accent-ink);
   }
   :root[data-theme='dark'] .flash.ok {
     background: #12291b;
@@ -173,7 +173,7 @@ const nav = [
   .b-publicado { background: #e6f6ec; color: #1e6b3a; }
   .b-programada { background: #e7efff; color: #234d9c; }
   .b-borrador { background: #fff4d6; color: #8a5a00; }
-  .b-eliminado { background: var(--red-soft); color: var(--red-ink); }
+  .b-eliminado { background: var(--accent-soft); color: var(--accent-ink); }
   .field {
     display: flex;
     flex-direction: column;
@@ -210,7 +210,7 @@ const nav = [
   .admin input:focus,
   .admin select:focus,
   .admin textarea:focus {
-    outline: 2px solid var(--red);
+    outline: 2px solid var(--accent);
     outline-offset: 0;
     border-color: transparent;
   }
@@ -220,11 +220,11 @@ const nav = [
   }
   .btn.danger {
     background: transparent;
-    color: var(--red-ink);
-    border-color: var(--red);
+    color: var(--accent-ink);
+    border-color: var(--accent);
   }
   .btn.danger:hover {
-    background: var(--red);
+    background: var(--accent);
     color: #fff;
   }
   @media (max-width: 760px) {

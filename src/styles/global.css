@@ -1,5 +1,6 @@
 @import '@fontsource-variable/fraunces/opsz.css';
-@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
+@import '@fontsource-variable/schibsted-grotesk/wght-italic.css';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/source-serif-4/opsz.css';
 @import '@fontsource-variable/source-serif-4/opsz-italic.css';
@@ -8,24 +9,29 @@
    AL BLANCO NEWS — Sistema visual
    ========================================================= */
 :root {
-  --paper: #faf8f4;
-  --paper-2: #f2efe8;
+  --paper: #ffffff;
+  --paper-2: #f4f5f6;
   --card: #ffffff;
-  --ink: #121212;
-  --ink-2: #3b3b3b;
-  --muted: #6d6a64;
-  --rule: #e3ded3;
-  --rule-strong: #121212;
-  --red: #d62828;
-  --red-ink: #b01d1d;
-  --red-soft: #fbe9e7;
-  --accent: var(--red);
-  --band: #121212;
-  --band-ink: #f4f1ea;
-  --band-muted: #a9a49a;
+  --ink: #141618;
+  --ink-2: #3a3f47;
+  --muted: #656c7a;
+  --rule: #e5e6e9;
+  --rule-strong: #141618;
+  --red: #c60811;
+  --red-ink: #a4070e;
+  --red-soft: #fdeceb;
+  --blue: #0045da;
+  --navy: #000e2c;
+  --accent: var(--blue);
+  --accent-ink: #0037ad;
+  --accent-soft: #e8efff;
+  --band: #000e2c;
+  --band-ink: #ffffff;
+  --band-muted: #a9b4cc;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
 
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Schibsted Grotesk Variable', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  --font-logo: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
   --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
@@ -37,35 +43,43 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --paper: #0e0e0f;
-    --paper-2: #17171a;
-    --card: #17171a;
-    --ink: #eeebe5;
-    --ink-2: #c9c5bd;
-    --muted: #918c83;
-    --rule: #2a2a2e;
-    --rule-strong: #eeebe5;
-    --red: #ff4a4a;
-    --red-ink: #ff6b6b;
-    --red-soft: #2a1414;
-    --band: #050505;
+    --paper: #0b0e14;
+    --paper-2: #141922;
+    --card: #121721;
+    --ink: #eef0f3;
+    --ink-2: #c5cad3;
+    --muted: #8a93a3;
+    --rule: #252b36;
+    --rule-strong: #eef0f3;
+    --red: #ff4d55;
+    --red-ink: #ff6b72;
+    --red-soft: #2b1214;
+    --blue: #548aff;
+    --accent-ink: #7ea6ff;
+    --accent-soft: #111d38;
+    --band: #000a20;
+    --band-muted: #8f9bb6;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --paper: #0e0e0f;
-  --paper-2: #17171a;
-  --card: #17171a;
-  --ink: #eeebe5;
-  --ink-2: #c9c5bd;
-  --muted: #918c83;
-  --rule: #2a2a2e;
-  --rule-strong: #eeebe5;
-  --red: #ff4a4a;
-  --red-ink: #ff6b6b;
-  --red-soft: #2a1414;
-  --band: #050505;
+  --paper: #0b0e14;
+  --paper-2: #141922;
+  --card: #121721;
+  --ink: #eef0f3;
+  --ink-2: #c5cad3;
+  --muted: #8a93a3;
+  --rule: #252b36;
+  --rule-strong: #eef0f3;
+  --red: #ff4d55;
+  --red-ink: #ff6b72;
+  --red-soft: #2b1214;
+  --blue: #548aff;
+  --accent-ink: #7ea6ff;
+  --accent-soft: #111d38;
+  --band: #000a20;
+  --band-muted: #8f9bb6;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
   color-scheme: dark;
 }
@@ -110,19 +124,18 @@ h4 {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.08;
-  font-variation-settings: 'opsz' 72;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 p {
   margin: 0;
 }
 ::selection {
-  background: var(--red);
+  background: var(--accent);
   color: #fff;
 }
 :focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -161,11 +174,10 @@ p {
 /* ---------- Tipografía editorial ---------- */
 .kicker {
   font-family: var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--red);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--accent);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -194,9 +206,9 @@ p {
   font-weight: 600;
 }
 .dek {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
   color: var(--ink-2);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 .hl-link {
   background-image: linear-gradient(currentColor, currentColor);
@@ -231,7 +243,7 @@ a:hover .hl-link,
   content: '';
   width: 4px;
   height: 0.9em;
-  background: var(--red);
+  background: var(--accent);
 }
 .block-head .more {
   font-size: 13px;
@@ -240,7 +252,7 @@ a:hover .hl-link,
   white-space: nowrap;
 }
 .block-head .more:hover {
-  color: var(--red);
+  color: var(--accent);
 }
 
 /* ---------- Botones ---------- */
@@ -261,8 +273,8 @@ a:hover .hl-link,
   transition: transform 0.15s ease, background 0.15s ease;
 }
 .btn:hover {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 .btn.ghost {
@@ -270,8 +282,8 @@ a:hover .hl-link,
   color: var(--ink);
 }
 .btn.ghost:hover {
-  border-color: var(--red);
-  color: var(--red);
+  border-color: var(--accent);
+  color: var(--accent);
   background: transparent;
 }
 
@@ -322,7 +334,7 @@ a:hover .media > svg {
   margin-top: 1.6em;
 }
 .prose a {
-  color: var(--red-ink);
+  color: var(--accent-ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -336,10 +348,10 @@ a:hover .media > svg {
 .prose blockquote {
   margin: 1.8em 0;
   padding: 0 0 0 24px;
-  border-left: 4px solid var(--red);
-  font-family: var(--font-display);
+  border-left: 4px solid var(--accent);
+  font-family: var(--font-serif);
   font-size: 1.3em;
-  line-height: 1.35;
+  line-height: 1.4;
   font-weight: 500;
   font-style: italic;
   font-variation-settings: 'opsz' 72;
@@ -355,7 +367,7 @@ a:hover .media > svg {
   margin-top: 0.4em;
 }
 .prose li::marker {
-  color: var(--red);
+  color: var(--accent);
 }
 .prose img {
   border-radius: var(--radius);
@@ -368,7 +380,7 @@ a:hover .media > svg {
 }
 .prose hr::after {
   content: '● ● ●';
-  color: var(--red);
+  color: var(--accent);
   letter-spacing: 0.6em;
   font-size: 10px;
 }
@@ -395,7 +407,7 @@ a:hover .media > svg {
   line-height: 0.82;
   font-weight: 800;
   padding: 0.06em 0.1em 0 0;
-  color: var(--red);
+  color: var(--accent);
   font-variation-settings: 'opsz' 144;
 }
 

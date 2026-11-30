@@ -17,7 +17,7 @@ interface Props {
   page?: { current: number; last: number; prev?: string; next?: string; total: number };
   emptyText?: string;
 }
-const { title, eyebrow, description, accent = 'var(--red)', items, showTop = true, page, emptyText } = Astro.props;
+const { title, eyebrow, description, accent = 'var(--accent)', items, showTop = true, page, emptyText } = Astro.props;
 const top = showTop ? items.slice(0, 3) : [];
 const rest = showTop ? items.slice(3) : items;
 const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
