@@ -29,7 +29,7 @@ const max = Math.max(1, ...todos.map((t) => t.total));
         <h2>Del momento</h2>
         <ol class="hot-list">
           {momento.map((t, i) => (
-            <li><a href={`/etiqueta/${t.slug}`}><b>{i + 1}</b><span>#{t.nombre}</span></a></li>
+            <li><a href={`/etiqueta/${t.slug}`}><b>{i + 1}</b><span>#{t.nombre}</span>{t.enAlza && <em class="alza" aria-label="En alza">▲</em>}</a></li>
           ))}
         </ol>
       </section>
@@ -275,5 +275,11 @@ const max = Math.max(1, ...todos.map((t) => t.total));
     .filtro input {
       width: 100%;
     }
+  }
+  .alza {
+    margin-left: auto;
+    font-style: normal;
+    font-size: 12px;
+    color: #b42318;
   }
 </style>

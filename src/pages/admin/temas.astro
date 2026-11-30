@@ -2,7 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDB } from '../../lib/news';
 import { guardarTema, reindexarTemas, EditorError } from '../../lib/editor';
-import { temaSlug } from '../../lib/temas';
+import { temaSlug, temasDelMomento } from '../../lib/temas';
 
 const db = getDB(Astro.locals);
 let msg = '';
@@ -30,6 +30,7 @@ if (Astro.request.method === 'POST') {
   }
 }
 
+const tendencias = await temasDelMomento(db, 15);
 const q = temaSlug(Astro.url.searchParams.get('q') ?? '');
 const { results: temas } = await db
   .prepare(
@@ -53,6 +54,26 @@ const { results: temas } = await db
 
   {msg && <p class="flash ok">{msg}</p>}
   {err && <p class="flash err">{err}</p>}
+
+  <details class="panel tend" open>
+    <summary>Tendencias ahora</summary>
+    <table>
+      <thead><tr><th>#</th><th>Tema</th><th title="Actividad de las últimas 24 h">24 h</th><th title="Media diaria de los 7 días anteriores">Normal</th><th title="Aceleración frente a lo normal">z</th><th>Pub. 24 h</th></tr></thead>
+      <tbody>
+        {tendencias.map((t, i) => (
+          <tr>
+            <td>{i + 1}</td>
+            <td><a href={`/etiqueta/${t.slug}`} target="_blank" rel="noopener" class="tn">#{t.nombre}</a>{t.enAlza && <span class="alza"> ▲ en alza</span>}</td>
+            <td class="nw">{t.ahora}</td>
+            <td class="nw">{t.normal}</td>
+            <td class="nw">{t.z}</td>
+            <td class="nw">{t.noticias24}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <small>24 h = lecturas (visita 1 · lectura real 3 · compartido 6) + 4 × búsquedas + 5 × publicaciones. z = (24 h − normal) / √(normal + 1).</small>
+  </details>
 
   <div class="bar">
     <form method="get" class="buscar">
@@ -122,4 +143,8 @@ const { results: temas } = await db
   .edit input, .edit textarea { font: inherit; font-size: 14px; border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; background: var(--card); color: var(--ink); }
   .edit .btn { align-self: flex-start; }
   .empty { text-align: center; color: var(--muted); padding: 40px; }
+  .tend { padding: 14px 16px; margin-bottom: 14px; overflow-x: auto; }
+  .tend summary { cursor: pointer; font-weight: 800; font-size: 15px; margin-bottom: 8px; }
+  .tend small { color: var(--muted); display: block; margin-top: 8px; }
+  .alza { color: #b42318; font-weight: 700; font-size: 12px; }
 </style>

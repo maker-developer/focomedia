@@ -7,7 +7,6 @@
  * - Temas relacionados (aparecen juntos), temas del momento y estadísticas.
  */
 import { slugify, rowToNoticia, LIST_COLS_PUBLIC } from './news';
-import { getSenales } from './algoritmo';
 import { SECTION_IDS, type SectionId } from '../config/site';
 
 export const temaSlug = (t: string) => slugify(t, 20);
@@ -141,40 +140,145 @@ export async function todosLosTemas(db: D1Database) {
 }
 
 /**
- * Temas del momento: lo reciente y lo que se lee de verdad, sin que los temas
- * «de siempre» (Cuba, Estados Unidos…) acaparen la lista.
+ * Tendencias (como las de X): no premia lo que siempre es grande, sino lo que
+ * está CRECIENDO ahora frente a su ritmo normal.
+ *
+ *  Actividad de un tema en un periodo =
+ *      lecturas de sus noticias (visita 1 · lectura real 3 · compartido 6, repartidas entre sus etiquetas)
+ *    + 4 × búsquedas de ese tema en el buscador (intención explícita)
+ *    + 5 × noticias publicadas sobre el tema (impulso editorial; ×1,5 si es destacada o urgente)
+ *
+ *  Ahora = últimas 24 h · Normal = media diaria de los 7 días anteriores
+ *  Aceleración (z) = (Ahora − Normal) / √(Normal + 1)   ← detección de picos tipo Poisson
+ *  Puntuación = máx(z, 0) × log2(2 + Ahora)            ← además exige volumen real
+ *
+ *  - Sin temas que ya son sección (Cuba, Estados Unidos…).
+ *  - Sin duplicados: si dos temas comparten casi las mismas noticias, queda el más fuerte.
+ *  - Con poco tráfico (arranque), se completa con lo más reciente para que nunca salga vacío.
  */
-export async function temasDelMomento(db: D1Database, limit = 10) {
-  const desde = new Date(Date.now() - 10 * 86400_000).toISOString();
-  const [recientes, df] = await db.batch<{ slug: string; nombre: string; noticia_id: number; fecha: string; df: number }>([
-    db
-      .prepare(
-        `SELECT e.slug, COALESCE(t.nombre, e.nombre) AS nombre, e.noticia_id, n.fecha FROM noticia_etiquetas e
-         JOIN noticias n ON n.id = e.noticia_id AND ${PUB} AND n.fecha >= ?
-         LEFT JOIN temas t ON t.slug = e.slug`,
-      )
-      .bind(ahora(), desde),
-    db.prepare(`SELECT slug, COUNT(*) AS df FROM noticia_etiquetas GROUP BY slug`),
+export interface Tendencia {
+  slug: string;
+  nombre: string;
+  p: number;
+  ahora: number;
+  normal: number;
+  z: number;
+  noticias24: number;
+  enAlza: boolean;
+}
+
+let memoTend: { t: number; datos: Tendencia[] } | null = null;
+
+export async function temasDelMomento(db: D1Database, limit = 10): Promise<Tendencia[]> {
+  if (memoTend && Date.now() - memoTend.t < 120_000) return memoTend.datos.slice(0, limit);
+  const H = 3600_000;
+  const ahoraMs = Date.now();
+  const t24 = new Date(ahoraMs - 24 * H).toISOString();
+  const t8d = new Date(ahoraMs - 8 * 24 * H).toISOString();
+  const d24 = t24.slice(0, 10);
+  const d8 = t8d.slice(0, 10);
+
+  const [etq, act, pubs, busq, alias] = await db.batch<Record<string, unknown>>([
+    // Etiquetas de las noticias publicadas (con su nº de etiquetas para repartir el mérito)
+    db.prepare(
+      `SELECT e.noticia_id AS id, e.slug, COALESCE(t.nombre, e.nombre) AS nombre,
+              (SELECT COUNT(*) FROM noticia_etiquetas x WHERE x.noticia_id = e.noticia_id) AS ntags
+       FROM noticia_etiquetas e JOIN noticias n ON n.id = e.noticia_id AND ${PUB} LEFT JOIN temas t ON t.slug = e.slug`,
+    ).bind(ahora()),
+    // Lecturas por noticia: últimas 24 h y 7 días anteriores
+    db.prepare(
+      `SELECT noticia_id AS id,
+              SUM(CASE WHEN hora >= ?1 THEN vistas + 3 * lecturas + 6 * compartidos ELSE 0 END) AS a,
+              SUM(CASE WHEN hora < ?1 THEN vistas + 3 * lecturas + 6 * compartidos ELSE 0 END) AS b
+       FROM actividad WHERE hora >= ?2 GROUP BY noticia_id`,
+    ).bind(t24.slice(0, 13), t8d.slice(0, 13)),
+    // Publicaciones recientes
+    db.prepare(
+      `SELECT n.id, n.fecha, n.destacado, n.urgente FROM noticias n WHERE ${PUB} AND n.fecha >= ?`,
+    ).bind(ahora(), t8d),
+    // Búsquedas (agregadas por día)
+    db.prepare(`SELECT q, dia, n FROM busquedas WHERE dia >= ?`).bind(d8),
+    db.prepare(`SELECT alias, slug FROM tema_alias`),
   ]);
-  const senales = await getSenales(db);
-  const dfMap = new Map(df.results.map((r) => [r.slug, r.df]));
-  const puntos = new Map<string, { slug: string; nombre: string; p: number; n: number }>();
-  for (const r of recientes.results) {
-    const edadH = (Date.now() - Date.parse(r.fecha)) / 3600_000;
-    const interes = senales.get(r.noticia_id)?.interes ?? 0;
-    const p = Math.pow(0.5, edadH / 48) * (1 + 0.35 * Math.log2(1 + interes));
-    const x = puntos.get(r.slug) ?? { slug: r.slug, nombre: r.nombre, p: 0, n: 0 };
-    x.p += p;
-    x.n++;
-    puntos.set(r.slug, x);
+
+  type Acc = { slug: string; nombre: string; a: number; b: number; n24: number; ids: Set<number> };
+  const temas = new Map<string, Acc>();
+  const porNoticia = new Map<number, { slug: string; peso: number }[]>();
+  for (const r of etq.results as { id: number; slug: string; nombre: string; ntags: number }[]) {
+    const x = temas.get(r.slug) ?? { slug: r.slug, nombre: r.nombre, a: 0, b: 0, n24: 0, ids: new Set<number>() };
+    x.ids.add(r.id);
+    temas.set(r.slug, x);
+    porNoticia.set(r.id, [...(porNoticia.get(r.id) ?? []), { slug: r.slug, peso: 1 / Math.sqrt(Math.max(1, r.ntags)) }]);
   }
-  // Los temas que ya son una sección (Cuba, Estados Unidos…) no cuentan como «del momento»
+  // 1) Lecturas
+  for (const r of act.results as { id: number; a: number; b: number }[]) {
+    for (const { slug, peso } of porNoticia.get(r.id) ?? []) {
+      const x = temas.get(slug)!;
+      x.a += r.a * peso;
+      x.b += r.b * peso;
+    }
+  }
+  // 2) Publicaciones
+  for (const r of pubs.results as { id: number; fecha: string; destacado: number; urgente: number }[]) {
+    const v = 5 * (r.destacado || r.urgente ? 1.5 : 1);
+    const reciente = r.fecha >= t24;
+    for (const { slug } of porNoticia.get(r.id) ?? []) {
+      const x = temas.get(slug)!;
+      if (reciente) (x.a += v), x.n24++;
+      else x.b += v;
+    }
+  }
+  // 3) Búsquedas que nombran el tema (o uno de sus alias)
+  const claves = new Map<string, string>();
+  for (const t of temas.keys()) claves.set(t, t);
+  for (const r of alias.results as { alias: string; slug: string }[]) if (temas.has(r.slug)) claves.set(r.alias, r.slug);
+  for (const r of busq.results as { q: string; dia: string; n: number }[]) {
+    const q = `-${temaSlug(r.q)}-`;
+    const vistos = new Set<string>();
+    for (const [clave, slug] of claves) {
+      if (clave.length < 3 || vistos.has(slug) || !q.includes(`-${clave}-`)) continue;
+      vistos.add(slug);
+      const x = temas.get(slug)!;
+      // El día de hoy y el de ayer cuentan como «ahora» (las búsquedas se guardan por día)
+      if (r.dia >= d24) x.a += 4 * r.n;
+      else x.b += 4 * r.n;
+    }
+  }
+
   const secciones = new Set<string>(SECTION_IDS);
-  return [...puntos.values()]
-    .filter((x) => !secciones.has(x.slug))
-    .map((x) => ({ ...x, p: x.p / Math.sqrt(1 + (dfMap.get(x.slug) ?? 1) * 0.25) }))
-    .sort((a, b) => b.p - a.p)
-    .slice(0, limit);
+  const calc = [...temas.values()]
+    .filter((x) => !secciones.has(x.slug) && x.a + x.b > 0)
+    .map((x) => {
+      const normal = x.b / 7;
+      const z = (x.a - normal) / Math.sqrt(normal + 1);
+      return { ...x, normal, z, p: Math.max(z, 0) * Math.log2(2 + x.a) };
+    })
+    // Primero lo que se acelera; con poco tráfico, lo más activo ahora y luego en la semana
+    .sort((a, b) => b.p - a.p || b.a - a.a || b.b - a.b);
+
+  // Sin duplicados: temas que comparten casi todas sus noticias
+  const elegidos: (typeof calc)[number][] = [];
+  for (const c of calc) {
+    const dup = elegidos.some((e) => {
+      let comun = 0;
+      for (const id of c.ids) if (e.ids.has(id)) comun++;
+      return comun / Math.min(c.ids.size, e.ids.size) >= 0.8 && Math.min(c.ids.size, e.ids.size) >= 2;
+    });
+    if (!dup) elegidos.push(c);
+    if (elegidos.length >= 30) break;
+  }
+  const datos: Tendencia[] = elegidos.map((x) => ({
+    slug: x.slug,
+    nombre: x.nombre,
+    p: Math.round(x.p * 100) / 100,
+    ahora: Math.round(x.a * 10) / 10,
+    normal: Math.round(x.normal * 10) / 10,
+    z: Math.round(x.z * 100) / 100,
+    noticias24: x.n24,
+    enAlza: x.z >= 2 && x.a >= 15,
+  }));
+  memoTend = { t: ahoraMs, datos };
+  return datos.slice(0, limit);
 }
 
 /** Temas cuyo nombre coincide con lo escrito (sugerencias y buscador) */
