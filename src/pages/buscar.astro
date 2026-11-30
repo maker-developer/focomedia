@@ -66,7 +66,6 @@ const hayFiltros = !!(seccion || tipo || desde);
       {desde && <input type="hidden" name="desde" value={desde} />}
       <button class="btn" type="submit">Buscar</button>
     </form>
-    <p class="tips">Consejos: <code>"frase exacta"</code> · <code>-palabra</code> para excluir · <code>#tema</code> para ir al tema</p>
 
     {res && (
       <>

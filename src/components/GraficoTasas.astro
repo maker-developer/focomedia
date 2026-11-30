@@ -20,17 +20,17 @@ const { id, moneda, nombre, rango = '1m', inicial } = Astro.props;
     </div>
   </div>
   <dl class="gt-res">
-    <div><dt>Variación del periodo</dt><dd data-cambio>—</dd></div>
-    <div><dt>Mínimo</dt><dd data-min>—</dd></div>
-    <div><dt>Máximo</dt><dd data-max>—</dd></div>
+    <div><dt>Var.</dt><dd data-cambio>—</dd></div>
+    <div><dt>Mín.</dt><dd data-min>—</dd></div>
+    <div><dt>Máx.</dt><dd data-max>—</dd></div>
   </dl>
   <div class="gt-area">
-    <div class="gt-lienzo" data-lienzo tabindex="0" aria-label="Gráfico: usa las flechas para recorrer los valores"></div>
+    <div class="gt-lienzo" data-lienzo tabindex="0" aria-label="Gráfico"></div>
     <div class="gt-tip" data-tip hidden role="status"><strong></strong><span></span></div>
-    <p class="gt-vacio" data-vacio hidden>Aún no hay suficientes datos verificados para este periodo.</p>
+    <p class="gt-vacio" data-vacio hidden>Sin datos en este período.</p>
   </div>
   <details class="gt-tabla">
-    <summary>Ver los datos en una tabla</summary>
+    <summary>Datos</summary>
     <table>
       <thead><tr><th>Fecha (La Habana)</th><th>CUP</th></tr></thead>
       <tbody data-tabla></tbody>

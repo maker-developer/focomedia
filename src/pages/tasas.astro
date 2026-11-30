@@ -21,10 +21,10 @@ const desc = principal
     <header class="th">
       <span class="kicker">Mercado cambiario</span>
       <h1>El dólar hoy en Cuba</h1>
-      <p class="dek">Tasas del mercado informal, en pesos cubanos (CUP) por unidad.{fecha && <> Actualizado: <time datetime={fecha.toISOString()}>{formatDateTime(fecha)}</time>.</>}</p>
+      <p class="dek">Mercado informal · CUP por unidad{fecha && <> · <time datetime={fecha.toISOString()}>{formatDateTime(fecha)}</time></>}</p>
     </header>
 
-    {!principal && <p class="aviso">Todavía no hay tasas verificadas publicadas.</p>}
+    {!principal && <p class="aviso">Sin cotizaciones.</p>}
 
     {principal && (
       <>
@@ -37,7 +37,7 @@ const desc = principal
                 <span class="m-code">{t.moneda}</span>
                 <span class="m-val">{t.valor.toLocaleString('es-ES')}<small> CUP</small></span>
                 <span class:list={['m-dif', dif === null ? 'flat' : dif > 0 ? 'up' : dif < 0 ? 'down' : 'flat']}>
-                  {dif === null ? 'Sin dato de ayer' : <>{`${dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '■ '}${dif.toLocaleString('es-ES', { maximumFractionDigits: 1 })}`}<span class="h24"> en 24 h</span></>}
+                  {dif === null ? '—' : <>{`${dif > 0 ? '▲ +' : dif < 0 ? '▼ ' : '■ '}${dif.toLocaleString('es-ES', { maximumFractionDigits: 1 })}`}<span class="h24"> · 24 h</span></>}
                 </span>
               </button>
             );
@@ -46,11 +46,6 @@ const desc = principal
 
         <GraficoTasas id="g-tasas" moneda={principal.moneda} nombre={NOMBRES[principal.moneda] ?? principal.nombre} inicial={inicial.map((p) => [p.ts, p.valor] as [string, number])} />
 
-        <section class="nota">
-          <h2>Sobre estos datos</h2>
-          <p>Son tasas de referencia del <strong>mercado informal</strong>, no tasas oficiales del Banco Central de Cuba.</p>
-          <p>Solo publicamos valores tomados de fuentes verificadas, con la fecha y hora a la que corresponden. No rellenamos huecos ni estimamos valores: si un periodo no tiene datos, el gráfico lo muestra así.</p>
-        </section>
       </>
     )}
   </div>
@@ -128,20 +123,6 @@ const desc = principal
   }
   .m-dif.down {
     color: #1e7a3c;
-  }
-  .nota {
-    font-size: 14.5px;
-    color: var(--ink-2);
-    line-height: 1.55;
-    max-width: 72ch;
-  }
-  .nota h2 {
-    font-size: 16px;
-    margin-bottom: 6px;
-    color: var(--ink);
-  }
-  .nota p + p {
-    margin-top: 6px;
   }
   .aviso {
     color: var(--muted);
