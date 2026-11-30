@@ -1,5 +1,7 @@
 /// <reference types="astro/client" />
 
+declare const __BUILD_ID__: string;
+
 interface Env {
   DB: D1Database;
   IMAGENES: R2Bucket;

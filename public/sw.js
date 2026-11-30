@@ -3,7 +3,7 @@
  * - Diseño (/_astro) e imágenes (/img): se guardan y se sirven al instante.
  * - Nunca toca el panel (/admin) ni la API (/api).
  */
-const V = 'abn-v1';
+const V = 'abn-v2';
 const PAGES = `${V}-paginas`;
 const STATIC = `${V}-estaticos`;
 const IMAGES = `${V}-imagenes`;
@@ -12,7 +12,7 @@ const MAX_PAGES = 60;
 const MAX_IMAGES = 150;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(PAGES).then((c) => c.addAll([OFFLINE, '/'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(PAGES).then((c) => c.addAll([OFFLINE])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

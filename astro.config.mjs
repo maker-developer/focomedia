@@ -13,6 +13,8 @@ export default defineConfig({
     imageService: 'passthrough',
   }),
   trailingSlash: 'never',
+  // Identificador de cada publicación: la caché de páginas cambia con cada despliegue
+  vite: { define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) } },
   build: { format: 'file' },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   // La protección CSRF del panel se hace en src/middleware.ts (la API usa claves)

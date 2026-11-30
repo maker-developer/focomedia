@@ -51,11 +51,17 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   // ---------- Páginas públicas: caché en el borde ----------
   const cache = ctx.request.method === 'GET' && !pathname.startsWith('/api/') ? edgeCache() : null;
-  const key = cache ? new Request(ctx.url.toString()) : null;
+  // La clave incluye la versión publicada: tras cada despliegue no se sirven páginas viejas
+  const keyUrl = new URL(ctx.url);
+  keyUrl.searchParams.set('__v', __BUILD_ID__);
+  const key = cache ? new Request(keyUrl.toString()) : null;
+  // El navegador siempre revalida el HTML (evita páginas viejas que piden CSS que ya no existe)
+  const BROWSER = 'no-cache';
   if (cache && key) {
     const hit = await cache.match(key);
     if (hit) {
       const r = new Response(hit.body, hit);
+      r.headers.set('Cache-Control', BROWSER);
       r.headers.set('X-AB-Cache', 'HIT');
       return r;
     }
@@ -66,10 +72,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
   if (cache && key && res.status === 200 && !res.headers.has('Set-Cookie')) {
-    res.headers.set('Cache-Control', `public, max-age=30, s-maxage=${EDGE_TTL}`);
     const copy = res.clone();
-    ctx.locals.runtime.ctx.waitUntil(cache.put(key, copy));
+    const stored = new Response(copy.body, copy);
+    stored.headers.set('Cache-Control', `public, s-maxage=${EDGE_TTL}`);
+    ctx.locals.runtime.ctx.waitUntil(cache.put(key, stored));
     res.headers.set('X-AB-Cache', 'MISS');
   }
+  if ((res.headers.get('Content-Type') ?? '').includes('text/html')) res.headers.set('Cache-Control', BROWSER);
   return res;
 });

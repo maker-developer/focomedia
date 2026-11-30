@@ -1,0 +1,25 @@
+# Archivos de diseño con nombre único por versión: se pueden guardar un año
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Páginas fijas y service worker: el navegador siempre comprueba si hay versión nueva
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/offline
+  Cache-Control: no-cache
+/privacidad
+  Cache-Control: no-cache
+/cookies
+  Cache-Control: no-cache
+/aviso-legal
+  Cache-Control: no-cache
+/contacto
+  Cache-Control: no-cache
+/publicidad
+  Cache-Control: no-cache
+/quienes-somos
+  Cache-Control: no-cache
+/principios-editoriales
+  Cache-Control: no-cache

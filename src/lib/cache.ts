@@ -15,7 +15,11 @@ export async function purge(site: URL | undefined, paths: string[]) {
   const cache = edgeCache();
   if (!cache || !site) return;
   await Promise.all(
-    [...new Set(paths)].map((p) => cache.delete(new Request(new URL(p, site).toString())).catch(() => false)),
+    [...new Set(paths)].map((p) => {
+      const u = new URL(p, site);
+      u.searchParams.set('__v', __BUILD_ID__);
+      return cache.delete(new Request(u.toString())).catch(() => false);
+    }),
   );
 }
 
