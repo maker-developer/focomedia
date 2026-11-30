@@ -1,0 +1,31 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Listing from '../components/Listing.astro';
+import { getDB, paginate, pageParam, pageUrl } from '../lib/news';
+import { SITE } from '../config/site';
+
+const db = getDB(Astro.locals);
+const page = await paginate(db, {}, pageParam(Astro.url), SITE.pageSize * 2);
+if (page.current > page.last) return Astro.rewrite('/404');
+---
+<BaseLayout title={page.current > 1 ? `Últimas noticias — página ${page.current}` : 'Últimas noticias'} description="Todas las noticias de Foco Media, de la más reciente a la más antigua.">
+  <Listing
+    title="Últimas noticias"
+    eyebrow="Al minuto"
+    description="Todo lo publicado en Foco Media, de lo más reciente a lo más antiguo."
+    items={page.items}
+    showTop={false}
+    page={{
+      current: page.current,
+      last: page.last,
+      total: page.total,
+      prev: page.current > 1 ? pageUrl(Astro.url, page.current - 1) : undefined,
+      next: page.current < page.last ? pageUrl(Astro.url, page.current + 1) : undefined,
+    }}
+  />
+  <div class="container"><p class="arch">¿Buscas algo más antiguo? Consulta el <a href="/archivo">archivo por meses</a>.</p></div>
+</BaseLayout>
+<style>
+  .arch { margin-top: 32px; font-size: 14px; color: var(--muted); text-align: center; }
+  .arch a { color: var(--red); font-weight: 700; }
+</style>

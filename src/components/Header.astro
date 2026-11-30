@@ -85,6 +85,7 @@ const today = formatDate(new Date());
       ))}
     </ul>
     <ul class="drawer-extra">
+      <li><a href="/archivo">Archivo de noticias</a></li>
       <li><a href="/quienes-somos">Quiénes somos</a></li>
       <li><a href="/principios-editoriales">Principios editoriales</a></li>
       <li><a href="/contacto">Contacto</a></li>
@@ -456,7 +457,7 @@ const today = formatDate(new Date());
   const nav = document.querySelector('.nav');
   if (nav) {
     const sentinel = document.createElement('div');
-    nav.before(sentinel);
+    nav.parentNode?.insertBefore(sentinel, nav);
     new IntersectionObserver(([e]) => nav.classList.toggle('stuck', !e.isIntersecting)).observe(sentinel);
   }
 </script>

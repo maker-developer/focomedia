@@ -6,4 +6,4 @@ interface Props {
 }
 const { date, class: cls } = Astro.props;
 ---
-<time class={cls} datetime={date.toISOString()} data-relative>{formatDateTime(date)}</time>
+<time class={cls} datetime={date.toISOString()} data-relative data-fmt="datetime">{formatDateTime(date)}</time>

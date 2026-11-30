@@ -1,112 +1,176 @@
 # Guía para agentes de IA — Foco Media
 
-Este documento explica cómo publicar y mantener contenido en **Foco Media**. Está pensado para agentes de IA (y personas) que añaden noticias al sitio.
+Foco Media se publica a través de una **API HTTP**. Un agente de IA (o cualquier programa) puede crear, editar y retirar noticias, subir fotos y actualizar las tasas de cambio. Los cambios aparecen en el sitio **al instante** (como mucho en 60 segundos por la caché).
 
-## Resumen en 30 segundos
+- **URL base:** `https://<tu-dominio>/api/v1` (en local: `http://localhost:4321/api/v1`)
+- **Autenticación:** cabecera `Authorization: Bearer <API_TOKEN>` en todas las llamadas
+- **Formato:** JSON (`Content-Type: application/json`), excepto la subida de imágenes
+- **Información de la API:** `GET /api/v1` devuelve secciones, autores y tipos válidos
 
-1. Cada noticia es **un archivo Markdown** en `src/content/noticias/AAAA/MM/<slug>.md`.
-2. El **nombre del archivo es la URL**: `apagones-oriente.md` → `/cuba/apagones-oriente`.
-3. El bloque `---` del principio (frontmatter) define título, sección, fecha, etc. Se valida automáticamente: si un campo es incorrecto, el build falla y dice qué campo.
-4. Antes de publicar, ejecuta `npm run check` (valida) y `npm run build:fast` (construye).
-5. Haz commit y push. El sitio se reconstruye y la noticia aparece sola en portada, sección, RSS, sitemap y buscador.
+> El `API_TOKEN` es un secreto. Guárdalo en una variable de entorno del agente, nunca en el código ni en el repositorio.
 
-Atajo para crear una noticia con la plantilla correcta:
+---
+
+## 1. Publicar una noticia
 
 ```bash
-npm run nueva -- --seccion cuba --titulo "Título de la noticia" --entradilla "Resumen en una o dos frases." --ia
+curl -X POST "$FOCO_API/noticias" \
+  -H "Authorization: Bearer $FOCO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "titulo": "Los apagones vuelven a superar las 20 horas diarias en el oriente cubano",
+    "entradilla": "El déficit de generación se dispara con la salida de varias termoeléctricas y obliga a nuevas afectaciones en Holguín, Santiago y Granma.",
+    "antetitulo": "Crisis energética",
+    "seccion": "cuba",
+    "autor": "foco-ia",
+    "lugar": "Holguín",
+    "etiquetas": ["Apagones", "Energía"],
+    "tipo": "noticia",
+    "urgente": true,
+    "asistidoPorIA": true,
+    "fuentes": [{ "nombre": "Unión Eléctrica, parte del 30/11", "url": "https://…" }],
+    "cuerpo": "Primer párrafo con lo esencial.\n\nSegundo párrafo con contexto.\n\n## Qué se espera\n\nDesarrollo…"
+  }'
 ```
 
-## Plantilla completa
+Respuesta `201`:
 
-```markdown
----
-titulo: "Los apagones vuelven a superar las 20 horas diarias en el oriente cubano"
-entradilla: "Una o dos frases que resumen la noticia y dan ganas de leerla (20–320 caracteres)."
-antetitulo: "Crisis energética"          # opcional, máx. 40 caracteres
-fecha: 2026-11-30T09:15:00-05:00        # SIEMPRE con zona horaria (La Habana = -05:00 / -04:00 en verano)
-actualizado: 2026-11-30T12:00:00-05:00  # opcional, si se corrige o amplía
-seccion: cuba                           # ver lista de secciones
-autor: foco-ia                          # id de un archivo en src/content/autores/
-lugar: "Holguín"                        # opcional
-imagen: "https://…/foto.jpg"            # opcional (URL o /imagenes/… en /public). Sin imagen se genera una ilustración.
-imagenAlt: "Descripción de la foto"     # recomendado si hay imagen (accesibilidad y SEO)
-imagenCredito: "Foto: Agencia X"        # obligatorio si la foto es de terceros
-etiquetas: ["Apagones", "Energía"]      # 2–5 etiquetas, en mayúscula inicial
-tipo: noticia                           # noticia | analisis | opinion | reportaje | entrevista | explicador | en-vivo
-destacado: false                        # true = candidata a noticia principal de portada
-urgente: false                          # true = aparece en la cinta "Última hora"
-tendencia: false                        # true = aparece en "Lo más leído"
-asistidoPorIA: true                     # true si la redactó/asistió una IA (muestra aviso de transparencia)
-fuentes:
-  - nombre: "Unión Eléctrica (parte oficial)"
-    url: "https://…"
-borrador: false                         # true = no se publica
----
-
-Cuerpo en Markdown…
+```json
+{ "ok": true, "noticia": { "id": 37, "slug": "los-apagones-vuelven-a-superar-las-20-horas-diarias-en", "url": "https://focomedia.com/cuba/los-apagones-…", "estado": "publicado", … } }
 ```
 
-### Secciones válidas (`seccion`)
+### Campos
 
-| id | Nombre |
-|---|---|
-| `cuba` | Cuba |
-| `internacional` | Internacional |
-| `america-latina` | América Latina |
-| `estados-unidos` | Estados Unidos |
-| `economia` | Economía |
-| `migracion` | Migración |
-| `deportes` | Deportes |
-| `cultura` | Cultura |
-| `tecnologia` | Tecnología |
-| `opinion` | Opinión |
+| Campo | Tipo | Obligatorio | Notas |
+|---|---|---|---|
+| `titulo` | texto 10–160 | ✅ | Claro e informativo, sin clickbait |
+| `entradilla` | texto 20–320 | ✅ | 1–2 frases: qué pasó y por qué importa |
+| `seccion` | id | ✅ | Ver tabla de secciones |
+| `cuerpo` | Markdown ≥ 50 | ✅ | Párrafos separados por línea en blanco. `## Subtítulo`, `**negrita**`, `> cita`, `- lista`, `[texto](https://…)`, tablas. El HTML crudo se ignora por seguridad. |
+| `antetitulo` | texto ≤ 40 | | Etiqueta corta sobre el título |
+| `slug` | `a-z0-9-` | | Si falta, se genera del título. Si ya existe, se añade `-2`, `-3`… |
+| `fecha` | ISO 8601 | | Por defecto, ahora. **Fecha futura = publicación programada.** Incluye zona horaria: `2026-11-30T09:15:00-05:00` |
+| `autor` | id | | Por defecto `redaccion`. Usa `foco-ia` para piezas de IA |
+| `lugar` | texto | | Ciudad desde donde se informa |
+| `imagen` | URL o `/img/…` | | Ver «Subir una imagen». Sin imagen se genera una ilustración |
+| `imagenAlt` | texto | | Descripción de la foto (accesibilidad y SEO) |
+| `imagenCredito` | texto | | **Obligatorio si la foto es de terceros** |
+| `etiquetas` | lista (máx. 10) | | 2–5 temas con mayúscula inicial: `["Apagones", "Energía"]` |
+| `tipo` | id | | `noticia` · `analisis` · `opinion` · `reportaje` · `entrevista` · `explicador` · `en-vivo` |
+| `destacado` | bool | | Candidata a principal de portada |
+| `urgente` | bool | | Aparece en la cinta roja «Última hora» |
+| `tendencia` | bool | | Fuerza su aparición en «Lo más leído» (que se calcula con visitas reales) |
+| `fuentes` | lista | | `[{ "nombre": "…", "url": "https://…" }]` |
+| `asistidoPorIA` | bool | | **Debe ser `true`** si la redactó o asistió una IA |
+| `estado` | `publicado` · `borrador` | | `borrador` = no visible; un editor la revisa en `/admin` |
 
-Las secciones se definen en `src/config/site.ts`.
+### Secciones
 
-### Autores (`autor`)
+`cuba` · `internacional` · `america-latina` · `estados-unidos` · `economia` · `migracion` · `deportes` · `cultura` · `tecnologia` · `opinion`
 
-Ids disponibles en `src/content/autores/`: `redaccion`, `mesa-internacional`, `foco-economia`, `consejo-editorial`, `foco-ia`.
-Para añadir un autor, crea `src/content/autores/<id>.json` con `nombre`, `cargo`, `bio` (y opcionalmente `avatar`, `x`, `email`).
+### Autores
 
-## Reglas editoriales (obligatorias)
+`redaccion` · `mesa-internacional` · `foco-economia` · `consejo-editorial` · `foco-ia` — y los que se creen con `POST /api/v1/autores`.
 
-1. **Nunca inventes hechos, cifras ni citas.** Cada dato debe venir de una fuente que se pueda nombrar en `fuentes`.
-2. **Atribuye** las afirmaciones: "según el parte de la Unión Eléctrica…", "de acuerdo con datos de…".
-3. **Marca `asistidoPorIA: true`** en toda pieza redactada o asistida por IA. Usa `autor: foco-ia` salvo que firme un editor.
-4. **Opinión separada de información**: las noticias se escriben en tono neutral; la opinión va en `seccion: opinion` y `tipo: opinion`.
-5. **Imágenes**: usa solo fotos con licencia o derechos (agencias contratadas, fotos propias, Creative Commons con crédito). Si no tienes una, omite `imagen`: el sitio genera una ilustración automática.
-6. **No copies** textos de otros medios. Resume con tus palabras y enlaza la fuente.
-7. **Correcciones**: si cambias un dato publicado, añade `actualizado:` y, si es relevante, una nota al final del texto.
-8. Elimina `ejemplo: true` en contenido real (solo se usa en las noticias de demostración).
+### Errores
 
-## Estilo de redacción
+Si algo no es válido, la API responde `422` con la lista exacta de campos a corregir:
 
-- **Título**: claro, informativo, 60–100 caracteres. Sin clickbait ni mayúsculas sostenidas.
-- **Entradilla**: responde qué, quién, dónde y por qué importa.
-- **Primer párrafo**: lo esencial. Los siguientes, contexto y datos.
-- Párrafos cortos (2–4 frases). Usa `##` para subtítulos en textos de más de 400 palabras.
-- Recursos útiles: listas, tablas (para precios, tasas), `> citas` destacadas.
-- Español neutro con vocabulario cubano cuando corresponda (guagua, MLC, mipyme…), explicando siglas la primera vez.
+```json
+{ "error": "Datos inválidos", "detalles": [{ "campo": "seccion", "error": "Invalid enum value…" }] }
+```
 
-## Datos de portada que puedes actualizar
+Un agente debe leer `detalles`, corregir y reintentar. `401` = token incorrecto.
 
-- `src/data/indicadores.json` — tasas de cambio del widget "Tasas en Cuba". Actualiza `actualizado`, `fuente`, los valores y pon `"ejemplo": false`.
+---
 
-## Cómo decide la portada qué mostrar
+## 2. Editar una noticia
 
-- **Principal**: la noticia más reciente con `destacado: true`.
-- **Secundarias**: siguientes `destacado: true` (excepto opinión).
-- **Lo último**: las 7 más recientes.
-- **En foco**: reportajes, análisis, explicadores y entrevistas recientes.
-- **Bloques de sección**: las más recientes de cada sección que no aparezcan ya arriba.
-- **Lo más leído**: noticias con `tendencia: true` (si no hay suficientes, las más recientes).
-- **Última hora (cinta)**: noticias con `urgente: true`. Quita `urgente` cuando deje de ser última hora.
+Envía **solo los campos que cambian**:
 
-## Comandos
+```bash
+curl -X PATCH "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "urgente": false, "cuerpo": "Texto corregido…" }'
+```
 
-| Comando | Qué hace |
-|---|---|
-| `npm run dev` | Servidor local en http://localhost:4321 |
-| `npm run check` | Valida frontmatter y tipos |
-| `npm run build` | Valida + genera el sitio en `dist/` |
-| `npm run nueva -- …` | Crea una noticia nueva desde plantilla |
+- Si cambia el título, la entradilla o el cuerpo de una noticia ya publicada, se marca **«Actualizado»** con la hora actual (o la que envíes en `actualizado`).
+- Si cambias `slug` o `seccion`, **la URL antigua redirige automáticamente** a la nueva (301). No se pierden enlaces ni posicionamiento en Google.
+- Para publicar un borrador: `{ "estado": "publicado" }`.
+
+## 3. Retirar o borrar
+
+```bash
+# Retirar (recomendado): desaparece del sitio, su URL responde "contenido retirado" (410). Se puede restaurar.
+curl -X DELETE "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN"
+
+# Restaurar una retirada (queda como borrador)
+curl -X PATCH "$FOCO_API/noticias/<slug>" -H "Authorization: Bearer $FOCO_TOKEN" \
+  -H "Content-Type: application/json" -d '{ "estado": "borrador" }'
+
+# Borrar definitivamente (no se puede deshacer)
+curl -X DELETE "$FOCO_API/noticias/<slug>?definitivo=true" -H "Authorization: Bearer $FOCO_TOKEN"
+```
+
+## 4. Consultar
+
+```bash
+GET /api/v1/noticias?estado=borrador&seccion=cuba&q=apagones&limite=20&pagina=1
+GET /api/v1/noticias/<slug>          # incluye el cuerpo en Markdown
+```
+
+`estado`: `publicado`, `borrador`, `eliminado` o `todas` (por defecto, todas menos las retiradas). Úsalo **antes de publicar** para no duplicar una noticia que ya existe (`q=` busca en título y slug).
+
+## 5. Subir una imagen
+
+```bash
+curl -X POST "$FOCO_API/imagenes" -H "Authorization: Bearer $FOCO_TOKEN" -F "archivo=@foto.jpg"
+# o binario directo:
+curl -X POST "$FOCO_API/imagenes?nombre=apagon-holguin" -H "Authorization: Bearer $FOCO_TOKEN" \
+  -H "Content-Type: image/jpeg" --data-binary @foto.jpg
+```
+
+Respuesta: `{ "url": "/img/2026/11/apagon-holguin-1a2b3c4d.jpg" }` → úsala en el campo `imagen`. JPG, PNG, WebP, AVIF o GIF, máx. 10 MB. Recomendado: 1600 px de ancho, horizontal 16:9.
+
+## 6. Tasas de cambio (portada)
+
+```bash
+curl -X PUT "$FOCO_API/indicadores" -H "Authorization: Bearer $FOCO_TOKEN" -H "Content-Type: application/json" -d '{
+  "actualizado": "2026-11-30T08:00:00-05:00",
+  "fuente": "Nombre de la fuente",
+  "tasas": [
+    { "moneda": "USD", "nombre": "Dólar", "valor": 425, "cambio": 5 },
+    { "moneda": "EUR", "nombre": "Euro",  "valor": 460, "cambio": 3 },
+    { "moneda": "MLC", "nombre": "MLC",   "valor": 310, "cambio": -2 }
+  ]
+}'
+```
+
+---
+
+## Reglas editoriales (obligatorias para agentes)
+
+1. **Nunca inventes hechos, cifras, nombres ni citas.** Todo dato debe salir de una fuente que se pueda listar en `fuentes`.
+2. **Atribuye**: «según el parte de la Unión Eléctrica…», «de acuerdo con datos de…».
+3. **`asistidoPorIA: true` y `autor: "foco-ia"`** en toda pieza generada por IA. El sitio muestra un aviso de transparencia.
+4. **No copies** textos de otros medios: resume con tus palabras y enlaza la fuente.
+5. **Fotos**: solo con derechos o licencia, con `imagenCredito`. Si no hay foto válida, no envíes `imagen`.
+6. **Opinión separada**: las noticias, en tono neutral. La opinión va en `seccion: "opinion"`, `tipo: "opinion"`.
+7. **Comprueba duplicados** con `GET /noticias?q=` antes de publicar.
+8. **Si dudas, publica como `borrador`** para que un editor la revise en `/admin`.
+9. **Última hora**: quita `urgente` (PATCH) cuando la noticia deje de ser de última hora (p. ej. tras 6–12 h).
+10. **Correcciones**: edita con PATCH; no borres y vuelvas a crear (se perdería la URL).
+
+## Estilo
+
+- Título de 60–100 caracteres, en español neutro con vocabulario cubano cuando corresponda (guagua, MLC, mipyme…), explicando siglas la primera vez.
+- Primer párrafo: lo esencial. Párrafos de 2–4 frases. Subtítulos `##` en textos de más de 400 palabras.
+- 300–800 palabras para noticias; 800–1500 para reportajes y explicadores.
+
+## Cómo decide la portada
+
+- **Principal**: la más reciente con `destacado: true` · **Secundarias**: siguientes destacadas
+- **Lo último**: las 7 más recientes · **Última hora**: las `urgente: true`
+- **En foco**: reportajes, análisis, explicadores y entrevistas recientes
+- **Lo más leído**: visitas reales de los últimos 3 días (se completa con `tendencia: true`)
+- **Bloques de sección**: las más recientes de cada sección

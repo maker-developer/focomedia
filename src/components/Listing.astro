@@ -5,7 +5,7 @@ import AdSlot from './AdSlot.astro';
 import MostRead from './MostRead.astro';
 import Newsletter from './Newsletter.astro';
 import Icon from './Icon.astro';
-import { getNoticias, type Noticia } from '../lib/news';
+import { getDB, getMasLeidas, type Noticia } from '../lib/news';
 
 interface Props {
   title: string;
@@ -15,13 +15,12 @@ interface Props {
   items: Noticia[];
   showTop?: boolean;
   page?: { current: number; last: number; prev?: string; next?: string; total: number };
+  emptyText?: string;
 }
-const { title, eyebrow, description, accent = 'var(--red)', items, showTop = true, page } = Astro.props;
+const { title, eyebrow, description, accent = 'var(--red)', items, showTop = true, page, emptyText } = Astro.props;
 const top = showTop ? items.slice(0, 3) : [];
 const rest = showTop ? items.slice(3) : items;
-const all = await getNoticias();
-const trending = all.filter((n) => n.data.tendencia);
-const mostRead = [...trending, ...all.filter((n) => !n.data.tendencia)].slice(0, 5);
+const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
 ---
 <div class="container listing" style={`--accent:${accent}`}>
   <header class="l-head">
@@ -31,7 +30,7 @@ const mostRead = [...trending, ...all.filter((n) => !n.data.tendencia)].slice(0,
     <slot name="head" />
   </header>
 
-  {items.length === 0 && <p class="empty">Todavía no hay noticias aquí. Vuelve pronto.</p>}
+  {items.length === 0 && <p class="empty">{emptyText ?? 'Todavía no hay noticias aquí. Vuelve pronto.'}</p>}
 
   {top.length > 0 && (
     <section class="top">

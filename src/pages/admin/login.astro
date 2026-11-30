@@ -1,0 +1,70 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Logo from '../../components/Logo.astro';
+import { adminEnabled, checkPassword, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
+
+const env = Astro.locals.runtime.env;
+const volverRaw = Astro.url.searchParams.get('volver') ?? '/admin';
+const volver = volverRaw.startsWith('/admin') ? volverRaw : '/admin';
+let error = '';
+
+if (Astro.locals.admin) return Astro.redirect(volver);
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (checkPassword(env, String(form.get('password') ?? ''))) {
+    Astro.cookies.set(COOKIE, await createSession(env), {
+      path: '/',
+      httpOnly: true,
+      secure: Astro.url.protocol === 'https:',
+      sameSite: 'strict',
+      maxAge: sessionMaxAge,
+    });
+    return Astro.redirect(volver);
+  }
+  await new Promise((r) => setTimeout(r, 800));
+  error = 'Contraseña incorrecta';
+}
+---
+<AdminLayout title="Entrar">
+  <div class="login">
+    <div class="panel">
+      <Logo size="md" />
+      <h1>Panel editorial</h1>
+      {!adminEnabled(env) ? (
+        <p class="flash err">El panel está desactivado. Configura el secreto <code>ADMIN_PASSWORD</code> en Cloudflare.</p>
+      ) : (
+        <form method="post">
+          {error && <p class="flash err">{error}</p>}
+          <label class="field">
+            <span>Contraseña</span>
+            <input type="password" name="password" required autofocus autocomplete="current-password" />
+          </label>
+          <button class="btn" type="submit">Entrar</button>
+        </form>
+      )}
+    </div>
+  </div>
+</AdminLayout>
+<style>
+  .login {
+    min-height: 80vh;
+    display: grid;
+    place-items: center;
+  }
+  .panel {
+    width: min(400px, 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 32px;
+  }
+  h1 {
+    font-size: 22px !important;
+  }
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+</style>

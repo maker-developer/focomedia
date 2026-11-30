@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDB, getArchivo, formatMonth } from '../../lib/news';
+
+const meses = await getArchivo(getDB(Astro.locals));
+const porAnio = new Map<string, { mes: string; n: number }[]>();
+for (const m of meses) {
+  const y = m.mes.slice(0, 4);
+  if (!porAnio.has(y)) porAnio.set(y, []);
+  porAnio.get(y)!.push(m);
+}
+const total = meses.reduce((a, m) => a + m.n, 0);
+---
+<BaseLayout title="Archivo" description="Todas las noticias de Foco Media organizadas por año y mes.">
+  <div class="container arch">
+    <header>
+      <span class="kicker">Hemeroteca</span>
+      <h1>Archivo</h1>
+      <p class="dek">{total.toLocaleString('es-ES')} noticias publicadas, organizadas por mes.</p>
+    </header>
+    {[...porAnio.entries()].map(([anio, lista]) => (
+      <section class="year">
+        <h2>{anio}</h2>
+        <ul>
+          {lista.map((m) => (
+            <li>
+              <a href={`/archivo/${m.mes.replace('-', '/')}`}>
+                <span class="m">{formatMonth(m.mes).replace(/ de \d{4}$/, '')}</span>
+                <span class="n">{m.n} {m.n === 1 ? 'noticia' : 'noticias'}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+<style>
+  .arch { max-width: 960px; padding-block: 40px 20px; }
+  header { display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--rule); padding-bottom: 26px; margin-bottom: 26px; }
+  h1 { font-size: clamp(40px, 6vw, 72px); letter-spacing: -0.035em; font-variation-settings: 'opsz' 144; }
+  .dek { font-size: 19px; }
+  .year { display: grid; grid-template-columns: 140px 1fr; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
+  .year h2 { font-size: 44px; color: var(--red); font-variation-settings: 'opsz' 144; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  li a { display: flex; flex-direction: column; padding: 14px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); transition: border-color .15s, transform .15s; }
+  li a:hover { border-color: var(--red); transform: translateY(-2px); }
+  .m { font-family: var(--font-display); font-weight: 700; font-size: 19px; text-transform: capitalize; }
+  .n { font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 640px) { .year { grid-template-columns: 1fr; gap: 12px; } }
+</style>

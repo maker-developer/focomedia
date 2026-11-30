@@ -1,8 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArticleCard from '../components/ArticleCard.astro';
-import { getNoticias } from '../lib/news';
-const latest = (await getNoticias()).slice(0, 3);
+import { getDB, listNoticias, type Noticia } from '../lib/news';
+Astro.response.status = 404;
+let latest: Noticia[] = [];
+try {
+  latest = await listNoticias(getDB(Astro.locals), {}, 3);
+} catch {}
 ---
 <BaseLayout title="Página no encontrada" noindex>
   <div class="container nf">

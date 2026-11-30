@@ -15,6 +15,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Valida el esquema de todas las noticias (frontmatter) y los tipos
       - run: npm run check
       - run: npm run build:fast

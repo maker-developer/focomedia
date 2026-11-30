@@ -1,15 +1,15 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { getNoticias, articleUrl } from '../lib/news';
+import { getDB, listNoticias, articleUrl } from '../lib/news';
 import { SITE, getSection } from '../config/site';
 
 export async function GET(context: APIContext) {
-  const all = (await getNoticias()).slice(0, 50);
+  const items = await listNoticias(getDB(context.locals), {}, 50);
   return rss({
     title: SITE.name,
     description: SITE.description,
     site: context.site!,
-    items: all.map((n) => ({
+    items: items.map((n) => ({
       title: n.data.titulo,
       description: n.data.entradilla,
       pubDate: n.data.fecha,

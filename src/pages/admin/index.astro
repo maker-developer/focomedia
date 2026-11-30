@@ -1,0 +1,245 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, listAdmin, articleUrl, formatDateTime, type Estado, type Noticia } from '../../lib/news';
+import { SECTIONS, getSection } from '../../config/site';
+
+const db = getDB(Astro.locals);
+const sp = Astro.url.searchParams;
+const estado = (sp.get('estado') || undefined) as Estado | 'todas' | undefined;
+const seccion = sp.get('seccion') || undefined;
+const q = sp.get('q')?.trim() || undefined;
+const pagina = Math.max(1, parseInt(sp.get('pagina') ?? '1', 10) || 1);
+const POR_PAGINA = 30;
+const { items, total } = await listAdmin(db, { estado, seccion, q }, POR_PAGINA, (pagina - 1) * POR_PAGINA);
+const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+const stats = await db
+  .prepare(
+    `SELECT
+      SUM(estado = 'publicado' AND fecha <= ?1) AS publicadas,
+      SUM(estado = 'publicado' AND fecha > ?1) AS programadas,
+      SUM(estado = 'borrador') AS borradores,
+      SUM(estado = 'eliminado') AS eliminadas
+     FROM noticias`,
+  )
+  .bind(new Date().toISOString())
+  .first<Record<string, number>>();
+
+const estadoDe = (n: Noticia) =>
+  n.data.estado === 'publicado' && n.data.fecha.getTime() > Date.now() ? 'programada' : n.data.estado;
+const link = (p: number) => {
+  const u = new URL(Astro.url);
+  u.searchParams.set('pagina', String(p));
+  return u.pathname + u.search;
+};
+const msg = sp.get('ok');
+---
+<AdminLayout title="Noticias" wide>
+  {msg && <p class="flash ok">{msg}</p>}
+  <div class="top">
+    <h1>Noticias</h1>
+    <a class="btn" href="/admin/nueva">+ Nueva noticia</a>
+  </div>
+
+  <div class="stats">
+    <a href="/admin?estado=publicado"><b>{stats?.publicadas ?? 0}</b><span>Publicadas</span></a>
+    <a href="/admin?estado=publicado"><b>{stats?.programadas ?? 0}</b><span>Programadas</span></a>
+    <a href="/admin?estado=borrador"><b>{stats?.borradores ?? 0}</b><span>Borradores</span></a>
+    <a href="/admin?estado=eliminado"><b>{stats?.eliminadas ?? 0}</b><span>Retiradas</span></a>
+  </div>
+
+  <form class="filters panel" method="get">
+    <input type="search" name="q" value={q ?? ''} placeholder="Buscar por título o slug…" />
+    <select name="estado">
+      <option value="">Activas (sin retiradas)</option>
+      <option value="todas" selected={estado === 'todas'}>Todas</option>
+      <option value="publicado" selected={estado === 'publicado'}>Publicadas</option>
+      <option value="borrador" selected={estado === 'borrador'}>Borradores</option>
+      <option value="eliminado" selected={estado === 'eliminado'}>Retiradas</option>
+    </select>
+    <select name="seccion">
+      <option value="">Todas las secciones</option>
+      {SECTIONS.map((s) => <option value={s.id} selected={seccion === s.id}>{s.name}</option>)}
+    </select>
+    <button class="btn" type="submit">Filtrar</button>
+  </form>
+
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+        <tr><th>Título</th><th>Sección</th><th>Estado</th><th>Fecha (La Habana)</th><th></th></tr>
+      </thead>
+      <tbody>
+        {items.map((n) => (
+          <tr>
+            <td class="t">
+              <a href={`/admin/editar/${n.id}`}><strong>{n.data.titulo}</strong></a>
+              <small>
+                /{n.id}
+                {n.data.urgente && <span class="flag">Última hora</span>}
+                {n.data.destacado && <span class="flag">Destacada</span>}
+                {n.data.asistidoPorIA && <span class="flag ia">IA</span>}
+                {n.data.ejemplo && <span class="flag">Ejemplo</span>}
+              </small>
+            </td>
+            <td><span class="sec" style={`--c:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).name}</span></td>
+            <td><span class={`badge b-${estadoDe(n)}`}>{estadoDe(n)}</span></td>
+            <td class="d">{formatDateTime(n.data.fecha)}</td>
+            <td>
+              <div class="act">
+                <a href={`/admin/editar/${n.id}`}>Editar</a>
+                {estadoDe(n) === 'publicado' && <a href={articleUrl(n)} target="_blank">Ver ↗</a>}
+              </div>
+            </td>
+          </tr>
+        ))}
+        {items.length === 0 && <tr><td colspan="5" class="empty">No hay noticias con estos filtros.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+
+  {paginas > 1 && (
+    <nav class="pager">
+      {pagina > 1 ? <a class="btn ghost" href={link(pagina - 1)}>← Anterior</a> : <span></span>}
+      <span>Página {pagina} de {paginas} · {total} noticias</span>
+      {pagina < paginas ? <a class="btn ghost" href={link(pagina + 1)}>Siguiente →</a> : <span></span>}
+    </nav>
+  )}
+</AdminLayout>
+
+<style>
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stats a {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .stats a:hover {
+    border-color: var(--red);
+  }
+  .stats b {
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-variation-settings: 'opsz' 96;
+  }
+  .stats span {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 200px 200px auto;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding: 14px;
+  }
+  .table-wrap {
+    padding: 0;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    text-align: left;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  tr:hover td {
+    background: color-mix(in srgb, var(--paper-2) 50%, transparent);
+  }
+  .t {
+    min-width: 360px;
+  }
+  .t a:hover strong {
+    color: var(--red);
+  }
+  .t small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    color: var(--muted);
+    margin-top: 4px;
+    font-size: 12px;
+  }
+  .flag {
+    background: var(--paper-2);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-weight: 700;
+    font-size: 10.5px;
+    color: var(--ink-2);
+  }
+  .flag.ia {
+    background: #ece4ff;
+    color: #5b2bb5;
+  }
+  .sec {
+    font-weight: 700;
+    font-size: 12.5px;
+    color: var(--c);
+    white-space: nowrap;
+  }
+  .d {
+    white-space: nowrap;
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .act {
+    white-space: nowrap;
+    display: flex;
+    gap: 12px;
+  }
+  .act a {
+    font-weight: 700;
+    color: var(--red);
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    color: var(--muted);
+  }
+  @media (max-width: 760px) {
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .filters {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

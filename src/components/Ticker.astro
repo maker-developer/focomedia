@@ -15,7 +15,7 @@ const { items } = Astro.props;
           {[...items, ...items].map((n, i) => (
             <li aria-hidden={i >= items.length ? 'true' : undefined}>
               <a href={articleUrl(n)} tabindex={i >= items.length ? -1 : undefined}>
-                <time>{formatTime(n.data.fecha)}</time>
+                <time datetime={n.data.fecha.toISOString()} data-fmt="time">{formatTime(n.data.fecha)}</time>
                 {n.data.titulo}
               </a>
             </li>

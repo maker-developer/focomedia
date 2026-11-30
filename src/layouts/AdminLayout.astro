@@ -1,0 +1,245 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+interface Props {
+  title: string;
+  wide?: boolean;
+}
+const { title, wide = false } = Astro.props;
+const path = Astro.url.pathname;
+const nav = [
+  { href: '/admin', label: 'Noticias' },
+  { href: '/admin/nueva', label: 'Nueva noticia' },
+  { href: '/admin/indicadores', label: 'Tasas de cambio' },
+];
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Panel Foco Media</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        var t = localStorage.getItem('foco-theme');
+        if (t) document.documentElement.dataset.theme = t;
+        else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="admin">
+    {Astro.locals.admin && (
+      <header class="ah">
+        <div class:list={['ah-in', { wide }]}>
+          <a href="/admin" class="brand"><Logo size="sm" /><span>Panel</span></a>
+          <nav>
+            {nav.map((n) => (
+              <a href={n.href} class:list={{ on: n.href === '/admin' ? path === '/admin' : path.startsWith(n.href) }}>{n.label}</a>
+            ))}
+          </nav>
+          <div class="right">
+            <a href="/" target="_blank" class="ghost">Ver sitio ↗</a>
+            <form method="post" action="/admin/salir"><button class="ghost">Salir</button></form>
+          </div>
+        </div>
+      </header>
+    )}
+    <main class:list={['am', { wide }]}>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body.admin {
+    background: var(--paper-2);
+    font-size: 14.5px;
+  }
+  .ah {
+    background: var(--card);
+    border-bottom: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .ah-in,
+  .am {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-inline: 20px;
+  }
+  .ah-in.wide,
+  .am.wide {
+    max-width: 1400px;
+  }
+  .ah-in {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 60px;
+  }
+  .ah .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .ah .brand > span {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ah nav {
+    display: flex;
+    gap: 4px;
+    flex: 1;
+  }
+  .ah nav a {
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .ah nav a:hover {
+    background: var(--paper-2);
+  }
+  .ah nav a.on {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .ah .right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .ah .ghost {
+    border: 1px solid var(--rule);
+    background: transparent;
+    padding: 7px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .am {
+    padding-block: 28px 80px;
+  }
+  .am h1 {
+    font-size: 30px;
+    font-variation-settings: 'opsz' 96;
+  }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .flash {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-weight: 600;
+  }
+  .flash.ok {
+    background: #e6f6ec;
+    color: #1e6b3a;
+  }
+  .flash.err {
+    background: var(--red-soft);
+    color: var(--red-ink);
+  }
+  :root[data-theme='dark'] .flash.ok {
+    background: #12291b;
+    color: #7ee2a8;
+  }
+  .flash ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-weight: 500;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .b-publicado { background: #e6f6ec; color: #1e6b3a; }
+  .b-programada { background: #e7efff; color: #234d9c; }
+  .b-borrador { background: #fff4d6; color: #8a5a00; }
+  .b-eliminado { background: var(--red-soft); color: var(--red-ink); }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .field > span {
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .field small {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .admin input[type='text'],
+  .admin input[type='url'],
+  .admin input[type='password'],
+  .admin input[type='search'],
+  .admin input[type='number'],
+  .admin input[type='datetime-local'],
+  .admin select,
+  .admin textarea {
+    font: inherit;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 9px 11px;
+    width: 100%;
+  }
+  .admin textarea {
+    resize: vertical;
+    line-height: 1.55;
+  }
+  .admin input:focus,
+  .admin select:focus,
+  .admin textarea:focus {
+    outline: 2px solid var(--red);
+    outline-offset: 0;
+    border-color: transparent;
+  }
+  .admin .btn {
+    border-radius: 7px;
+    height: 38px;
+  }
+  .btn.danger {
+    background: transparent;
+    color: var(--red-ink);
+    border-color: var(--red);
+  }
+  .btn.danger:hover {
+    background: var(--red);
+    color: #fff;
+  }
+  @media (max-width: 760px) {
+    .ah-in {
+      height: auto;
+      flex-wrap: wrap;
+      padding-block: 10px;
+      gap: 10px;
+    }
+    .ah nav {
+      order: 3;
+      flex-basis: 100%;
+      overflow-x: auto;
+    }
+    .ah nav a {
+      white-space: nowrap;
+    }
+  }
+</style>

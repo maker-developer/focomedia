@@ -1,0 +1,380 @@
+---
+import { SECTIONS } from '../../config/site';
+import { TIPO_LABEL, type Autor, type Noticia } from '../../lib/news';
+import { isoToHabana } from '../../lib/tiempo';
+
+interface Props {
+  noticia?: Noticia | null;
+  /** valores enviados (para no perderlos si hay errores) */
+  valores?: Record<string, unknown> | null;
+  autores: Autor[];
+}
+const { noticia, valores, autores } = Astro.props;
+const d = noticia?.data;
+const v = (valores ?? {}) as Record<string, any>;
+const val = <T,>(k: string, fallback: T): T => (k in v && v[k] !== undefined && v[k] !== null ? (v[k] as T) : fallback);
+
+const fechaIso = val<string>('fecha', d?.fecha.toISOString() ?? new Date().toISOString());
+const fuentesTxt = (val<{ nombre: string; url?: string }[]>('fuentes', d?.fuentes ?? []))
+  .map((f) => (f.url ? `${f.nombre} | ${f.url}` : f.nombre))
+  .join('\n');
+const estadoActual = d?.estado;
+---
+<form method="post" enctype="multipart/form-data" class="ed" id="editor">
+  <div class="main">
+    <label class="field">
+      <span>Antetítulo <small>(opcional, máx. 40)</small></span>
+      <input type="text" name="antetitulo" maxlength="40" value={val('antetitulo', d?.antetitulo ?? '')} placeholder="Crisis energética" />
+    </label>
+    <label class="field">
+      <span>Título *</span>
+      <textarea name="titulo" rows="2" required minlength="10" maxlength="160" class="big" data-count="160">{val('titulo', d?.titulo ?? '')}</textarea>
+    </label>
+    <label class="field">
+      <span>Entradilla *</span>
+      <textarea name="entradilla" rows="3" required minlength="20" maxlength="320" data-count="320">{val('entradilla', d?.entradilla ?? '')}</textarea>
+      <small>Una o dos frases: qué pasó, a quién afecta y por qué importa.</small>
+    </label>
+
+    <div class="field">
+      <div class="body-head">
+        <span>Cuerpo * <small>(Markdown)</small></span>
+        <div class="tabs" role="tablist">
+          <button type="button" class="on" data-tab="write">Escribir</button>
+          <button type="button" data-tab="preview">Vista previa</button>
+        </div>
+      </div>
+      <div class="toolbar" aria-label="Formato">
+        <button type="button" data-md="**|**" title="Negrita"><b>N</b></button>
+        <button type="button" data-md="*|*" title="Cursiva"><i>C</i></button>
+        <button type="button" data-md="\n## |" title="Subtítulo">H2</button>
+        <button type="button" data-md="\n> |" title="Cita">❝</button>
+        <button type="button" data-md="\n- |" title="Lista">• Lista</button>
+        <button type="button" data-md="[|](https://)" title="Enlace">Enlace</button>
+      </div>
+      <textarea name="cuerpo" rows="22" required minlength="50" class="mono" id="cuerpo">{val('cuerpo', noticia?.body ?? '')}</textarea>
+      <div class="preview prose" id="preview" hidden></div>
+      <small><span id="words">0</span> palabras · Párrafos separados por una línea en blanco. <code>## Subtítulo</code>, <code>**negrita**</code>, <code>&gt; cita</code>, <code>- lista</code>, <code>[texto](https://enlace)</code>.</small>
+    </div>
+
+    <label class="field">
+      <span>Fuentes <small>(una por línea: Nombre | https://url)</small></span>
+      <textarea name="fuentes" rows="3" placeholder="Unión Eléctrica | https://…">{fuentesTxt}</textarea>
+    </label>
+  </div>
+
+  <aside class="side">
+    <div class="panel box">
+      <h3>Publicación</h3>
+      <label class="field">
+        <span>Estado</span>
+        <select name="estado">
+          <option value="publicado" selected={val('estado', estadoActual ?? 'publicado') === 'publicado'}>Publicada</option>
+          <option value="borrador" selected={val('estado', estadoActual) === 'borrador'}>Borrador</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Fecha y hora (La Habana)</span>
+        <input type="datetime-local" name="fecha" value={isoToHabana(new Date(fechaIso))} />
+        <small>Si pones una fecha futura, se publicará sola a esa hora.</small>
+      </label>
+      {estadoActual === 'eliminado' && <p class="flash err">Esta noticia está retirada (la URL responde «contenido retirado»).</p>}
+      <button class="btn" type="submit" name="accion" value="guardar">{noticia ? 'Guardar cambios' : 'Crear noticia'}</button>
+    </div>
+
+    <div class="panel box">
+      <h3>Clasificación</h3>
+      <label class="field">
+        <span>Sección *</span>
+        <select name="seccion" required>
+          {SECTIONS.map((s) => <option value={s.id} selected={val('seccion', d?.seccion ?? 'cuba') === s.id}>{s.name}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span>Tipo</span>
+        <select name="tipo">
+          {Object.entries(TIPO_LABEL).map(([k, l]) => <option value={k} selected={val('tipo', d?.tipo ?? 'noticia') === k}>{l}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span>Autor</span>
+        <select name="autor">
+          {autores.map((a) => <option value={a.id} selected={val('autor', d?.autor ?? 'redaccion') === a.id}>{a.nombre}</option>)}
+        </select>
+      </label>
+      <label class="field">
+        <span>Etiquetas <small>(separadas por comas)</small></span>
+        <input type="text" name="etiquetas" value={val<string[]>('etiquetas', d?.etiquetas ?? []).join(', ')} placeholder="Apagones, Energía" />
+      </label>
+      <label class="field">
+        <span>Lugar</span>
+        <input type="text" name="lugar" value={val('lugar', d?.lugar ?? '')} placeholder="La Habana" />
+      </label>
+      <div class="checks">
+        <label><input type="checkbox" name="destacado" checked={val('destacado', d?.destacado ?? false)} /> Destacada en portada</label>
+        <label><input type="checkbox" name="urgente" checked={val('urgente', d?.urgente ?? false)} /> Última hora (cinta roja)</label>
+        <label><input type="checkbox" name="tendencia" checked={val('tendencia', d?.tendencia ?? false)} /> Forzar en «Lo más leído»</label>
+        <label><input type="checkbox" name="asistidoPorIA" checked={val('asistidoPorIA', d?.asistidoPorIA ?? false)} /> Redactada con asistencia de IA</label>
+      </div>
+    </div>
+
+    <div class="panel box">
+      <h3>Imagen</h3>
+      {val('imagen', d?.imagen) && <img class="thumb" src={val('imagen', d?.imagen ?? '')} alt="" />}
+      <label class="field">
+        <span>Subir foto</span>
+        <input type="file" name="archivo" accept="image/jpeg,image/png,image/webp,image/avif" />
+      </label>
+      <label class="field">
+        <span>…o URL de la imagen</span>
+        <input type="text" name="imagen" value={val('imagen', d?.imagen ?? '')} placeholder="https://… o /img/…" />
+        <small>Sin imagen se genera una ilustración automática.</small>
+      </label>
+      <label class="field">
+        <span>Descripción (alt)</span>
+        <input type="text" name="imagenAlt" value={val('imagenAlt', d?.imagenAlt ?? '')} />
+      </label>
+      <label class="field">
+        <span>Crédito</span>
+        <input type="text" name="imagenCredito" value={val('imagenCredito', d?.imagenCredito ?? '')} placeholder="Foto: Agencia X" />
+      </label>
+    </div>
+
+    {noticia && (
+      <div class="panel box">
+        <h3>URL</h3>
+        <label class="field">
+          <span>Slug</span>
+          <input type="text" name="slug" value={val('slug', noticia.id)} pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+          <small>Si lo cambias, la URL antigua redirigirá automáticamente a la nueva.</small>
+        </label>
+      </div>
+    )}
+
+    {noticia && (
+      <div class="panel box danger-zone">
+        <h3>Zona delicada</h3>
+        {estadoActual === 'eliminado' ? (
+          <button class="btn ghost" type="submit" name="accion" value="restaurar" formnovalidate>Restaurar noticia</button>
+        ) : (
+          <button class="btn danger" type="submit" name="accion" value="retirar" formnovalidate data-confirm="¿Retirar esta noticia del sitio? Se podrá restaurar.">Retirar del sitio</button>
+        )}
+        <button class="btn danger" type="submit" name="accion" value="borrar" formnovalidate data-confirm="¿Borrar DEFINITIVAMENTE? No se puede deshacer.">Borrar definitivamente</button>
+        <small>«Retirar» la oculta (la URL muestra «contenido retirado») y se puede restaurar. «Borrar» la elimina para siempre.</small>
+      </div>
+    )}
+  </aside>
+</form>
+
+<style>
+  .ed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 22px;
+    align-items: start;
+  }
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 22px;
+  }
+  .big {
+    font-family: var(--font-display) !important;
+    font-size: 24px !important;
+    font-weight: 700;
+    line-height: 1.2 !important;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-size: 14px !important;
+  }
+  .body-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .body-head > span {
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .tabs {
+    display: flex;
+    background: var(--paper-2);
+    border-radius: 7px;
+    padding: 3px;
+  }
+  .tabs button {
+    border: 0;
+    background: transparent;
+    padding: 5px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+  .tabs button.on {
+    background: var(--card);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  }
+  .toolbar {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .toolbar button {
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    border-radius: 5px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+  }
+  .toolbar button:hover {
+    border-color: var(--ink);
+  }
+  .preview {
+    border: 1px solid var(--rule);
+    border-radius: 7px;
+    padding: 20px 24px;
+    min-height: 400px;
+    background: var(--paper);
+    font-size: 18px;
+  }
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: sticky;
+    top: 76px;
+  }
+  .box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+  .box h3 {
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .checks {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .checks label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    cursor: pointer;
+  }
+  .checks input {
+    accent-color: var(--red);
+    width: 16px;
+    height: 16px;
+  }
+  .thumb {
+    border-radius: 6px;
+    aspect-ratio: 16/10;
+    object-fit: cover;
+    width: 100%;
+  }
+  .danger-zone .btn {
+    width: 100%;
+  }
+  .count {
+    font-size: 11.5px;
+    color: var(--muted);
+    align-self: flex-end;
+    margin-top: -4px;
+  }
+  .count.over {
+    color: var(--red);
+    font-weight: 700;
+  }
+  @media (max-width: 960px) {
+    .ed {
+      grid-template-columns: 1fr;
+    }
+    .side {
+      position: static;
+    }
+  }
+</style>
+
+<script>
+  import { renderMarkdown, countWords } from '../../lib/markdown';
+
+  const form = document.getElementById('editor') as HTMLFormElement | null;
+  const ta = document.getElementById('cuerpo') as HTMLTextAreaElement | null;
+  const preview = document.getElementById('preview');
+  const words = document.getElementById('words');
+
+  const updateWords = () => {
+    if (ta && words) words.textContent = String(countWords(ta.value));
+  };
+  ta?.addEventListener('input', updateWords);
+  updateWords();
+
+  // Pestañas escribir / vista previa
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b === btn));
+      const prev = btn.dataset.tab === 'preview';
+      if (prev && preview && ta) preview.innerHTML = renderMarkdown(ta.value);
+      preview?.toggleAttribute('hidden', !prev);
+      ta?.toggleAttribute('hidden', prev);
+    }),
+  );
+
+  // Botones de formato
+  document.querySelectorAll<HTMLButtonElement>('[data-md]').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      if (!ta) return;
+      const [before, after] = (btn.dataset.md ?? '').replace(/\\n/g, '\n').split('|');
+      const { selectionStart: s, selectionEnd: e, value } = ta;
+      ta.value = value.slice(0, s) + before + value.slice(s, e) + after + value.slice(e);
+      ta.focus();
+      ta.selectionStart = s + before.length;
+      ta.selectionEnd = e + before.length;
+      updateWords();
+    }),
+  );
+
+  // Contadores de caracteres
+  document.querySelectorAll<HTMLTextAreaElement>('[data-count]').forEach((el) => {
+    const max = Number(el.dataset.count);
+    const c = document.createElement('small');
+    c.className = 'count';
+    el.parentNode?.insertBefore(c, el.nextSibling);
+    const upd = () => {
+      c.textContent = `${el.value.length} / ${max}`;
+      c.classList.toggle('over', el.value.length > max);
+    };
+    el.addEventListener('input', upd);
+    upd();
+  });
+
+  // Confirmaciones
+  form?.addEventListener('submit', (e) => {
+    const sub = (e as SubmitEvent).submitter as HTMLButtonElement | null;
+    const msg = sub?.dataset.confirm;
+    if (msg && !confirm(msg)) e.preventDefault();
+  });
+
+  // Aviso si hay cambios sin guardar
+  let dirty = false;
+  form?.addEventListener('input', () => (dirty = true));
+  form?.addEventListener('submit', () => (dirty = false));
+  addEventListener('beforeunload', (e) => {
+    if (dirty) e.preventDefault();
+  });
+</script>

@@ -1,27 +1,42 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ListRow from '../components/ListRow.astro';
 import Icon from '../components/Icon.astro';
 import { SECTIONS } from '../config/site';
+import { getDB, buscar, type Noticia } from '../lib/news';
+
+const q = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, 120);
+let results: Noticia[] = [];
+if (q) results = await buscar(getDB(Astro.locals), q, 40);
 ---
-<BaseLayout title="Buscar" description="Busca noticias en Foco Media." noindex>
+<BaseLayout title={q ? `Buscar: ${q}` : 'Buscar'} description="Busca noticias en Foco Media." noindex>
   <div class="container search">
     <h1>Buscar</h1>
-    <form class="box" role="search" data-search-form>
+    <form class="box" role="search" action="/buscar" method="get">
       <Icon name="search" size={22} />
-      <input type="search" name="q" placeholder="Apagones, remesas, béisbol, Miami…" aria-label="Buscar noticias" autocomplete="off" autofocus />
+      <input type="search" name="q" value={q} placeholder="Apagones, remesas, béisbol, Miami…" aria-label="Buscar noticias" autocomplete="off" autofocus />
       <button class="btn" type="submit">Buscar</button>
     </form>
     <div class="chips">
       {SECTIONS.map((s) => <a href={`/${s.id}`} style={`--c:${s.color}`}>{s.name}</a>)}
+      <a href="/archivo" style="--c:var(--red)">Archivo</a>
     </div>
-    <p class="status" data-status role="status"></p>
-    <ol class="results" data-results></ol>
+    {q && (
+      <p class="status" role="status">
+        {results.length
+          ? `${results.length}${results.length === 40 ? '+' : ''} resultado${results.length === 1 ? '' : 's'} para «${q}»`
+          : `No encontramos resultados para «${q}». Prueba con otras palabras.`}
+      </p>
+    )}
+    <div class="results">
+      {results.map((n) => <ListRow noticia={n} />)}
+    </div>
   </div>
 </BaseLayout>
 
 <style>
   .search {
-    max-width: 860px;
+    max-width: 920px;
     padding-block: 44px 20px;
   }
   h1 {
@@ -74,39 +89,14 @@ import { SECTIONS } from '../config/site';
     font-size: 14px;
   }
   .results {
-    list-style: none;
-    padding: 0;
-    margin: 12px 0 0;
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
   }
-  .results :global(li) {
+  .results > :global(* + *) {
     border-top: 1px solid var(--rule);
-  }
-  .results :global(a) {
-    display: block;
-    padding: 18px 0;
-  }
-  .results :global(.s) {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .results :global(h2) {
-    font-size: 22px;
-    margin: 6px 0;
-    font-variation-settings: 'opsz' 72;
-  }
-  .results :global(a:hover h2) {
-    color: var(--red);
-  }
-  .results :global(p) {
-    font-family: var(--font-serif);
-    color: var(--ink-2);
-  }
-  .results :global(mark) {
-    background: var(--red-soft);
-    color: inherit;
-    padding: 0 2px;
+    padding-top: 24px;
   }
   @media (max-width: 520px) {
     .box .btn {
@@ -114,74 +104,3 @@ import { SECTIONS } from '../config/site';
     }
   }
 </style>
-
-<script>
-  type Item = { t: string; e: string; u: string; s: string; c: string; d: string; k: string };
-  const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
-  const form = document.querySelector<HTMLFormElement>('[data-search-form]')!;
-  const input = form.querySelector('input')!;
-  const list = document.querySelector('[data-results]')!;
-  const status = document.querySelector('[data-status]')!;
-  let data: Item[] | null = null;
-  const load = async (): Promise<Item[]> => (data ??= (await fetch('/search.json').then((r) => r.json())) as Item[]);
-  const fmt = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Havana' });
-
-  async function run(q: string) {
-    const terms = norm(q).split(/\s+/).filter(Boolean);
-    if (!terms.length) {
-      list.innerHTML = '';
-      status.textContent = '';
-      return;
-    }
-    const items = await load();
-    const scored = items
-      .map((it) => {
-        const t = norm(it.t), e = norm(it.e), k = norm(it.k + ' ' + it.s);
-        let score = 0;
-        for (const w of terms) {
-          if (t.includes(w)) score += 3;
-          else if (k.includes(w)) score += 2;
-          else if (e.includes(w)) score += 1;
-          else return { it, score: 0 };
-        }
-        return { it, score };
-      })
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score || b.it.d.localeCompare(a.it.d));
-    status.textContent = scored.length
-      ? `${scored.length} resultado${scored.length === 1 ? '' : 's'} para «${q}»`
-      : `No encontramos resultados para «${q}». Prueba con otras palabras.`;
-    const hl = (s: string) => {
-      let out = esc(s);
-      for (const w of terms) {
-        if (w.length < 3) continue;
-        const idx = norm(out).indexOf(w);
-        if (idx >= 0) out = out.slice(0, idx) + '<mark>' + out.slice(idx, idx + w.length) + '</mark>' + out.slice(idx + w.length);
-      }
-      return out;
-    };
-    list.innerHTML = scored
-      .slice(0, 50)
-      .map(
-        ({ it }) =>
-          `<li><a href="${it.u}"><span class="s" style="color:${it.c}">${esc(it.s)} · ${fmt.format(new Date(it.d))}</span><h2>${hl(it.t)}</h2><p>${hl(it.e)}</p></a></li>`,
-      )
-      .join('');
-  }
-
-  const q0 = new URLSearchParams(location.search).get('q') ?? '';
-  input.value = q0;
-  if (q0) run(q0);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const q = input.value.trim();
-    history.replaceState(null, '', q ? `?q=${encodeURIComponent(q)}` : location.pathname);
-    run(q);
-  });
-  let timer: number;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = window.setTimeout(() => run(input.value.trim()), 180);
-  });
-</script>

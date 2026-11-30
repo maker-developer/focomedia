@@ -1,22 +1,28 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Listing from '../../components/Listing.astro';
-import { getNoticias, tagSlug, type Noticia } from '../../lib/news';
+import { getDB, paginate, pageParam, pageUrl, getEtiquetaNombre } from '../../lib/news';
+import { SITE } from '../../config/site';
 
-export async function getStaticPaths() {
-  const all = await getNoticias();
-  const map = new Map<string, { name: string; items: Noticia[] }>();
-  for (const n of all) {
-    for (const t of n.data.etiquetas) {
-      const slug = tagSlug(t);
-      if (!map.has(slug)) map.set(slug, { name: t, items: [] });
-      map.get(slug)!.items.push(n);
-    }
-  }
-  return [...map.entries()].map(([tag, v]) => ({ params: { tag }, props: v }));
-}
-const { name, items } = Astro.props as { name: string; items: Noticia[] };
+const slug = Astro.params.tag ?? '';
+const db = getDB(Astro.locals);
+const name = await getEtiquetaNombre(db, slug);
+if (!name) return Astro.rewrite('/404');
+const page = await paginate(db, { etiqueta: slug }, pageParam(Astro.url), SITE.pageSize);
 ---
 <BaseLayout title={`${name} — Noticias`} description={`Últimas noticias sobre ${name} en Foco Media.`}>
-  <Listing title={name} eyebrow="Tema" description={`${items.length} ${items.length === 1 ? 'noticia' : 'noticias'} sobre ${name}.`} items={items} showTop={items.length >= 4} />
+  <Listing
+    title={name}
+    eyebrow="Tema"
+    description={`${page.total} ${page.total === 1 ? 'noticia' : 'noticias'} sobre ${name}.`}
+    items={page.items}
+    showTop={page.current === 1 && page.items.length >= 4}
+    page={{
+      current: page.current,
+      last: page.last,
+      total: page.total,
+      prev: page.current > 1 ? pageUrl(Astro.url, page.current - 1) : undefined,
+      next: page.current < page.last ? pageUrl(Astro.url, page.current + 1) : undefined,
+    }}
+  />
 </BaseLayout>

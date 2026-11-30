@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Listing from '../../../components/Listing.astro';
+import { getDB, paginate, pageParam, pageUrl, formatMonth } from '../../../lib/news';
+import { SITE } from '../../../config/site';
+
+const { anio = '', mes = '' } = Astro.params;
+if (!/^\d{4}$/.test(anio) || !/^(0[1-9]|1[0-2])$/.test(mes)) return Astro.rewrite('/404');
+const ym = `${anio}-${mes}`;
+const page = await paginate(getDB(Astro.locals), { mes: ym }, pageParam(Astro.url), SITE.pageSize * 2);
+const nombre = formatMonth(ym);
+---
+<BaseLayout title={`Archivo: ${nombre}`} description={`Noticias publicadas en ${nombre.toLowerCase()} en Foco Media.`}>
+  <Listing
+    title={nombre}
+    eyebrow="Archivo"
+    description={`${page.total} ${page.total === 1 ? 'noticia publicada' : 'noticias publicadas'} este mes.`}
+    items={page.items}
+    showTop={false}
+    emptyText="No hay noticias publicadas en este mes."
+    page={{
+      current: page.current,
+      last: page.last,
+      total: page.total,
+      prev: page.current > 1 ? pageUrl(Astro.url, page.current - 1) : undefined,
+      next: page.current < page.last ? pageUrl(Astro.url, page.current + 1) : undefined,
+    }}
+  />
+</BaseLayout>

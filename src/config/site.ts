@@ -89,6 +89,7 @@ export function getSection(id: string): Section {
 }
 
 export const FOOTER_LINKS = [
+  { href: '/archivo', label: 'Archivo' },
   { href: '/quienes-somos', label: 'Quiénes somos' },
   { href: '/principios-editoriales', label: 'Principios editoriales' },
   { href: '/contacto', label: 'Contacto' },

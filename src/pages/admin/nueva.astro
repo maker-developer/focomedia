@@ -1,0 +1,41 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import NoticiaForm from '../../components/admin/NoticiaForm.astro';
+import { getDB, listAutores } from '../../lib/news';
+import { NoticiaInput, crearNoticia, formatZodError, EditorError } from '../../lib/editor';
+import { formToNoticia } from '../../lib/adminForm';
+import { purge, pathsFor } from '../../lib/cache';
+
+const db = getDB(Astro.locals);
+let errores: { campo: string; error: string }[] = [];
+let valores: Record<string, unknown> | null = null;
+
+if (Astro.request.method === 'POST') {
+  try {
+    valores = await formToNoticia(await Astro.request.formData(), Astro.locals.runtime.env.IMAGENES);
+    const parsed = NoticiaInput.safeParse(valores);
+    if (!parsed.success) errores = formatZodError(parsed.error);
+    else {
+      const n = await crearNoticia(db, parsed.data);
+      Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, pathsFor(n)));
+      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Noticia creada')}`);
+    }
+  } catch (e) {
+    errores = [{ campo: '', error: e instanceof EditorError ? e.message : 'Error al guardar' }];
+  }
+}
+const autores = await listAutores(db);
+---
+<AdminLayout title="Nueva noticia" wide>
+  <h1 class="h">Nueva noticia</h1>
+  {errores.length > 0 && (
+    <div class="flash err">
+      Revisa estos campos:
+      <ul>{errores.map((e) => <li><b>{e.campo}</b> {e.error}</li>)}</ul>
+    </div>
+  )}
+  <NoticiaForm autores={autores} valores={valores} />
+</AdminLayout>
+<style>
+  .h { margin-bottom: 18px; }
+</style>

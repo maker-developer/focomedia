@@ -1,0 +1,79 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, getIndicadores } from '../../lib/news';
+import { IndicadoresSchema } from '../api/v1/indicadores';
+import { formatZodError } from '../../lib/editor';
+import { habanaToIso, isoToHabana } from '../../lib/tiempo';
+import { purge } from '../../lib/cache';
+
+const db = getDB(Astro.locals);
+let msg = '';
+let err = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const monedas = f.getAll('moneda').map(String);
+  const tasas = monedas
+    .map((m, i) => ({
+      moneda: m.trim(),
+      nombre: String(f.getAll('nombre')[i] ?? '').trim(),
+      valor: Number(f.getAll('valor')[i]),
+      cambio: Number(f.getAll('cambio')[i] || 0),
+    }))
+    .filter((t) => t.moneda);
+  const parsed = IndicadoresSchema.safeParse({
+    actualizado: habanaToIso(String(f.get('actualizado') ?? '')) ?? new Date().toISOString(),
+    fuente: String(f.get('fuente') ?? ''),
+    ejemplo: f.get('ejemplo') === 'on',
+    tasas,
+  });
+  if (!parsed.success) err = formatZodError(parsed.error).map((e) => `${e.campo}: ${e.error}`).join(' · ');
+  else {
+    await db
+      .prepare(`INSERT INTO ajustes (clave, valor) VALUES ('indicadores', ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`)
+      .bind(JSON.stringify(parsed.data))
+      .run();
+    Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, ['/']));
+    msg = 'Tasas actualizadas';
+  }
+}
+const ind = await getIndicadores(db);
+const filas = [...(ind?.tasas ?? []), { moneda: '', nombre: '', valor: 0, cambio: 0 }];
+---
+<AdminLayout title="Tasas de cambio">
+  <h1 class="h">Tasas de cambio</h1>
+  <p class="sub">Aparecen en la portada, en el recuadro «Tasas en Cuba». También se pueden actualizar por la API (<code>PUT /api/v1/indicadores</code>).</p>
+  {msg && <p class="flash ok">{msg}</p>}
+  {err && <p class="flash err">{err}</p>}
+  <form method="post" class="panel f">
+    <table>
+      <thead><tr><th>Código</th><th>Nombre</th><th>Valor (CUP)</th><th>Cambio</th></tr></thead>
+      <tbody>
+        {filas.map((t) => (
+          <tr>
+            <td><input type="text" name="moneda" value={t.moneda} placeholder="USD" maxlength="6" /></td>
+            <td><input type="text" name="nombre" value={t.nombre} placeholder="Dólar" /></td>
+            <td><input type="number" step="any" name="valor" value={t.moneda ? t.valor : ''} /></td>
+            <td><input type="number" step="any" name="cambio" value={t.moneda ? t.cambio : ''} /></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    <div class="row">
+      <label class="field"><span>Fuente</span><input type="text" name="fuente" value={ind?.fuente ?? ''} required /></label>
+      <label class="field"><span>Actualizado (La Habana)</span><input type="datetime-local" name="actualizado" value={isoToHabana(new Date())} /></label>
+    </div>
+    <label class="chk"><input type="checkbox" name="ejemplo" checked={ind?.ejemplo ?? false} /> Marcar como datos de ejemplo</label>
+    <button class="btn" type="submit">Guardar tasas</button>
+  </form>
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 18px; }
+  .f { display: flex; flex-direction: column; gap: 16px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); padding: 0 6px 6px; }
+  td { padding: 4px 6px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .chk { display: flex; gap: 8px; align-items: center; }
+  .f .btn { align-self: flex-start; }
+</style>

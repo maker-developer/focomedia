@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "focomedia",
+  "main": "./dist/_worker.js/index.js",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  "observability": { "enabled": true },
+
+  // Base de datos de noticias (Cloudflare D1)
+  // 1) npx wrangler d1 create focomedia   2) pega aquí el database_id que te devuelve
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "focomedia",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Fotos (Cloudflare R2)
+  // npx wrangler r2 bucket create focomedia-imagenes
+  "r2_buckets": [
+    {
+      "binding": "IMAGENES",
+      "bucket_name": "focomedia-imagenes"
+    }
+  ]
+
+  // Secretos (NO van aquí): npx wrangler secret put API_TOKEN
+  //                         npx wrangler secret put ADMIN_PASSWORD
+}

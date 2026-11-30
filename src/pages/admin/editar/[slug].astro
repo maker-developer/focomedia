@@ -1,0 +1,73 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import NoticiaForm from '../../../components/admin/NoticiaForm.astro';
+import { getDB, getNoticia, listAutores, articleUrl } from '../../../lib/news';
+import { NoticiaPatchSchema, actualizarNoticia, eliminarNoticia, formatZodError, EditorError } from '../../../lib/editor';
+import { formToNoticia } from '../../../lib/adminForm';
+import { purge, pathsFor } from '../../../lib/cache';
+
+const db = getDB(Astro.locals);
+const slug = Astro.params.slug ?? '';
+let noticia = await getNoticia(db, slug, true);
+if (!noticia) return Astro.redirect('/admin?ok=' + encodeURIComponent('Esa noticia no existe'));
+
+let errores: { campo: string; error: string }[] = [];
+let valores: Record<string, unknown> | null = null;
+const ok = Astro.url.searchParams.get('ok');
+
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  const accion = String(form.get('accion') ?? 'guardar');
+  const purgar = (paths: string[]) => Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, paths));
+  try {
+    if (accion === 'retirar') {
+      await eliminarNoticia(db, slug, false);
+      purgar(pathsFor(noticia));
+      return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Noticia retirada del sitio')}`);
+    }
+    if (accion === 'restaurar') {
+      await actualizarNoticia(db, slug, { estado: 'borrador' });
+      return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Restaurada como borrador. Cambia el estado a «Publicada» para volver a mostrarla.')}`);
+    }
+    if (accion === 'borrar') {
+      await eliminarNoticia(db, slug, true);
+      purgar(pathsFor(noticia));
+      return Astro.redirect('/admin?ok=' + encodeURIComponent('Noticia borrada definitivamente'));
+    }
+    valores = await formToNoticia(form, Astro.locals.runtime.env.IMAGENES);
+    const parsed = NoticiaPatchSchema.safeParse(valores);
+    if (!parsed.success) errores = formatZodError(parsed.error);
+    else {
+      const n = await actualizarNoticia(db, slug, parsed.data);
+      purgar([...pathsFor(n), ...pathsFor(noticia)]);
+      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);
+    }
+  } catch (e) {
+    errores = [{ campo: '', error: e instanceof EditorError ? e.message : 'Error al guardar' }];
+  }
+}
+const autores = await listAutores(db);
+const programada = noticia.data.estado === 'publicado' && noticia.data.fecha.getTime() > Date.now();
+---
+<AdminLayout title={`Editar: ${noticia.data.titulo}`} wide>
+  <div class="top">
+    <a href="/admin" class="back">← Noticias</a>
+    {noticia.data.estado === 'publicado' && !programada && <a class="btn ghost" href={articleUrl(noticia)} target="_blank">Ver en el sitio ↗</a>}
+  </div>
+  <h1 class="h">Editar noticia</h1>
+  {ok && <p class="flash ok">{ok}</p>}
+  {programada && <p class="flash ok">Programada: se publicará automáticamente en la fecha indicada.</p>}
+  {errores.length > 0 && (
+    <div class="flash err">
+      Revisa estos campos:
+      <ul>{errores.map((e) => <li><b>{e.campo}</b> {e.error}</li>)}</ul>
+    </div>
+  )}
+  <NoticiaForm noticia={noticia} autores={autores} valores={valores} />
+</AdminLayout>
+<style>
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .back { color: var(--muted); font-weight: 600; }
+  .back:hover { color: var(--red); }
+  .h { margin-bottom: 18px; }
+</style>

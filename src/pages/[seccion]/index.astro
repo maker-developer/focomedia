@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Listing from '../../components/Listing.astro';
+import { getDB, paginate, pageParam, pageUrl } from '../../lib/news';
+import { SECTIONS, SITE } from '../../config/site';
+
+const section = SECTIONS.find((s) => s.id === Astro.params.seccion);
+if (!section) return Astro.rewrite('/404');
+
+const db = getDB(Astro.locals);
+const page = await paginate(db, { seccion: section.id }, pageParam(Astro.url), SITE.pageSize);
+if (page.current > page.last) return Astro.rewrite('/404');
+---
+<BaseLayout
+  title={page.current > 1 ? `${section.name} — página ${page.current}` : section.name}
+  description={section.description}
+  current={section.id}
+>
+  <Listing
+    title={section.name}
+    eyebrow="Sección"
+    description={section.description}
+    accent={section.color}
+    items={page.items}
+    showTop={page.current === 1}
+    page={{
+      current: page.current,
+      last: page.last,
+      total: page.total,
+      prev: page.current > 1 ? pageUrl(Astro.url, page.current - 1) : undefined,
+      next: page.current < page.last ? pageUrl(Astro.url, page.current + 1) : undefined,
+    }}
+  />
+</BaseLayout>

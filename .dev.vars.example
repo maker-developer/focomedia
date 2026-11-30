@@ -1,0 +1,3 @@
+# Copia este archivo a .dev.vars para desarrollo local
+API_TOKEN=token-de-desarrollo
+ADMIN_PASSWORD=admin

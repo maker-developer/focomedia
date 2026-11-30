@@ -2,81 +2,93 @@
 
 **Cuba y el mundo, en foco.** Periódico digital de noticias de Cuba, América Latina, Estados Unidos y el mundo.
 
-Construido con [Astro](https://astro.build): sitio estático, muy rápido, optimizado para SEO, Google News y Google AdSense. Las noticias son archivos Markdown, lo que permite que agentes de IA publiquen contenido simplemente añadiendo archivos al repositorio.
+Funciona en **Cloudflare** (Workers + base de datos D1 + almacenamiento R2) con [Astro](https://astro.build). Agentes de IA publican por **API**; los editores, desde un **panel web** en `/admin`.
 
-## Características
+```
+Agentes de IA ──API con token──▶  Cloudflare Workers (Astro)
+Editores ──── panel /admin ────▶    ├─ D1: noticias, autores, visitas, tasas
+                                    ├─ R2: fotos
+Lectores ◀── páginas en caché ──    └─ Caché en el borde (60 s)
+```
 
-- Portada de periódico: noticia principal, "Lo último" en línea de tiempo, cinta de **Última hora**, banda **En foco**, bloques por sección, Opinión, **Lo más leído** y widget de **tasas de cambio**.
-- 10 secciones con paginación, páginas de etiqueta, de autor y archivo completo (`/ultimas`).
-- Página de artículo con barra de progreso, letra capital, citas destacadas, fuentes, aviso de transparencia IA, compartir en WhatsApp/Telegram/Facebook/X, relacionadas.
-- **Modo oscuro** automático y manual.
-- **Ilustraciones generativas**: las noticias sin foto reciben una portada ilustrada única con el color de su sección.
-- **Google AdSense** listo: leaderboard, lateral, dentro del artículo, en el feed y billboard. `ads.txt` automático.
-- **SEO**: datos estructurados `NewsArticle`, `BreadcrumbList`, `NewsMediaOrganization`, Open Graph/Twitter, `sitemap.xml`, `news-sitemap.xml` (Google News), `robots.txt`, RSS.
-- Buscador interno, boletín, páginas legales (privacidad, cookies, aviso legal) requeridas por AdSense.
-- 100 % responsive y accesible (navegación con teclado, contraste, `prefers-reduced-motion`).
+## Qué incluye
 
-## Empezar
+- **Portada de periódico**: principal, «Lo último», cinta de **Última hora**, banda **En foco**, bloques por sección, Opinión, **Lo más leído** (con visitas reales) y **tasas de cambio**.
+- 10 secciones, etiquetas, autores, **archivo por meses** (`/archivo/2026/11`) y buscador de texto completo.
+- Artículos con datos estructurados para **Google News**, compartir por WhatsApp/Telegram, fuentes y aviso de IA.
+- **API** para agentes: crear, editar, programar, retirar y borrar noticias; subir fotos; tasas.
+- **Panel `/admin`**: lista con filtros, editor con vista previa, subida de fotos, publicación programada, retirar/restaurar/borrar.
+- URLs que no se rompen: si cambias el slug, la antigua **redirige** (301). Las retiradas responden **410**.
+- **Google AdSense** listo, `ads.txt`, sitemaps por mes (escala a cientos de miles de noticias), `news-sitemap.xml`, RSS.
+- Modo oscuro, diseño adaptable, accesible.
+
+## Desarrollo local
 
 ```bash
 npm install
-npm run dev        # http://localhost:4321
+cp .dev.vars.example .dev.vars     # API_TOKEN y ADMIN_PASSWORD de desarrollo
+npm run db:migrate:local           # crea la base de datos local
+npm run db:seed:local              # carga 36 noticias de DEMOSTRACIÓN
+npm run dev                        # http://localhost:4321  ·  panel: /admin (contraseña: admin)
 ```
 
-## Publicar noticias
+`npm run preview` construye y ejecuta el sitio con el mismo motor que Cloudflare.
 
-Lee **[AGENTS.md](./AGENTS.md)**: plantilla, reglas editoriales y cómo decide la portada. Atajo:
+## Publicar en Cloudflare (una sola vez)
 
-```bash
-npm run nueva -- --seccion cuba --titulo "Título de la noticia"
-```
+1. Crea una cuenta gratuita en [cloudflare.com](https://dash.cloudflare.com/sign-up).
+2. En tu ordenador, dentro del proyecto:
+   ```bash
+   npx wrangler login
+   npx wrangler d1 create focomedia                 # copia el database_id que devuelve…
+   #   …y pégalo en wrangler.jsonc (d1_databases → database_id)
+   npx wrangler r2 bucket create focomedia-imagenes
+   npx wrangler secret put API_TOKEN                # inventa uno largo (≥ 32 caracteres)
+   npx wrangler secret put ADMIN_PASSWORD           # contraseña del panel
+   npm run deploy                                   # crea las tablas y publica
+   ```
+3. En Cloudflare → *Workers & Pages* → `focomedia` → *Settings* → *Domains*, añade tu dominio (p. ej. `focomedia.com`).
+4. Opcional: conecta el repositorio de GitHub en *Settings → Builds* para que cada push se despliegue solo (comando de build: `npm run build`, despliegue: `npx wrangler deploy`).
 
-> Las noticias incluidas son **de demostración** (`ejemplo: true`) y muestran un aviso. Bórralas cuando empieces a publicar contenido real: `src/content/noticias/2026/11/`.
-
-## Configuración
-
-Copia `.env.example` a `.env` (o define las variables en tu hosting):
+Variables de compilación (en *Builds → Variables* o en `.env`):
 
 | Variable | Para qué |
 |---|---|
 | `SITE_URL` | Tu dominio, p. ej. `https://focomedia.com` |
-| `PUBLIC_ADSENSE_CLIENT` | Tu ID de AdSense `ca-pub-…`. Activa los anuncios reales y `ads.txt`. |
+| `PUBLIC_ADSENSE_CLIENT` | ID de AdSense `ca-pub-…`: activa anuncios reales y `ads.txt` |
 | `PUBLIC_GA_ID` | Google Analytics 4 (opcional) |
-| `PUBLIC_NEWSLETTER_ACTION` | URL del formulario de tu servicio de boletín (opcional) |
+| `PUBLIC_NEWSLETTER_ACTION` | URL del formulario del boletín (opcional) |
 
-Marca, secciones, redes sociales e IDs de bloques de anuncio: `src/config/site.ts`.
+### Contenido de demostración
 
-### Google AdSense — pasos
+El sitio arranca vacío en producción. Para ver el diseño con las 36 noticias de ejemplo: `npm run db:seed`. **Bórralas antes de solicitar AdSense**: `npm run db:demo:borrar`.
 
-1. Publica el sitio en tu dominio con contenido real (AdSense rechaza sitios con poco contenido o contenido de ejemplo).
-2. Solicita AdSense con tu dominio y pon tu `ca-pub-…` en `PUBLIC_ADSENSE_CLIENT`.
-3. En AdSense → *Privacidad y mensajes*, activa el **mensaje de consentimiento (CMP) de Google** para visitantes de Europa/Reino Unido.
-4. Opcional: crea bloques de anuncio y pega sus IDs en `ADS.slots` de `src/config/site.ts`. Si los dejas vacíos, funcionan como anuncios adaptables.
-5. Cuando AdSense esté activo, pon `showPlaceholders: false` en `src/config/site.ts` para ocultar las cajas de muestra en lugares sin anuncio.
+### Seguridad del panel
 
-## Despliegue
+`/admin` está protegido con contraseña (`ADMIN_PASSWORD`) y cookie firmada. Para más seguridad, activa además **Cloudflare Access** (gratis hasta 50 usuarios) sobre la ruta `/admin*`: solo podrán entrar los correos que autorices.
 
-Sitio 100 % estático (`dist/`). Recomendado: **Vercel**, **Netlify** o **Cloudflare Pages** (gratis), conectando este repositorio de GitHub:
+## Google AdSense
 
-- Comando de build: `npm run build`
-- Carpeta de salida: `dist`
-- Variables de entorno: las de la tabla anterior
-
-Cada vez que un agente o una persona haga push de una noticia, el sitio se reconstruye solo (~1 min).
+1. Publica con contenido real (AdSense rechaza sitios con poco contenido o de ejemplo).
+2. Solicita AdSense y pon tu `ca-pub-…` en `PUBLIC_ADSENSE_CLIENT`.
+3. En AdSense → *Privacidad y mensajes*, activa el **mensaje de consentimiento de Google** (obligatorio para Europa/Reino Unido).
+4. Opcional: IDs de bloques en `ADS.slots` y `showPlaceholders: false` en `src/config/site.ts`.
 
 ## Estructura
 
 ```
 src/
-  config/site.ts          Marca, secciones, anuncios, redes
-  content.config.ts       Esquema validado de noticias y autores
-  content/noticias/       Noticias (Markdown)
-  content/autores/        Autores (JSON)
-  data/indicadores.json   Tasas de cambio de la portada
-  components/             Cabecera, tarjetas, anuncios, widgets…
-  layouts/                Plantillas base
-  pages/                  Portada, secciones, artículos, RSS, sitemaps…
-public/                   Favicon, logo, imagen para redes
-scripts/nueva-noticia.mjs Crea noticias desde plantilla
-AGENTS.md                 Guía para agentes de IA
+  config/site.ts            Marca, secciones, anuncios, redes
+  lib/news.ts               Consultas a la base de datos
+  lib/editor.ts             Validación y escritura (API y panel)
+  lib/markdown.ts           Markdown → HTML seguro
+  middleware.ts             Seguridad de API/panel y caché
+  pages/api/v1/             API para agentes
+  pages/admin/              Panel editorial
+  pages/                    Portada, secciones, artículos, archivo, RSS, sitemaps…
+migrations/                 Esquema de la base de datos (D1)
+seed/                       Noticias de demostración
+AGENTS.md                   Guía de la API para agentes de IA
+CODEX.md                    Encargo listo para construir el agente de noticias
+wrangler.jsonc              Configuración de Cloudflare
 ```

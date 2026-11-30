@@ -1,21 +1,11 @@
 import type { APIContext } from 'astro';
-import { getNoticias, articleUrl, tagSlug } from '../lib/news';
-import { SECTIONS } from '../config/site';
+import { getDB, getArchivo } from '../lib/news';
 
-const STATIC = ['/', '/ultimas', '/quienes-somos', '/principios-editoriales', '/contacto', '/publicidad', '/privacidad', '/cookies', '/aviso-legal'];
-
-export async function GET({ site }: APIContext) {
-  const all = await getNoticias();
+/** Índice de sitemaps: uno general + uno por mes (escala a cientos de miles de noticias). */
+export async function GET({ site, locals }: APIContext) {
+  const meses = await getArchivo(getDB(locals));
   const abs = (p: string) => new URL(p, site).toString();
-  const tags = [...new Set(all.flatMap((n) => n.data.etiquetas.map(tagSlug)))];
-  const urls = [
-    ...STATIC.map((p) => `<url><loc>${abs(p)}</loc><changefreq>hourly</changefreq></url>`),
-    ...SECTIONS.map((s) => `<url><loc>${abs('/' + s.id)}</loc><changefreq>hourly</changefreq></url>`),
-    ...tags.map((t) => `<url><loc>${abs('/etiqueta/' + t)}</loc></url>`),
-    ...all.map(
-      (n) => `<url><loc>${abs(articleUrl(n))}</loc><lastmod>${(n.data.actualizado ?? n.data.fecha).toISOString()}</lastmod></url>`,
-    ),
-  ];
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`;
+  const items = [`<sitemap><loc>${abs('/sitemap/general.xml')}</loc></sitemap>`, ...meses.map((m) => `<sitemap><loc>${abs(`/sitemap/${m.mes}.xml`)}</loc></sitemap>`)];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items.join('\n')}\n</sitemapindex>`;
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 }

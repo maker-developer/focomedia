@@ -9,24 +9,47 @@ import Newsletter from '../components/Newsletter.astro';
 import Media from '../components/Media.astro';
 import TimeAgo from '../components/TimeAgo.astro';
 import Icon from '../components/Icon.astro';
-import { getNoticias, articleUrl, formatTime, formatShort, TIPO_LABEL, type Noticia } from '../lib/news';
-import { getSection, SITE, type SectionId } from '../config/site';
+import {
+  getDB,
+  listStmt,
+  rowToNoticia,
+  getMasLeidas,
+  getIndicadores,
+  articleUrl,
+  formatTime,
+  formatShort,
+  TIPO_LABEL,
+  type Noticia,
+} from '../lib/news';
+import { getSection, SECTIONS, SITE, type SectionId } from '../config/site';
 
-const all = await getNoticias();
+const db = getDB(Astro.locals);
+
+// Una sola ida y vuelta a la base de datos para toda la portada
+const enFocoTipos = ['reportaje', 'explicador', 'analisis', 'entrevista'] as const;
+const results = await db.batch<Record<string, unknown>>([
+  listStmt(db, {}, 40),
+  listStmt(db, { destacado: true }, 6),
+  listStmt(db, { tipos: [...enFocoTipos] }, 10),
+  ...SECTIONS.map((s) => listStmt(db, { seccion: s.id }, 10)),
+]);
+const [latestAll, destacados, enFocoAll, ...porSeccion] = results.map((r) => r.results.map(rowToNoticia));
+const bySec = new Map<SectionId, Noticia[]>(SECTIONS.map((s, i) => [s.id, porSeccion[i]]));
+const by = (s: SectionId) => bySec.get(s) ?? [];
+
 const used = new Set<string>();
 const take = (list: Noticia[], n: number) => {
   const out = list.filter((x) => !used.has(x.id)).slice(0, n);
   out.forEach((x) => used.add(x.id));
   return out;
 };
-const by = (s: SectionId) => all.filter((n) => n.data.seccion === s);
 
-const lead = take(all.filter((n) => n.data.destacado), 1)[0] ?? take(all, 1)[0];
-const secondary = take(all.filter((n) => n.data.destacado && n.data.seccion !== 'opinion'), 2);
-if (secondary.length < 2) secondary.push(...take(all.filter((n) => n.data.seccion !== 'opinion'), 2 - secondary.length));
-const latest = all.filter((n) => n.id !== lead.id).slice(0, 7);
+const lead = take(destacados, 1)[0] ?? take(latestAll, 1)[0];
+const secondary = take(destacados.filter((n) => n.data.seccion !== 'opinion'), 2);
+if (secondary.length < 2) secondary.push(...take(latestAll.filter((n) => n.data.seccion !== 'opinion'), 2 - secondary.length));
+const latest = latestAll.filter((n) => n.id !== lead?.id).slice(0, 7);
 
-const enFoco = take(all.filter((n) => ['reportaje', 'explicador', 'analisis', 'entrevista'].includes(n.data.tipo)), 4);
+const enFoco = take(enFocoAll, 4);
 const cuba = take(by('cuba'), 7);
 const internacional = take(by('internacional'), 3);
 const latam = take(by('america-latina'), 4);
@@ -36,8 +59,7 @@ const opinion = take(by('opinion'), 4);
 const bottomSections: SectionId[] = ['migracion', 'deportes', 'cultura', 'tecnologia'];
 const bottom = bottomSections.map((s) => ({ s, items: take(by(s), 4) }));
 
-const trending = all.filter((n) => n.data.tendencia);
-const mostRead = (trending.length >= 5 ? trending : [...trending, ...all.filter((n) => !n.data.tendencia)]).slice(0, 5);
+const [mostRead, indicadores] = await Promise.all([getMasLeidas(db, 5), getIndicadores(db)]);
 
 const homeLd = {
   '@context': 'https://schema.org',
@@ -52,6 +74,13 @@ const homeLd = {
 };
 ---
 <BaseLayout bigHeader jsonLd={homeLd}>
+  {!lead && (
+    <div class="container empty-home">
+      <h1>Foco Media</h1>
+      <p class="dek">Todavía no hay noticias publicadas. Entra al <a href="/admin">panel</a> o usa la API para publicar la primera.</p>
+    </div>
+  )}
+  {lead && <>
   <div class="container">
     <!-- ============ PORTADA ============ -->
     <section class="hero">
@@ -68,8 +97,8 @@ const homeLd = {
             <li>
               <a href={articleUrl(n)}>
                 <time datetime={n.data.fecha.toISOString()}>
-                  <b>{formatTime(n.data.fecha)}</b>
-                  <span>{formatShort(n.data.fecha)}</span>
+                  <b data-fmt="time" data-ts={n.data.fecha.toISOString()}>{formatTime(n.data.fecha)}</b>
+                  <span data-fmt="short" data-ts={n.data.fecha.toISOString()}>{formatShort(n.data.fecha)}</span>
                 </time>
                 <span class="tl-body">
                   <span class="tl-sec" style={`color:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).short ?? getSection(n.data.seccion).name}</span>
@@ -127,7 +156,7 @@ const homeLd = {
       </div>
       <aside class="side-col">
         <MostRead items={mostRead} />
-        <Indicators />
+        <Indicators data={indicadores} />
         <div class="sticky">
           <AdSlot placement="sidebar" />
         </div>
@@ -161,9 +190,22 @@ const homeLd = {
 
     <div class="nl-wrap"><Newsletter /></div>
   </div>
+  </>}
 </BaseLayout>
 
 <style>
+  .empty-home {
+    padding-block: 80px;
+    text-align: center;
+  }
+  .empty-home h1 {
+    font-size: 48px;
+    margin-bottom: 12px;
+  }
+  .empty-home a {
+    color: var(--red);
+    text-decoration: underline;
+  }
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) minmax(0, 1fr);

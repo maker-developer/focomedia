@@ -1,3 +1,4 @@
+export const prerender = true;
 import type { APIRoute } from 'astro';
 import { ADS } from '../config/site';
 /** ads.txt — requerido por Google AdSense. Se genera con tu ID de editor. */

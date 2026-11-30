@@ -1,0 +1,61 @@
+import { defineMiddleware } from 'astro:middleware';
+import { checkApiToken, verifySession, COOKIE } from './lib/auth';
+import { edgeCache, EDGE_TTL } from './lib/cache';
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+
+export const onRequest = defineMiddleware(async (ctx, next) => {
+  const { pathname } = ctx.url;
+  const env = ctx.locals.runtime?.env;
+
+  // Páginas prerenderizadas (legales) e imágenes (ya llevan su propia caché) pasan directo
+  if (ctx.isPrerendered || !env || pathname.startsWith('/img/')) return next();
+
+  // ---------- API de agentes ----------
+  if (pathname.startsWith('/api/v1/')) {
+    if (!checkApiToken(ctx.request, env)) {
+      return json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <API_TOKEN>.' });
+    }
+    const res = await next();
+    res.headers.set('Cache-Control', 'no-store');
+    return res;
+  }
+
+  // ---------- Panel de administración ----------
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    ctx.locals.admin = await verifySession(env, ctx.cookies.get(COOKIE)?.value);
+    if (!ctx.locals.admin && pathname !== '/admin/login') {
+      return ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search));
+    }
+    const res = await next();
+    res.headers.set('Cache-Control', 'no-store');
+    res.headers.set('X-Robots-Tag', 'noindex');
+    res.headers.set('X-Frame-Options', 'DENY');
+    return res;
+  }
+
+  // ---------- Páginas públicas: caché en el borde ----------
+  const cache = ctx.request.method === 'GET' && !pathname.startsWith('/api/') ? edgeCache() : null;
+  const key = cache ? new Request(ctx.url.toString()) : null;
+  if (cache && key) {
+    const hit = await cache.match(key);
+    if (hit) {
+      const r = new Response(hit.body, hit);
+      r.headers.set('X-Foco-Cache', 'HIT');
+      return r;
+    }
+  }
+
+  const res = await next();
+  res.headers.set('X-Content-Type-Options', 'nosniff');
+  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  if (cache && key && res.status === 200 && !res.headers.has('Set-Cookie')) {
+    res.headers.set('Cache-Control', `public, max-age=30, s-maxage=${EDGE_TTL}`);
+    const copy = res.clone();
+    ctx.locals.runtime.ctx.waitUntil(cache.put(key, copy));
+    res.headers.set('X-Foco-Cache', 'MISS');
+  }
+  return res;
+});

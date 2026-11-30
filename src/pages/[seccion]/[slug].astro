@@ -1,5 +1,4 @@
 ---
-import { getEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Media from '../../components/Media.astro';
 import Kicker from '../../components/Kicker.astro';
@@ -10,36 +9,45 @@ import MostRead from '../../components/MostRead.astro';
 import Newsletter from '../../components/Newsletter.astro';
 import Icon from '../../components/Icon.astro';
 import {
-  getNoticias,
+  getDB,
+  getNoticia,
+  getAutor,
+  getRelacionadas,
+  getMasLeidas,
+  getRedireccion,
+  listNoticias,
   articleUrl,
   formatDateTime,
   readingTime,
   tagSlug,
-  type Noticia,
 } from '../../lib/news';
 import { getSection, SITE } from '../../config/site';
 
-export async function getStaticPaths() {
-  const all = await getNoticias();
-  return all.map((n) => ({
-    params: { seccion: n.data.seccion, slug: n.id },
-    props: { noticia: n },
-  }));
-}
+const db = getDB(Astro.locals);
+const { seccion = '', slug = '' } = Astro.params;
+const noticia = await getNoticia(db, slug);
 
-interface Props {
-  noticia: Noticia;
+if (!noticia) {
+  const destino = await getRedireccion(db, `/${seccion}/${slug}`);
+  if (destino) return Astro.redirect(destino, 301);
+  return Astro.rewrite('/404');
 }
-const { noticia } = Astro.props;
+if (noticia.data.estado === 'eliminado') {
+  Astro.response.status = 410;
+  return Astro.rewrite('/eliminada');
+}
+// URL canónica: si la sección de la URL no coincide, redirige
+if (noticia.data.seccion !== seccion) return Astro.redirect(articleUrl(noticia), 301);
+
 const d = noticia.data;
 const section = getSection(d.seccion);
-const autor = await getEntry('autores', d.autor);
-const autorNombre = autor?.data.nombre ?? 'Redacción Foco Media';
-const minutes = readingTime(noticia.body);
+const autor = await getAutor(db, d.autor);
+const autorNombre = autor?.nombre ?? 'Redacción Foco Media';
+const minutes = readingTime(noticia);
 const url = new URL(articleUrl(noticia), Astro.site).toString();
 
 // Cuerpo: insertamos un anuncio tras el 3.er párrafo (y otro tras el 9.º en textos largos)
-const html = noticia.rendered?.html ?? '';
+const html = noticia.html;
 const parts: string[] = [];
 {
   const re = /<\/p>/g;
@@ -56,15 +64,11 @@ const parts: string[] = [];
   parts.push(html.slice(last));
 }
 
-const all = await getNoticias();
-const sameSection = all.filter((n) => n.data.seccion === d.seccion && n.id !== noticia.id);
-const sharedTags = all.filter(
-  (n) => n.id !== noticia.id && n.data.etiquetas.some((t) => d.etiquetas.includes(t)),
-);
-const related = [...new Map([...sharedTags, ...sameSection].map((n) => [n.id, n])).values()].slice(0, 3);
-const more = all.filter((n) => n.id !== noticia.id && !related.some((r) => r.id === n.id)).slice(0, 4);
-const trending = all.filter((n) => n.data.tendencia && n.id !== noticia.id);
-const mostRead = [...trending, ...all.filter((n) => !n.data.tendencia && n.id !== noticia.id)].slice(0, 5);
+const related = await getRelacionadas(db, noticia, 3);
+const [more, mostRead] = await Promise.all([
+  listNoticias(db, { excluir: [noticia.nid, ...related.map((r) => r.nid)] }, 4),
+  getMasLeidas(db, 5, [noticia.nid]),
+]);
 
 const imageAbs = d.imagen ? new URL(d.imagen, Astro.site).toString() : new URL('/og-default.png', Astro.site).toString();
 const ld = [
@@ -80,7 +84,7 @@ const ld = [
     keywords: d.etiquetas.join(', '),
     inLanguage: 'es',
     mainEntityOfPage: url,
-    author: [{ '@type': autor ? 'Person' : 'Organization', name: autorNombre, url: new URL(`/autor/${d.autor}`, Astro.site).toString() }],
+    author: [{ '@type': 'Organization', name: autorNombre, url: new URL(`/autor/${d.autor}`, Astro.site).toString() }],
     publisher: {
       '@type': 'NewsMediaOrganization',
       name: SITE.name,
@@ -108,6 +112,7 @@ const ld = [
   article={{ published: d.fecha, modified: d.actualizado, section: section.name, tags: d.etiquetas }}
 >
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
+  <span hidden data-vista={noticia.nid}></span>
 
   <article class="article" style={`--accent:${section.color}`}>
     <header class="container a-head">
@@ -120,17 +125,17 @@ const ld = [
       <div class="byline">
         <a class="author" href={`/autor/${d.autor}`}>
           <span class="avatar" aria-hidden="true">
-            {autor?.data.avatar ? <img src={autor.data.avatar} alt="" /> : autorNombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+            {autor?.avatar ? <img src={autor.avatar} alt="" /> : autorNombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
           </span>
           <span>
             <strong>{autorNombre}</strong>
-            {autor && <small>{autor.data.cargo}</small>}
+            {autor && <small>{autor.cargo}</small>}
           </span>
         </a>
         <div class="when meta">
           {d.lugar && <span class="place"><Icon name="pin" size={13} /> {d.lugar}</span>}
-          <time datetime={d.fecha.toISOString()}>{formatDateTime(d.fecha)}</time>
-          {d.actualizado && <span>· Actualizado {formatDateTime(d.actualizado)}</span>}
+          <time datetime={d.fecha.toISOString()} data-fmt="datetime">{formatDateTime(d.fecha)}</time>
+          {d.actualizado && <span>· Actualizado <time datetime={d.actualizado.toISOString()} data-fmt="datetime">{formatDateTime(d.actualizado)}</time></span>}
           <span class="rt"><Icon name="clock" size={13} /> {minutes} min de lectura</span>
         </div>
         <ShareButtons url={url} title={d.titulo} />
@@ -190,12 +195,12 @@ const ld = [
         {autor && (
           <aside class="author-box">
             <span class="avatar lg" aria-hidden="true">
-              {autor.data.avatar ? <img src={autor.data.avatar} alt="" /> : autor.data.nombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+              {autor.avatar ? <img src={autor.avatar} alt="" /> : autor.nombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
             </span>
             <div>
-              <a href={`/autor/${d.autor}`}><strong>{autor.data.nombre}</strong></a>
-              <small>{autor.data.cargo}</small>
-              <p>{autor.data.bio}</p>
+              <a href={`/autor/${d.autor}`}><strong>{autor.nombre}</strong></a>
+              <small>{autor.cargo}</small>
+              <p>{autor.bio}</p>
             </div>
           </aside>
         )}
@@ -585,5 +590,16 @@ const ld = [
     };
     addEventListener('scroll', onScroll, { passive: true });
     onScroll();
+  }
+
+  // Cuenta una visita (para "Lo más leído"), una vez por sesión y artículo
+  const v = document.querySelector<HTMLElement>('[data-vista]')?.dataset.vista;
+  if (v) {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem('v' + v) === '1';
+      sessionStorage.setItem('v' + v, '1');
+    } catch {}
+    if (!seen) setTimeout(() => navigator.sendBeacon?.('/api/vista', new Blob([v], { type: 'text/plain' })), 3000);
   }
 </script>

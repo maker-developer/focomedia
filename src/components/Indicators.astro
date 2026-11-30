@@ -1,8 +1,12 @@
 ---
-import data from '../data/indicadores.json';
-import { formatDateTime } from '../lib/news';
-const fecha = new Date(data.actualizado);
+import { formatDateTime, type Indicadores } from '../lib/news';
+interface Props {
+  data: Indicadores | null;
+}
+const { data } = Astro.props;
+const fecha = data ? new Date(data.actualizado) : null;
 ---
+{data && fecha && (
 <section class="ind" aria-label="Tasas de cambio">
   <header>
     <h2>Tasas en Cuba</h2>
@@ -21,9 +25,10 @@ const fecha = new Date(data.actualizado);
     ))}
   </ul>
   <p class="src">
-    {data.ejemplo ? 'Datos de ejemplo. ' : ''}Actualizado: {formatDateTime(fecha)}
+    {data.ejemplo ? 'Datos de ejemplo. ' : data.fuente ? `${data.fuente}. ` : ''}Actualizado: {formatDateTime(fecha)}
   </p>
 </section>
+)}
 <style>
   .ind {
     background: var(--card);
