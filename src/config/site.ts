@@ -1,0 +1,99 @@
+/**
+ * Configuración central de Foco Media.
+ * Todo lo que define la marca, las secciones y la publicidad vive aquí.
+ */
+
+export const SITE = {
+  name: 'Foco Media',
+  shortName: 'Foco',
+  tagline: 'Cuba y el mundo, en foco.',
+  description:
+    'Foco Media es un medio digital independiente con noticias de Cuba, América Latina, Estados Unidos y el mundo. Información verificada, contexto y análisis.',
+  locale: 'es',
+  ogLocale: 'es_ES',
+  timeZone: 'America/Havana',
+  email: 'redaccion@focomedia.com',
+  social: {
+    x: 'https://x.com/focomedia',
+    facebook: 'https://facebook.com/focomedia',
+    instagram: 'https://instagram.com/focomedia',
+    youtube: 'https://youtube.com/@focomedia',
+    telegram: 'https://t.me/focomedia',
+    whatsapp: 'https://whatsapp.com/channel/focomedia',
+  },
+  /** Noticias por página en las portadas de sección */
+  pageSize: 12,
+} as const;
+
+/** Publicidad (Google AdSense) — se configura con variables de entorno. */
+export const ADS = {
+  client: import.meta.env.PUBLIC_ADSENSE_CLIENT ?? '',
+  /** Muestra cajas de muestra cuando aún no hay cuenta de AdSense configurada */
+  showPlaceholders: true,
+  /** IDs de bloques de anuncio creados en AdSense (opcional; vacíos = anuncios automáticos) */
+  slots: {
+    leaderboard: '',
+    sidebar: '',
+    inArticle: '',
+    inFeed: '',
+    footer: '',
+  },
+} as const;
+
+export const ANALYTICS = {
+  ga4: import.meta.env.PUBLIC_GA_ID ?? '',
+} as const;
+
+export const NEWSLETTER = {
+  action: import.meta.env.PUBLIC_NEWSLETTER_ACTION ?? '',
+} as const;
+
+export type SectionId =
+  | 'cuba'
+  | 'internacional'
+  | 'america-latina'
+  | 'estados-unidos'
+  | 'economia'
+  | 'migracion'
+  | 'deportes'
+  | 'cultura'
+  | 'tecnologia'
+  | 'opinion';
+
+export interface Section {
+  id: SectionId;
+  name: string;
+  short?: string;
+  description: string;
+  /** Color de acento de la sección (para etiquetas e ilustraciones) */
+  color: string;
+}
+
+export const SECTIONS: Section[] = [
+  { id: 'cuba', name: 'Cuba', description: 'Actualidad de la isla: sociedad, política, servicios y vida cotidiana.', color: '#d62828' },
+  { id: 'internacional', name: 'Internacional', description: 'Lo que pasa en el mundo y por qué importa.', color: '#1d4e89' },
+  { id: 'america-latina', name: 'América Latina', short: 'Latam', description: 'La región, país por país.', color: '#0f7b6c' },
+  { id: 'estados-unidos', name: 'Estados Unidos', short: 'EE. UU.', description: 'Política, sociedad y la comunidad cubana en EE. UU.', color: '#3a3f8f' },
+  { id: 'economia', name: 'Economía', description: 'Mercados, precios, remesas y el bolsillo de la gente.', color: '#b7791f' },
+  { id: 'migracion', name: 'Migración', description: 'Rutas, trámites, leyes y las historias de quienes se van.', color: '#7b4397' },
+  { id: 'deportes', name: 'Deportes', description: 'Béisbol, fútbol, atletismo y los cubanos en el mundo.', color: '#2f855a' },
+  { id: 'cultura', name: 'Cultura', description: 'Música, cine, libros, arte y espectáculos.', color: '#c2410c' },
+  { id: 'tecnologia', name: 'Tecnología', short: 'Tecno', description: 'Ciencia, internet, conectividad y tecnología.', color: '#0e7490' },
+  { id: 'opinion', name: 'Opinión', description: 'Columnas, análisis y voces.', color: '#4a4a4a' },
+];
+
+export const SECTION_IDS = SECTIONS.map((s) => s.id) as [SectionId, ...SectionId[]];
+
+export function getSection(id: string): Section {
+  return SECTIONS.find((s) => s.id === id) ?? SECTIONS[0];
+}
+
+export const FOOTER_LINKS = [
+  { href: '/quienes-somos', label: 'Quiénes somos' },
+  { href: '/principios-editoriales', label: 'Principios editoriales' },
+  { href: '/contacto', label: 'Contacto' },
+  { href: '/publicidad', label: 'Publicidad' },
+  { href: '/privacidad', label: 'Privacidad' },
+  { href: '/cookies', label: 'Cookies' },
+  { href: '/aviso-legal', label: 'Aviso legal' },
+];

@@ -1,0 +1,96 @@
+---
+import data from '../data/indicadores.json';
+import { formatDateTime } from '../lib/news';
+const fecha = new Date(data.actualizado);
+---
+<section class="ind" aria-label="Tasas de cambio">
+  <header>
+    <h2>Tasas en Cuba</h2>
+    <span class="cup">CUP por unidad</span>
+  </header>
+  <ul>
+    {data.tasas.map((t) => (
+      <li>
+        <span class="code">{t.moneda}</span>
+        <span class="name">{t.nombre}</span>
+        <span class="val">{t.valor.toLocaleString('es-ES')}</span>
+        <span class:list={['chg', t.cambio > 0 ? 'up' : t.cambio < 0 ? 'down' : 'flat']}>
+          {t.cambio > 0 ? '▲' : t.cambio < 0 ? '▼' : '■'} {Math.abs(t.cambio)}
+        </span>
+      </li>
+    ))}
+  </ul>
+  <p class="src">
+    {data.ejemplo ? 'Datos de ejemplo. ' : ''}Actualizado: {formatDateTime(fecha)}
+  </p>
+</section>
+<style>
+  .ind {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 16px 18px 14px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+  }
+  h2 {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .cup {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 44px 1fr auto 56px;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule);
+    font-variant-numeric: tabular-nums;
+  }
+  .code {
+    font-weight: 800;
+    font-size: 12px;
+    background: var(--paper-2);
+    border-radius: 4px;
+    text-align: center;
+    padding: 3px 0;
+  }
+  .name {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 21px;
+    font-variation-settings: 'opsz' 72;
+  }
+  .chg {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+  }
+  .up { color: #c53030; }
+  .down { color: #2f855a; }
+  .flat { color: var(--muted); }
+  .src {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+</style>

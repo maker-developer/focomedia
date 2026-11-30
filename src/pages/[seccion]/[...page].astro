@@ -1,0 +1,38 @@
+---
+import type { GetStaticPaths, Page } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Listing from '../../components/Listing.astro';
+import { getNoticias, type Noticia } from '../../lib/news';
+import { SECTIONS, SITE, type Section } from '../../config/site';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const all = await getNoticias();
+  return SECTIONS.flatMap((section) =>
+    paginate(
+      all.filter((n) => n.data.seccion === section.id),
+      { params: { seccion: section.id }, props: { section }, pageSize: SITE.pageSize },
+    ),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  page: Page<Noticia>;
+  section: Section;
+}
+const { page, section } = Astro.props;
+---
+<BaseLayout
+  title={page.currentPage > 1 ? `${section.name} — página ${page.currentPage}` : section.name}
+  description={section.description}
+  current={section.id}
+>
+  <Listing
+    title={section.name}
+    eyebrow="Sección"
+    description={section.description}
+    accent={section.color}
+    items={page.data}
+    showTop={page.currentPage === 1}
+    page={{ current: page.currentPage, last: page.lastPage, prev: page.url.prev, next: page.url.next, total: page.total }}
+  />
+</BaseLayout>

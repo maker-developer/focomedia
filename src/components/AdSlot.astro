@@ -1,0 +1,107 @@
+---
+/**
+ * Espacio publicitario de Google AdSense.
+ * - Con PUBLIC_ADSENSE_CLIENT configurado, inserta un bloque <ins class="adsbygoogle">.
+ * - Sin configurar, muestra una caja de muestra (para ver el diseño).
+ */
+import { ADS } from '../config/site';
+
+type Placement = keyof typeof ADS.slots;
+interface Props {
+  placement: Placement;
+  class?: string;
+}
+const { placement, class: cls } = Astro.props;
+const slot = ADS.slots[placement];
+const sizes: Record<Placement, { label: string; minH: number }> = {
+  leaderboard: { label: '970 × 90 · Leaderboard', minH: 90 },
+  sidebar: { label: '300 × 600 · Media página', minH: 600 },
+  inArticle: { label: 'Anuncio dentro del artículo', minH: 250 },
+  inFeed: { label: 'Anuncio en el feed', minH: 250 },
+  footer: { label: '970 × 250 · Billboard', minH: 250 },
+};
+const s = sizes[placement];
+const format = placement === 'inArticle' ? 'fluid' : 'auto';
+---
+{ADS.client ? (
+  <aside class:list={['ad', placement, cls]} aria-label="Publicidad">
+    <span class="ad-label">Publicidad</span>
+    <ins
+      class="adsbygoogle"
+      style={`display:block;min-height:${s.minH}px`}
+      data-ad-client={ADS.client}
+      data-ad-slot={slot || undefined}
+      data-ad-format={format}
+      data-ad-layout={placement === 'inArticle' ? 'in-article' : undefined}
+      data-full-width-responsive="true"
+    ></ins>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </aside>
+) : ADS.showPlaceholders ? (
+  <aside class:list={['ad', 'placeholder', placement, cls]} aria-label="Espacio publicitario">
+    <span class="ad-label">Publicidad</span>
+    <div class="box" style={`min-height:${s.minH}px`}>
+      <span>Espacio publicitario</span>
+      <small>{s.label}</small>
+    </div>
+  </aside>
+) : null}
+
+<style>
+  .ad {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .ad-label {
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ad ins {
+    width: 100%;
+  }
+  .leaderboard .box,
+  .leaderboard ins {
+    max-width: 970px;
+  }
+  .footer .box,
+  .footer ins {
+    max-width: 970px;
+  }
+  .sidebar .box {
+    max-width: 300px;
+  }
+  .box {
+    width: 100%;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    gap: 4px;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--ink) 3%, transparent) 10px 20px),
+      var(--paper-2);
+    border: 1px dashed var(--rule);
+    color: var(--muted);
+  }
+  .box span {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .box small {
+    font-size: 11px;
+    opacity: 0.8;
+  }
+  @media (max-width: 760px) {
+    .leaderboard .box {
+      min-height: 100px !important;
+    }
+    .sidebar .box {
+      min-height: 250px !important;
+    }
+  }
+</style>

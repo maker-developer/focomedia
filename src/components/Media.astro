@@ -1,0 +1,59 @@
+---
+import CoverArt from './CoverArt.astro';
+import { getSection } from '../config/site';
+import type { Noticia } from '../lib/news';
+
+interface Props {
+  noticia: Noticia;
+  ratio?: string;
+  eager?: boolean;
+  sizes?: string;
+  class?: string;
+}
+const { noticia, ratio = '16 / 10', eager = false, class: cls } = Astro.props;
+const { imagen, imagenAlt, titulo, seccion, tipo } = noticia.data;
+const section = getSection(seccion);
+---
+<div class:list={['media', cls]} style={`aspect-ratio:${ratio}`}>
+  {imagen ? (
+    <img
+      src={imagen}
+      alt={imagenAlt ?? titulo}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding="async"
+    />
+  ) : (
+    <CoverArt seed={noticia.id} color={section.color} label={imagenAlt ?? `Ilustración: ${titulo}`} />
+  )}
+  {tipo === 'en-vivo' && <span class="live"><i></i>En vivo</span>}
+</div>
+
+<style>
+  .live {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 9px;
+    border-radius: 3px;
+  }
+  .live i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    50% { opacity: 0.25; }
+  }
+</style>

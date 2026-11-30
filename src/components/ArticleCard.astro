@@ -1,0 +1,114 @@
+---
+import Media from './Media.astro';
+import Kicker from './Kicker.astro';
+import TimeAgo from './TimeAgo.astro';
+import { articleUrl, type Noticia } from '../lib/news';
+
+interface Props {
+  noticia: Noticia;
+  variant?: 'lead' | 'standard' | 'horizontal' | 'compact' | 'feature';
+  showDek?: boolean;
+  showImage?: boolean;
+  eager?: boolean;
+}
+const { noticia, variant = 'standard', showDek, showImage = true, eager = false } = Astro.props;
+const href = articleUrl(noticia);
+const d = noticia.data;
+const dek = showDek ?? (variant === 'lead' || variant === 'feature');
+---
+<article class:list={['card', variant]}>
+  <a href={href} class="wrap">
+    {showImage && variant !== 'compact' && (
+      <Media noticia={noticia} eager={eager} ratio={variant === 'horizontal' ? '1 / 1' : variant === 'lead' ? '16 / 9' : '16 / 10'} />
+    )}
+    <div class="body">
+      <Kicker noticia={noticia} link={false} />
+      <h3 class="title"><span class="hl-link">{d.titulo}</span></h3>
+      {dek && <p class="dek">{d.entradilla}</p>}
+      <div class="meta">
+        <TimeAgo date={d.fecha} />
+        {d.lugar && <><span>·</span><span>{d.lugar}</span></>}
+      </div>
+    </div>
+  </a>
+</article>
+
+<style>
+  .card {
+    min-width: 0;
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .title {
+    font-size: 21px;
+    line-height: 1.15;
+    font-weight: 650;
+    font-variation-settings: 'opsz' 36;
+    text-wrap: balance;
+  }
+  .dek {
+    font-size: 16px;
+  }
+
+  /* Principal */
+  .lead .title {
+    font-size: clamp(30px, 3.6vw, 48px);
+    font-weight: 750;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    font-variation-settings: 'opsz' 144;
+  }
+  .lead .dek {
+    font-size: clamp(17px, 1.3vw, 20px);
+    max-width: 60ch;
+  }
+  .lead .wrap {
+    gap: 18px;
+  }
+
+  /* Destacado (tarjeta con fondo) */
+  .feature .title {
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 700;
+    font-variation-settings: 'opsz' 96;
+  }
+
+  /* Horizontal */
+  .horizontal .wrap {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .horizontal :global(.media) {
+    width: 96px;
+    flex: none;
+  }
+  .horizontal .title {
+    font-size: 17px;
+    line-height: 1.22;
+  }
+  .horizontal .body {
+    flex: 1;
+  }
+
+  /* Compacta */
+  .compact .title {
+    font-size: 18px;
+    line-height: 1.22;
+  }
+  @media (max-width: 640px) {
+    .title {
+      font-size: 19px;
+    }
+  }
+</style>

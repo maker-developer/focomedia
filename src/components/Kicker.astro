@@ -1,0 +1,22 @@
+---
+import { getSection } from '../config/site';
+import type { Noticia } from '../lib/news';
+import { TIPO_LABEL } from '../lib/news';
+
+interface Props {
+  noticia: Noticia;
+  link?: boolean;
+}
+const { noticia, link = true } = Astro.props;
+const s = getSection(noticia.data.seccion);
+const extra = noticia.data.antetitulo ?? (noticia.data.tipo !== 'noticia' ? TIPO_LABEL[noticia.data.tipo] : undefined);
+---
+<span class="kicker" style={`--k:${s.color}`}>
+  {link ? <a href={`/${s.id}`}>{s.short ?? s.name}</a> : <span>{s.short ?? s.name}</span>}
+  {extra && <><span class="dot"></span><span class="extra">{extra}</span></>}
+</span>
+<style>
+  .extra {
+    color: var(--muted);
+  }
+</style>

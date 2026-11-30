@@ -1,0 +1,164 @@
+---
+import Icon from './Icon.astro';
+import { NEWSLETTER } from '../config/site';
+interface Props {
+  variant?: 'band' | 'box';
+}
+const { variant = 'band' } = Astro.props;
+---
+<section id="boletin" class:list={['nl', variant]}>
+  <div class="nl-in">
+    <div class="copy">
+      <span class="eyebrow"><Icon name="mail" size={15} /> Boletín diario</span>
+      <h2>Lo esencial de Cuba y el mundo, cada mañana en tu correo.</h2>
+      <p>Un resumen claro y breve, antes del café. Gratis. Sin spam.</p>
+    </div>
+    <form class="form" action={NEWSLETTER.action || '#'} method="post" data-newsletter={NEWSLETTER.action ? undefined : 'demo'}>
+      <label class="sr-only" for={`nl-${variant}`}>Correo electrónico</label>
+      <input id={`nl-${variant}`} type="email" name="email" required placeholder="tu@correo.com" autocomplete="email" />
+      <button class="btn" type="submit">Suscribirme</button>
+      <p class="fine">Al suscribirte aceptas nuestra <a href="/privacidad">política de privacidad</a>.</p>
+      <p class="ok" hidden>¡Gracias! Revisa tu correo para confirmar.</p>
+    </form>
+  </div>
+</section>
+
+<style>
+  .nl.band {
+    background: var(--band);
+    color: var(--band-ink);
+    border-radius: 10px;
+    padding: clamp(28px, 4vw, 52px);
+    position: relative;
+    overflow: hidden;
+  }
+  .nl.band::after {
+    content: '';
+    position: absolute;
+    right: -120px;
+    top: -120px;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    border: 2px solid rgb(255 255 255 / 0.08);
+    box-shadow: 0 0 0 50px rgb(255 255 255 / 0.03), 0 0 0 110px rgb(255 255 255 / 0.02);
+    pointer-events: none;
+  }
+  .nl-in {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  h2 {
+    font-size: clamp(24px, 2.8vw, 36px);
+    margin: 10px 0 10px;
+    font-variation-settings: 'opsz' 144;
+    text-wrap: balance;
+  }
+  .copy p {
+    color: var(--band-muted);
+  }
+  .form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  input {
+    flex: 1 1 220px;
+    height: 48px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    background: rgb(255 255 255 / 0.06);
+    color: inherit;
+    padding: 0 20px;
+    font: inherit;
+    outline: none;
+  }
+  input:focus {
+    border-color: var(--red);
+  }
+  .form .btn {
+    height: 48px;
+    padding: 0 24px;
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .form .btn:hover {
+    background: #fff;
+    border-color: #fff;
+    color: #111;
+  }
+  .fine,
+  .ok {
+    flex-basis: 100%;
+    font-size: 12px;
+    color: var(--band-muted);
+  }
+  .fine a {
+    text-decoration: underline;
+  }
+  .ok {
+    color: #7ee2a8;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .nl.box {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-top: 3px solid var(--red);
+    border-radius: 6px;
+    padding: 22px;
+    color: var(--ink);
+  }
+  .box .nl-in {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .box h2 {
+    font-size: 21px;
+  }
+  .box .copy p,
+  .box .fine {
+    color: var(--muted);
+  }
+  .box input {
+    border-color: var(--rule);
+    background: var(--paper);
+  }
+  .box .form .btn:hover {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  @media (max-width: 760px) {
+    .nl-in {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('form[data-newsletter="demo"]').forEach((f) =>
+    f.addEventListener('submit', (e) => {
+      e.preventDefault();
+      f.querySelector('.ok')?.removeAttribute('hidden');
+      f.querySelector('.fine')?.setAttribute('hidden', '');
+      f.reset();
+    }),
+  );
+</script>

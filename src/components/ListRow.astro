@@ -1,0 +1,61 @@
+---
+import Media from './Media.astro';
+import Kicker from './Kicker.astro';
+import TimeAgo from './TimeAgo.astro';
+import { articleUrl, type Noticia } from '../lib/news';
+interface Props {
+  noticia: Noticia;
+}
+const { noticia } = Astro.props;
+const d = noticia.data;
+---
+<article class="row">
+  <a href={articleUrl(noticia)}>
+    <Media noticia={noticia} />
+    <div class="b">
+      <Kicker noticia={noticia} link={false} />
+      <h3><span class="hl-link">{d.titulo}</span></h3>
+      <p class="dek">{d.entradilla}</p>
+      <div class="meta"><TimeAgo date={d.fecha} />{d.lugar && <><span>·</span><span>{d.lugar}</span></>}</div>
+    </div>
+  </a>
+</article>
+<style>
+  a {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .b {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  h3 {
+    font-size: 24px;
+    line-height: 1.14;
+    font-weight: 680;
+    font-variation-settings: 'opsz' 72;
+    text-wrap: balance;
+  }
+  .dek {
+    font-size: 16px;
+  }
+  @media (max-width: 640px) {
+    a {
+      grid-template-columns: 1fr 110px;
+      gap: 14px;
+    }
+    a :global(.media) {
+      order: 2;
+      aspect-ratio: 1 / 1 !important;
+    }
+    h3 {
+      font-size: 18px;
+    }
+    .dek {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,17 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../config/site';
+---
+<PageLayout title="Contacto" description="¿Tienes una noticia, una corrección o una propuesta? Escríbenos.">
+  <h2>Redacción</h2>
+  <p>Envía tus denuncias, fotos, videos o pistas a <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Protegemos la identidad de nuestras fuentes.</p>
+  <h2>Redes y mensajería</h2>
+  <ul>
+    <li>Telegram: <a href={SITE.social.telegram}>{SITE.social.telegram}</a></li>
+    <li>WhatsApp: <a href={SITE.social.whatsapp}>canal de Foco Media</a></li>
+    <li>X: <a href={SITE.social.x}>{SITE.social.x}</a></li>
+    <li>Facebook: <a href={SITE.social.facebook}>{SITE.social.facebook}</a></li>
+  </ul>
+  <h2>Publicidad</h2>
+  <p>Para anunciarte en Foco Media visita nuestra página de <a href="/publicidad">publicidad</a>.</p>
+</PageLayout>

@@ -1,0 +1,19 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import { SITE } from '../config/site';
+---
+<PageLayout title="Quiénes somos" description="Un medio digital independiente que pone el foco en Cuba y en el mundo que la rodea.">
+  <p><strong>Foco Media</strong> nace con una idea sencilla: que los cubanos —dentro y fuera de la isla— y cualquier persona interesada en Cuba tengan un lugar donde informarse con rigor, claridad y contexto.</p>
+  <p>Cubrimos la actualidad de Cuba, pero también todo lo que circula a su alrededor: América Latina, Estados Unidos, la migración, la economía global y las noticias del mundo que afectan la vida diaria de nuestra audiencia.</p>
+  <h2>Qué hacemos</h2>
+  <ul>
+    <li><strong>Noticias</strong> verificadas y actualizadas a lo largo del día.</li>
+    <li><strong>Explicadores</strong> que traducen temas complejos —tasas de cambio, leyes migratorias, apagones— a un lenguaje claro.</li>
+    <li><strong>Reportajes y análisis</strong> con contexto y datos.</li>
+    <li><strong>Opinión</strong> claramente separada de la información.</li>
+  </ul>
+  <h2>Cómo trabajamos</h2>
+  <p>Combinamos periodismo humano con herramientas de inteligencia artificial que nos ayudan a monitorear fuentes, resumir información y producir más rápido. Toda pieza asistida por IA pasa por revisión editorial y se identifica como tal. Lee nuestros <a href="/principios-editoriales">principios editoriales</a>.</p>
+  <h2>Contacto</h2>
+  <p>Escríbenos a <a href={`mailto:${SITE.email}`}>{SITE.email}</a> o visita la página de <a href="/contacto">contacto</a>.</p>
+</PageLayout>

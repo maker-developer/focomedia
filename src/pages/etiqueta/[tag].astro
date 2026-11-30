@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Listing from '../../components/Listing.astro';
+import { getNoticias, tagSlug, type Noticia } from '../../lib/news';
+
+export async function getStaticPaths() {
+  const all = await getNoticias();
+  const map = new Map<string, { name: string; items: Noticia[] }>();
+  for (const n of all) {
+    for (const t of n.data.etiquetas) {
+      const slug = tagSlug(t);
+      if (!map.has(slug)) map.set(slug, { name: t, items: [] });
+      map.get(slug)!.items.push(n);
+    }
+  }
+  return [...map.entries()].map(([tag, v]) => ({ params: { tag }, props: v }));
+}
+const { name, items } = Astro.props as { name: string; items: Noticia[] };
+---
+<BaseLayout title={`${name} — Noticias`} description={`Últimas noticias sobre ${name} en Foco Media.`}>
+  <Listing title={name} eyebrow="Tema" description={`${items.length} ${items.length === 1 ? 'noticia' : 'noticias'} sobre ${name}.`} items={items} showTop={items.length >= 4} />
+</BaseLayout>

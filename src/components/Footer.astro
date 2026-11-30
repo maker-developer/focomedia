@@ -1,0 +1,139 @@
+---
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+import AdSlot from './AdSlot.astro';
+import { SECTIONS, SITE, FOOTER_LINKS } from '../config/site';
+const year = new Date().getFullYear();
+---
+<div class="container pre-footer"><AdSlot placement="footer" /></div>
+<footer class="site-footer">
+  <div class="container">
+    <div class="top">
+      <div class="brand">
+        <Logo invert size="md" />
+        <p>{SITE.description}</p>
+        <div class="social">
+          <a href={SITE.social.x} aria-label="X" target="_blank" rel="noopener"><Icon name="x" size={16} /></a>
+          <a href={SITE.social.facebook} aria-label="Facebook" target="_blank" rel="noopener"><Icon name="facebook" size={18} /></a>
+          <a href={SITE.social.instagram} aria-label="Instagram" target="_blank" rel="noopener"><Icon name="instagram" size={18} /></a>
+          <a href={SITE.social.youtube} aria-label="YouTube" target="_blank" rel="noopener"><Icon name="youtube" size={19} /></a>
+          <a href={SITE.social.telegram} aria-label="Telegram" target="_blank" rel="noopener"><Icon name="telegram" size={18} /></a>
+          <a href={SITE.social.whatsapp} aria-label="WhatsApp" target="_blank" rel="noopener"><Icon name="whatsapp" size={18} /></a>
+          <a href="/rss.xml" aria-label="RSS"><Icon name="rss" size={17} /></a>
+        </div>
+      </div>
+      <nav class="cols" aria-label="Pie de página">
+        <div>
+          <h3>Secciones</h3>
+          <ul>
+            {SECTIONS.slice(0, 5).map((s) => <li><a href={`/${s.id}`}>{s.name}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3>Más</h3>
+          <ul>
+            {SECTIONS.slice(5).map((s) => <li><a href={`/${s.id}`}>{s.name}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <h3>Foco Media</h3>
+          <ul>
+            {FOOTER_LINKS.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <div class="bottom">
+      <span>© {year} {SITE.name}. Todos los derechos reservados.</span>
+      <span>Hecho con independencia, para Cuba y su diáspora.</span>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .pre-footer {
+    padding-block: 48px 40px;
+  }
+  .site-footer {
+    background: var(--band);
+    color: var(--band-ink);
+    padding: 56px 0 28px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr;
+    gap: 48px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  }
+  .brand p {
+    color: var(--band-muted);
+    margin: 18px 0 22px;
+    max-width: 44ch;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .social {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .social a {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    color: var(--band-ink);
+    transition: all 0.15s;
+  }
+  .social a:hover {
+    background: var(--red);
+    border-color: var(--red);
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  h3 {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--band-muted);
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 9px;
+    font-size: 14.5px;
+  }
+  ul a:hover {
+    color: var(--red);
+  }
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 22px;
+    font-size: 12.5px;
+    color: var(--band-muted);
+  }
+  @media (max-width: 860px) {
+    .top {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

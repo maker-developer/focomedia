@@ -1,0 +1,94 @@
+---
+import Icon from './Icon.astro';
+import { articleUrl, formatTime, type Noticia } from '../lib/news';
+interface Props {
+  items: Noticia[];
+}
+const { items } = Astro.props;
+---
+{items.length > 0 && (
+  <div class="ticker" role="region" aria-label="Última hora">
+    <div class="container ticker-in">
+      <span class="label"><Icon name="bolt" size={14} /> Última hora</span>
+      <div class="track-wrap">
+        <ul class="track">
+          {[...items, ...items].map((n, i) => (
+            <li aria-hidden={i >= items.length ? 'true' : undefined}>
+              <a href={articleUrl(n)} tabindex={i >= items.length ? -1 : undefined}>
+                <time>{formatTime(n.data.fecha)}</time>
+                {n.data.titulo}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+)}
+
+<style>
+  .ticker {
+    border-bottom: 1px solid var(--rule);
+    background: var(--card);
+    font-size: 13.5px;
+  }
+  .ticker-in {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 42px;
+  }
+  .label {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--red);
+    color: #fff;
+    font-weight: 800;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-radius: 3px;
+  }
+  .track-wrap {
+    overflow: hidden;
+    flex: 1;
+    mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
+  }
+  .track {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: max-content;
+    animation: scroll 70s linear infinite;
+  }
+  .ticker:hover .track,
+  .ticker:focus-within .track {
+    animation-play-state: paused;
+  }
+  .track li {
+    white-space: nowrap;
+  }
+  .track a {
+    font-weight: 500;
+  }
+  .track a:hover {
+    color: var(--red);
+  }
+  .track time {
+    color: var(--red);
+    font-weight: 700;
+    margin-right: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  @keyframes scroll {
+    to { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track-wrap { overflow-x: auto; }
+  }
+</style>

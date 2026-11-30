@@ -1,0 +1,57 @@
+---
+/**
+ * Logotipo de Foco Media. La "O" de FOCO es un visor de enfoque.
+ */
+interface Props {
+  size?: 'sm' | 'md' | 'lg';
+  invert?: boolean;
+}
+const { size = 'md', invert = false } = Astro.props;
+---
+<span class:list={['logo', size, { invert }]} aria-label="Foco Media">
+  <span class="word" aria-hidden="true">
+    F<svg class="lens" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="13" />
+      <circle cx="50" cy="50" r="13" fill="var(--red)" />
+      <path d="M50 2v12M50 86v12M2 50h12M86 50h12" stroke="var(--red)" stroke-width="7" stroke-linecap="round" />
+    </svg>CO
+  </span>
+  <span class="media-word" aria-hidden="true">MEDIA</span>
+</span>
+
+<style>
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42em;
+    color: var(--ink);
+    line-height: 1;
+    font-size: 34px;
+  }
+  .logo.sm { font-size: 24px; }
+  .logo.lg { font-size: clamp(40px, 6vw, 64px); }
+  .logo.invert { color: var(--band-ink); }
+  .word {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    font-variation-settings: 'opsz' 144;
+    display: inline-flex;
+    align-items: center;
+  }
+  .lens {
+    width: 0.78em;
+    height: 0.78em;
+    margin: 0 0.07em 0 0.08em;
+    transform: translateY(0.01em);
+  }
+  .media-word {
+    font-family: var(--font-sans);
+    font-weight: 800;
+    font-size: 0.36em;
+    letter-spacing: 0.32em;
+    padding: 0.42em 0.2em 0.42em 0.55em;
+    border-left: 2px solid var(--red);
+    color: inherit;
+  }
+</style>

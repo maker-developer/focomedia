@@ -1,0 +1,182 @@
+---
+import ArticleCard from './ArticleCard.astro';
+import ListRow from './ListRow.astro';
+import AdSlot from './AdSlot.astro';
+import MostRead from './MostRead.astro';
+import Newsletter from './Newsletter.astro';
+import Icon from './Icon.astro';
+import { getNoticias, type Noticia } from '../lib/news';
+
+interface Props {
+  title: string;
+  eyebrow?: string;
+  description?: string;
+  accent?: string;
+  items: Noticia[];
+  showTop?: boolean;
+  page?: { current: number; last: number; prev?: string; next?: string; total: number };
+}
+const { title, eyebrow, description, accent = 'var(--red)', items, showTop = true, page } = Astro.props;
+const top = showTop ? items.slice(0, 3) : [];
+const rest = showTop ? items.slice(3) : items;
+const all = await getNoticias();
+const trending = all.filter((n) => n.data.tendencia);
+const mostRead = [...trending, ...all.filter((n) => !n.data.tendencia)].slice(0, 5);
+---
+<div class="container listing" style={`--accent:${accent}`}>
+  <header class="l-head">
+    {eyebrow && <span class="kicker">{eyebrow}</span>}
+    <h1>{title}</h1>
+    {description && <p class="dek">{description}</p>}
+    <slot name="head" />
+  </header>
+
+  {items.length === 0 && <p class="empty">Todavía no hay noticias aquí. Vuelve pronto.</p>}
+
+  {top.length > 0 && (
+    <section class="top">
+      <div class="t-lead"><ArticleCard noticia={top[0]} variant="lead" eager /></div>
+      <div class="t-side">
+        {top.slice(1).map((n) => <ArticleCard noticia={n} />)}
+      </div>
+    </section>
+  )}
+
+  <div class="l-grid">
+    <div class="l-main">
+      {rest.map((n, i) => (
+        <>
+          <ListRow noticia={n} />
+          {(i + 1) % 6 === 0 && i < rest.length - 1 && <AdSlot placement="inFeed" />}
+        </>
+      ))}
+      {page && page.last > 1 && (
+        <nav class="pager" aria-label="Paginación">
+          {page.prev ? <a class="btn ghost" href={page.prev}>← Anteriores</a> : <span></span>}
+          <span class="pg">Página {page.current} de {page.last}</span>
+          {page.next ? <a class="btn" href={page.next}>Más noticias <Icon name="arrow" size={15} /></a> : <span></span>}
+        </nav>
+      )}
+    </div>
+    <aside class="l-side">
+      <MostRead items={mostRead} />
+      <div class="sticky"><AdSlot placement="sidebar" /></div>
+    </aside>
+  </div>
+
+  <div class="nl"><Newsletter /></div>
+</div>
+
+<style>
+  .l-head {
+    padding-block: 40px 28px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+  .l-head::before {
+    content: '';
+    width: 56px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 3px;
+    margin-bottom: 6px;
+  }
+  .l-head .kicker {
+    color: var(--accent);
+  }
+  h1 {
+    font-size: clamp(40px, 6vw, 76px);
+    letter-spacing: -0.035em;
+    font-variation-settings: 'opsz' 144;
+    font-weight: 800;
+  }
+  .l-head .dek {
+    font-size: 19px;
+    max-width: 60ch;
+  }
+  .empty {
+    color: var(--muted);
+    padding: 40px 0;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 36px;
+    padding-bottom: 40px;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .t-side {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .l-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 48px;
+  }
+  .l-main {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .l-main > :global(.row + .row),
+  .l-main > :global(.ad + .row) {
+    border-top: 1px solid var(--rule);
+    padding-top: 28px;
+  }
+  .l-side {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .sticky {
+    position: sticky;
+    top: 70px;
+  }
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    border-top: 3px solid var(--rule-strong);
+    padding-top: 22px;
+    margin-top: 12px;
+  }
+  .pg {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nl {
+    margin-top: 64px;
+  }
+  @media (max-width: 980px) {
+    .top,
+    .l-grid {
+      grid-template-columns: 1fr;
+    }
+    .t-side {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .sticky {
+      display: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .l-head {
+      padding-top: 26px;
+    }
+    .t-side {
+      grid-template-columns: 1fr;
+    }
+    .pg {
+      display: none;
+    }
+  }
+</style>

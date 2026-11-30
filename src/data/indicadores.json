@@ -1,0 +1,10 @@
+{
+  "ejemplo": true,
+  "actualizado": "2026-11-30T08:00:00-05:00",
+  "fuente": "Valores de ejemplo — actualízalos con tu fuente (p. ej. mercado informal de referencia)",
+  "tasas": [
+    { "moneda": "USD", "nombre": "Dólar", "valor": 425, "cambio": 5 },
+    { "moneda": "EUR", "nombre": "Euro", "valor": 460, "cambio": 3 },
+    { "moneda": "MLC", "nombre": "MLC", "valor": 310, "cambio": -2 }
+  ]
+}

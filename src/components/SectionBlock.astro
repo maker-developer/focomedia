@@ -1,0 +1,118 @@
+---
+import ArticleCard from './ArticleCard.astro';
+import Icon from './Icon.astro';
+import { getSection, type SectionId } from '../config/site';
+import type { Noticia } from '../lib/news';
+
+interface Props {
+  section: SectionId;
+  items: Noticia[];
+  layout?: 'feature' | 'grid' | 'list' | 'column';
+  title?: string;
+}
+const { section, items, layout = 'grid', title } = Astro.props;
+const s = getSection(section);
+const [first, ...rest] = items;
+---
+{items.length > 0 && (
+  <section class:list={['sblock', layout]} style={`--accent:${s.color}`}>
+    <div class="block-head">
+      <h2><a href={`/${s.id}`}>{title ?? s.name}</a></h2>
+      <a class="more" href={`/${s.id}`}>Ver todo <Icon name="arrow" size={14} class="inl" /></a>
+    </div>
+
+    {layout === 'feature' && (
+      <div class="feature-grid">
+        <div class="f-main"><ArticleCard noticia={first} variant="feature" /></div>
+        <div class="f-mid">
+          {rest.slice(0, 2).map((n) => <ArticleCard noticia={n} />)}
+        </div>
+        <div class="f-list">
+          {rest.slice(2, 6).map((n) => <ArticleCard noticia={n} variant="compact" />)}
+        </div>
+      </div>
+    )}
+
+    {layout === 'grid' && (
+      <div class="grid3">
+        {items.slice(0, 3).map((n) => <ArticleCard noticia={n} showDek />)}
+      </div>
+    )}
+
+    {layout === 'list' && (
+      <div class="list">
+        <ArticleCard noticia={first} />
+        {rest.slice(0, 3).map((n) => <ArticleCard noticia={n} variant="horizontal" />)}
+      </div>
+    )}
+
+    {layout === 'column' && (
+      <div class="column">
+        <ArticleCard noticia={first} />
+        {rest.slice(0, 3).map((n) => <ArticleCard noticia={n} variant="compact" />)}
+      </div>
+    )}
+  </section>
+)}
+
+<style>
+  .block-head h2 a:hover {
+    color: var(--accent);
+  }
+  .more :global(.inl) {
+    display: inline;
+    vertical-align: -2px;
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr 1fr;
+    gap: 28px;
+  }
+  .f-mid {
+    display: grid;
+    gap: 24px;
+    align-content: start;
+  }
+  .f-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .f-list > :global(*) {
+    padding: 16px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .f-list > :global(*:first-child) {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+  }
+  .list,
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .list > :global(* + *),
+  .column > :global(* + *) {
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+  }
+  @media (max-width: 1080px) {
+    .feature-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .f-main {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 760px) {
+    .feature-grid,
+    .grid3 {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

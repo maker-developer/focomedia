@@ -1,0 +1,16 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Listing from '../../components/Listing.astro';
+import { getNoticias } from '../../lib/news';
+
+export async function getStaticPaths() {
+  const autores = await getCollection('autores');
+  return autores.map((a) => ({ params: { id: a.id }, props: { autor: a } }));
+}
+const { autor } = Astro.props;
+const items = (await getNoticias()).filter((n) => n.data.autor === autor.id);
+---
+<BaseLayout title={autor.data.nombre} description={autor.data.bio}>
+  <Listing title={autor.data.nombre} eyebrow={autor.data.cargo} description={autor.data.bio} items={items} showTop={false} />
+</BaseLayout>

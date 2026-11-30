@@ -1,0 +1,41 @@
+---
+import BaseLayout from './BaseLayout.astro';
+interface Props {
+  title: string;
+  description: string;
+  eyebrow?: string;
+}
+const { title, description, eyebrow = 'Foco Media' } = Astro.props;
+---
+<BaseLayout title={title} description={description}>
+  <div class="container page">
+    <header>
+      <span class="kicker">{eyebrow}</span>
+      <h1>{title}</h1>
+      <p class="dek">{description}</p>
+    </header>
+    <div class="prose no-dropcap page-body"><slot /></div>
+  </div>
+</BaseLayout>
+<style>
+  .page {
+    max-width: 780px;
+    padding-block: 48px 24px;
+  }
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 28px;
+    margin-bottom: 32px;
+  }
+  h1 {
+    font-size: clamp(38px, 5.5vw, 64px);
+    letter-spacing: -0.03em;
+    font-variation-settings: 'opsz' 144;
+  }
+  header .dek {
+    font-size: 20px;
+  }
+</style>

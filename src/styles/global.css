@@ -1,0 +1,410 @@
+@import '@fontsource-variable/fraunces/opsz.css';
+@import '@fontsource-variable/fraunces/opsz-italic.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/source-serif-4/opsz.css';
+@import '@fontsource-variable/source-serif-4/opsz-italic.css';
+
+/* =========================================================
+   FOCO MEDIA — Sistema visual
+   ========================================================= */
+:root {
+  --paper: #faf8f4;
+  --paper-2: #f2efe8;
+  --card: #ffffff;
+  --ink: #121212;
+  --ink-2: #3b3b3b;
+  --muted: #6d6a64;
+  --rule: #e3ded3;
+  --rule-strong: #121212;
+  --red: #d62828;
+  --red-ink: #b01d1d;
+  --red-soft: #fbe9e7;
+  --band: #121212;
+  --band-ink: #f4f1ea;
+  --band-muted: #a9a49a;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px rgb(0 0 0 / 0.06);
+
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --max: 1280px;
+  --gutter: clamp(16px, 3vw, 32px);
+  --radius: 6px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #0e0e0f;
+    --paper-2: #17171a;
+    --card: #17171a;
+    --ink: #eeebe5;
+    --ink-2: #c9c5bd;
+    --muted: #918c83;
+    --rule: #2a2a2e;
+    --rule-strong: #eeebe5;
+    --red: #ff4a4a;
+    --red-ink: #ff6b6b;
+    --red-soft: #2a1414;
+    --band: #050505;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #0e0e0f;
+  --paper-2: #17171a;
+  --card: #17171a;
+  --ink: #eeebe5;
+  --ink-2: #c9c5bd;
+  --muted: #918c83;
+  --rule: #2a2a2e;
+  --rule-strong: #eeebe5;
+  --red: #ff4a4a;
+  --red-ink: #ff6b6b;
+  --red-soft: #2a1414;
+  --band: #050505;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  scroll-padding-top: 90px;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
+  font-variation-settings: 'opsz' 72;
+}
+p {
+  margin: 0;
+}
+::selection {
+  background: var(--red);
+  color: #fff;
+}
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 14px;
+  border-radius: 4px;
+}
+.skip-link:focus {
+  left: 8px;
+}
+
+/* ---------- Tipografía editorial ---------- */
+.kicker {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--red);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kicker a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kicker .dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+.meta {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.meta strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.dek {
+  font-family: var(--font-serif);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.hl-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1.5px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size 0.25s ease;
+}
+a:hover .hl-link,
+.hl-link:hover {
+  background-size: 100% 1.5px;
+}
+
+/* ---------- Encabezado de bloque ---------- */
+.block-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 3px solid var(--rule-strong);
+  padding-top: 10px;
+  margin-bottom: 20px;
+}
+.block-head h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-variation-settings: 'opsz' 144;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.block-head h2::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent, var(--red));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, var(--red)) 25%, transparent);
+}
+.block-head .more {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.block-head .more:hover {
+  color: var(--red);
+}
+
+/* ---------- Botones ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.btn:hover {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.btn.ghost:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: transparent;
+}
+
+/* ---------- Imagen de artículo ---------- */
+.media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  aspect-ratio: 16 / 10;
+}
+.media > img,
+.media > svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+a:hover .media > img,
+a:hover .media > svg {
+  transform: scale(1.035);
+}
+
+/* ---------- Divisores ---------- */
+.rule {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+/* ---------- Cuerpo del artículo ---------- */
+.prose {
+  font-family: var(--font-serif);
+  font-size: clamp(18px, 1.2vw + 12px, 20px);
+  line-height: 1.72;
+  color: var(--ink);
+}
+.prose > * + * {
+  margin-top: 1.15em;
+}
+.prose h2 {
+  font-size: 1.45em;
+  margin-top: 1.8em;
+  line-height: 1.2;
+}
+.prose h3 {
+  font-size: 1.2em;
+  margin-top: 1.6em;
+}
+.prose a {
+  color: var(--red-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.prose a:hover {
+  text-decoration-thickness: 2px;
+}
+.prose strong {
+  font-weight: 700;
+}
+.prose blockquote {
+  margin: 1.8em 0;
+  padding: 0 0 0 24px;
+  border-left: 4px solid var(--red);
+  font-family: var(--font-display);
+  font-size: 1.3em;
+  line-height: 1.35;
+  font-weight: 500;
+  font-style: italic;
+  font-variation-settings: 'opsz' 72;
+}
+.prose blockquote p {
+  margin: 0;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.3em;
+}
+.prose li + li {
+  margin-top: 0.4em;
+}
+.prose li::marker {
+  color: var(--red);
+}
+.prose img {
+  border-radius: var(--radius);
+  width: 100%;
+}
+.prose hr {
+  border: 0;
+  text-align: center;
+  margin: 2em 0;
+}
+.prose hr::after {
+  content: '● ● ●';
+  color: var(--red);
+  letter-spacing: 0.6em;
+  font-size: 10px;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.prose th {
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+}
+.prose:not(.no-dropcap) > p:first-of-type::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 4.1em;
+  line-height: 0.82;
+  font-weight: 800;
+  padding: 0.06em 0.1em 0 0;
+  color: var(--red);
+  font-variation-settings: 'opsz' 144;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,9 @@
+---
+import { formatDateTime } from '../lib/news';
+interface Props {
+  date: Date;
+  class?: string;
+}
+const { date, class: cls } = Astro.props;
+---
+<time class={cls} datetime={date.toISOString()} data-relative>{formatDateTime(date)}</time>

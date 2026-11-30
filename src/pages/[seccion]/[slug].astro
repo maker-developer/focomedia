@@ -1,0 +1,589 @@
+---
+import { getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Media from '../../components/Media.astro';
+import Kicker from '../../components/Kicker.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import MostRead from '../../components/MostRead.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Icon from '../../components/Icon.astro';
+import {
+  getNoticias,
+  articleUrl,
+  formatDateTime,
+  readingTime,
+  tagSlug,
+  type Noticia,
+} from '../../lib/news';
+import { getSection, SITE } from '../../config/site';
+
+export async function getStaticPaths() {
+  const all = await getNoticias();
+  return all.map((n) => ({
+    params: { seccion: n.data.seccion, slug: n.id },
+    props: { noticia: n },
+  }));
+}
+
+interface Props {
+  noticia: Noticia;
+}
+const { noticia } = Astro.props;
+const d = noticia.data;
+const section = getSection(d.seccion);
+const autor = await getEntry('autores', d.autor);
+const autorNombre = autor?.data.nombre ?? 'Redacción Foco Media';
+const minutes = readingTime(noticia.body);
+const url = new URL(articleUrl(noticia), Astro.site).toString();
+
+// Cuerpo: insertamos un anuncio tras el 3.er párrafo (y otro tras el 9.º en textos largos)
+const html = noticia.rendered?.html ?? '';
+const parts: string[] = [];
+{
+  const re = /<\/p>/g;
+  let count = 0;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    count++;
+    if (count === 3 || count === 9) {
+      parts.push(html.slice(last, m.index + 4));
+      last = m.index + 4;
+    }
+  }
+  parts.push(html.slice(last));
+}
+
+const all = await getNoticias();
+const sameSection = all.filter((n) => n.data.seccion === d.seccion && n.id !== noticia.id);
+const sharedTags = all.filter(
+  (n) => n.id !== noticia.id && n.data.etiquetas.some((t) => d.etiquetas.includes(t)),
+);
+const related = [...new Map([...sharedTags, ...sameSection].map((n) => [n.id, n])).values()].slice(0, 3);
+const more = all.filter((n) => n.id !== noticia.id && !related.some((r) => r.id === n.id)).slice(0, 4);
+const trending = all.filter((n) => n.data.tendencia && n.id !== noticia.id);
+const mostRead = [...trending, ...all.filter((n) => !n.data.tendencia && n.id !== noticia.id)].slice(0, 5);
+
+const imageAbs = d.imagen ? new URL(d.imagen, Astro.site).toString() : new URL('/og-default.png', Astro.site).toString();
+const ld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': d.tipo === 'opinion' ? 'OpinionNewsArticle' : d.tipo === 'analisis' ? 'AnalysisNewsArticle' : 'NewsArticle',
+    headline: d.titulo,
+    description: d.entradilla,
+    image: [imageAbs],
+    datePublished: d.fecha.toISOString(),
+    dateModified: (d.actualizado ?? d.fecha).toISOString(),
+    articleSection: section.name,
+    keywords: d.etiquetas.join(', '),
+    inLanguage: 'es',
+    mainEntityOfPage: url,
+    author: [{ '@type': autor ? 'Person' : 'Organization', name: autorNombre, url: new URL(`/autor/${d.autor}`, Astro.site).toString() }],
+    publisher: {
+      '@type': 'NewsMediaOrganization',
+      name: SITE.name,
+      logo: { '@type': 'ImageObject', url: new URL('/logo.png', Astro.site).toString() },
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Portada', item: Astro.site?.toString() },
+      { '@type': 'ListItem', position: 2, name: section.name, item: new URL(`/${section.id}`, Astro.site).toString() },
+      { '@type': 'ListItem', position: 3, name: d.titulo, item: url },
+    ],
+  },
+];
+---
+<BaseLayout
+  title={d.titulo}
+  description={d.entradilla}
+  image={d.imagen}
+  type="article"
+  current={d.seccion}
+  jsonLd={ld}
+  article={{ published: d.fecha, modified: d.actualizado, section: section.name, tags: d.etiquetas }}
+>
+  <div class="progress" aria-hidden="true"><span data-progress></span></div>
+
+  <article class="article" style={`--accent:${section.color}`}>
+    <header class="container a-head">
+      <nav class="crumbs" aria-label="Ruta">
+        <a href="/">Portada</a><span>/</span><a href={`/${section.id}`}>{section.name}</a>
+      </nav>
+      <Kicker noticia={noticia} />
+      <h1 class:list={{ opinion: d.tipo === 'opinion' }}>{d.titulo}</h1>
+      <p class="dek a-dek">{d.entradilla}</p>
+      <div class="byline">
+        <a class="author" href={`/autor/${d.autor}`}>
+          <span class="avatar" aria-hidden="true">
+            {autor?.data.avatar ? <img src={autor.data.avatar} alt="" /> : autorNombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+          </span>
+          <span>
+            <strong>{autorNombre}</strong>
+            {autor && <small>{autor.data.cargo}</small>}
+          </span>
+        </a>
+        <div class="when meta">
+          {d.lugar && <span class="place"><Icon name="pin" size={13} /> {d.lugar}</span>}
+          <time datetime={d.fecha.toISOString()}>{formatDateTime(d.fecha)}</time>
+          {d.actualizado && <span>· Actualizado {formatDateTime(d.actualizado)}</span>}
+          <span class="rt"><Icon name="clock" size={13} /> {minutes} min de lectura</span>
+        </div>
+        <ShareButtons url={url} title={d.titulo} />
+      </div>
+    </header>
+
+    <figure class="container a-figure">
+      <Media noticia={noticia} ratio="16 / 9" eager />
+      {(d.imagenCredito || d.imagenAlt) && (
+        <figcaption>
+          {d.imagenAlt}
+          {d.imagenCredito && <span class="credit"> · {d.imagenCredito}</span>}
+        </figcaption>
+      )}
+    </figure>
+
+    <div class="container a-layout">
+      <div class="a-main">
+        {d.ejemplo && (
+          <p class="notice demo"><Icon name="info" size={16} /> Artículo de demostración para mostrar el diseño de Foco Media. No es una noticia real.</p>
+        )}
+        <div class="prose">
+          {parts.map((p, i) => (
+            <>
+              <Fragment set:html={p} />
+              {i < parts.length - 1 && <AdSlot placement="inArticle" class="in-article" />}
+            </>
+          ))}
+        </div>
+
+        {d.fuentes.length > 0 && (
+          <section class="sources">
+            <h2>Fuentes</h2>
+            <ul>
+              {d.fuentes.map((f) => (
+                <li>{f.url ? <a href={f.url} target="_blank" rel="noopener nofollow">{f.nombre}</a> : f.nombre}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {d.asistidoPorIA && (
+          <p class="notice ai"><Icon name="sparkle" size={16} /> Este artículo se elaboró con asistencia de herramientas de inteligencia artificial y fue revisado por el equipo editorial de Foco Media, según nuestros <a href="/principios-editoriales">principios editoriales</a>.</p>
+        )}
+
+        {d.etiquetas.length > 0 && (
+          <ul class="tags" aria-label="Etiquetas">
+            {d.etiquetas.map((t) => <li><a href={`/etiqueta/${tagSlug(t)}`}>#{t}</a></li>)}
+          </ul>
+        )}
+
+        <div class="end-share">
+          <span>Comparte esta noticia</span>
+          <ShareButtons url={url} title={d.titulo} />
+        </div>
+
+        {autor && (
+          <aside class="author-box">
+            <span class="avatar lg" aria-hidden="true">
+              {autor.data.avatar ? <img src={autor.data.avatar} alt="" /> : autor.data.nombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+            </span>
+            <div>
+              <a href={`/autor/${d.autor}`}><strong>{autor.data.nombre}</strong></a>
+              <small>{autor.data.cargo}</small>
+              <p>{autor.data.bio}</p>
+            </div>
+          </aside>
+        )}
+
+        <p class="correction">¿Encontraste un error? <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Corrección: ' + d.titulo)}`}>Escríbenos</a> y lo corregiremos.</p>
+      </div>
+
+      <aside class="a-side">
+        {related.length > 0 && (
+          <section class="related">
+            <h2 class="side-h">Relacionadas</h2>
+            {related.map((n) => <ArticleCard noticia={n} variant="horizontal" />)}
+          </section>
+        )}
+        <div class="side-sticky">
+          <AdSlot placement="sidebar" />
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <div class="container after">
+    <div class="after-grid">
+      <section>
+        <div class="block-head" style={`--accent:${section.color}`}>
+          <h2>Más noticias</h2>
+          <a class="more" href={`/${section.id}`}>Más de {section.name}</a>
+        </div>
+        <div class="more-grid">
+          {more.map((n) => <ArticleCard noticia={n} />)}
+        </div>
+      </section>
+      <MostRead items={mostRead} />
+    </div>
+    <div class="nl"><Newsletter /></div>
+  </div>
+</BaseLayout>
+
+<style>
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  .a-head {
+    max-width: 960px;
+    padding-top: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .crumbs {
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    gap: 8px;
+  }
+  .crumbs a:hover {
+    color: var(--red);
+  }
+  h1 {
+    font-size: clamp(32px, 4.6vw, 58px);
+    line-height: 1.03;
+    letter-spacing: -0.028em;
+    font-weight: 750;
+    font-variation-settings: 'opsz' 144;
+    text-wrap: balance;
+  }
+  h1.opinion {
+    font-style: italic;
+    font-weight: 600;
+  }
+  .a-dek {
+    font-size: clamp(19px, 1.6vw, 23px);
+    line-height: 1.42;
+    max-width: 62ch;
+  }
+  .byline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding-block: 14px;
+    margin-top: 8px;
+  }
+  .author {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .author strong {
+    display: block;
+    font-size: 14.5px;
+  }
+  .author small,
+  .author-box small {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .author:hover strong {
+    color: var(--red);
+  }
+  .avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 800;
+    font-size: 14px;
+    overflow: hidden;
+    flex: none;
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .avatar.lg {
+    width: 64px;
+    height: 64px;
+    font-size: 20px;
+  }
+  .when {
+    flex: 1;
+  }
+  .place,
+  .rt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .place {
+    font-weight: 700;
+    color: var(--ink-2);
+    text-transform: uppercase;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+  }
+  .a-figure {
+    max-width: 1160px;
+    margin: 28px auto 0;
+  }
+  .a-figure figcaption {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    line-height: 1.45;
+  }
+  .credit {
+    font-style: italic;
+  }
+  .a-layout {
+    max-width: 1160px;
+    display: grid;
+    grid-template-columns: minmax(0, 700px) 300px;
+    justify-content: space-between;
+    gap: 56px;
+    padding-top: 36px;
+  }
+  .notice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 26px;
+  }
+  .notice :global(svg) {
+    flex: none;
+    margin-top: 2px;
+  }
+  .notice.demo {
+    background: var(--red-soft);
+    color: var(--red-ink);
+  }
+  .notice.ai {
+    background: var(--paper-2);
+    color: var(--ink-2);
+    margin-top: 32px;
+  }
+  .notice a {
+    text-decoration: underline;
+  }
+  .prose :global(.in-article) {
+    margin-block: 2em;
+    padding-block: 12px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .sources {
+    margin-top: 36px;
+    padding: 18px 20px;
+    border-left: 3px solid var(--accent);
+    background: var(--card);
+    border-radius: 0 6px 6px 0;
+  }
+  .sources h2 {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .sources ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14.5px;
+    display: grid;
+    gap: 4px;
+  }
+  .sources a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .tags {
+    list-style: none;
+    padding: 0;
+    margin: 32px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tags a {
+    display: inline-block;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--rule);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: var(--card);
+  }
+  .tags a:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+  .end-share {
+    margin-top: 28px;
+    padding-block: 18px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .author-box {
+    display: flex;
+    gap: 18px;
+    margin-top: 28px;
+    padding: 22px;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+  }
+  .author-box strong {
+    font-size: 16px;
+  }
+  .author-box p {
+    margin-top: 8px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    line-height: 1.55;
+  }
+  .correction {
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .correction a {
+    color: var(--red);
+    font-weight: 600;
+  }
+  .a-side {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+  .side-h {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border-top: 3px solid var(--rule-strong);
+    padding-top: 10px;
+    margin-bottom: 16px;
+  }
+  .related {
+    display: flex;
+    flex-direction: column;
+  }
+  .related > :global(.card + .card) {
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+    margin-top: 16px;
+  }
+  .side-sticky {
+    position: sticky;
+    top: 70px;
+  }
+  .after {
+    margin-top: 72px;
+  }
+  .after-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 48px;
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+  .nl {
+    margin-top: 64px;
+  }
+
+  @media (max-width: 1020px) {
+    .a-layout,
+    .after-grid {
+      grid-template-columns: 1fr;
+    }
+    .a-main {
+      max-width: 700px;
+      margin-inline: auto;
+      width: 100%;
+    }
+    .side-sticky {
+      display: none;
+    }
+  }
+  @media (max-width: 640px) {
+    .a-head {
+      padding-top: 18px;
+    }
+    .byline :global(.share) {
+      width: 100%;
+    }
+    .a-figure {
+      padding-inline: 0;
+    }
+    .a-figure :global(.media) {
+      border-radius: 0;
+    }
+    .a-figure figcaption {
+      padding-inline: var(--gutter);
+    }
+    .more-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-progress]');
+  const body = document.querySelector<HTMLElement>('.a-main');
+  if (bar && body) {
+    const onScroll = () => {
+      const r = body.getBoundingClientRect();
+      const total = r.height - innerHeight * 0.6;
+      const p = Math.min(1, Math.max(0, -r.top / Math.max(1, total)));
+      bar.style.transform = `scaleX(${p})`;
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+</script>
