@@ -202,6 +202,42 @@ Cada `PUT /indicadores` con datos reales (sin `"ejemplo": true`) **también se g
   Consultar lo guardado: `GET /indicadores/historial?moneda=USD&rango=1a`.
 - **Reglas:** solo valores tomados de una fuente verificable, con su fecha y hora reales. **Nunca inventes, estimes ni interpoles puntos** para rellenar huecos: el gráfico muestra los huecos tal cual. Si corriges un dato, reenvía el mismo `moneda` + `fecha` y se sustituye.
 
+## 6b. Datos, gráficos y elecciones
+
+Conjuntos de datos con gráfico interactivo propio (`/datos/<slug>`) que se insertan en cualquier noticia con una línea en el cuerpo: `:::datos <slug>`.
+
+**1. Crear o actualizar la definición** (`tipo`: `serie` · `barras` · `elecciones`):
+```bash
+curl -X POST "$AB_API/datos" -H "Authorization: Bearer $AB_TOKEN" -H "Content-Type: application/json" -d '{
+  "slug": "elecciones-venezuela-2026", "tipo": "elecciones",
+  "titulo": "Elecciones presidenciales en Venezuela", "subtitulo": "Resultados oficiales",
+  "fuente": "CNE, boletín n.º 3", "enDirecto": true,
+  "config": {
+    "umbral": 50,
+    "candidatos": [ { "id": "a", "nombre": "Nombre Apellido", "partido": "Partido" }, … ],
+    "territorios": [ { "id": "zulia", "nombre": "Zulia" }, … ]
+  }
+}'
+```
+`fuente` se guarda internamente; solo se muestra si envías `"mostrarFuente": true`. Colores: se asignan solos con una paleta apta para daltónicos; `color` por candidato solo si es el color oficial del partido.
+
+**2a. Elecciones — enviar cada corte completo** (la página se refresca sola cada 30 s mientras `enDirecto` sea `true`):
+```bash
+curl -X PUT "$AB_API/datos/elecciones-venezuela-2026/resultados" -H "Authorization: Bearer $AB_TOKEN" -H "Content-Type: application/json" -d '{
+  "escrutado": 63.4, "participacion": 58.1, "corte": "2026-07-28T23:40:00-04:00",
+  "total": [ { "id": "a", "votos": 412300 }, … ],
+  "territorios": [ { "id": "zulia", "escrutado": 71, "resultados": [ { "id": "a", "votos": 120000 }, … ] } ],
+  "ganador": null
+}'
+```
+Los % se calculan solos si no los envías. **`ganador` solo cuando la autoridad electoral o la fuente lo declare**, nunca por proyección propia. Al terminar, quita el directo: `POST /datos` con `"enDirecto": false`.
+
+**2b. Barras** (encuestas, comparativas): `PUT /datos/<slug>/resultados` con `{ "items": [ { "id": "a", "etiqueta": "Apagones", "valor": 41.2 }, … ], "nota": "Ficha técnica: encargante, ejecutor, fechas, muestra, margen de error" }`. En encuestas, la ficha técnica en `nota` es obligatoria.
+
+**2c. Series** (varias líneas en el tiempo): define `config.series` (`[{ "id": "apagon", "nombre": "Horas de apagón" }]`) y carga puntos con `POST /datos/<slug>/puntos` `{ "puntos": [ { "serie": "apagon", "x": "2026-11-01", "y": 14.5 }, … ] }` (hasta 5000 por llamada; repite para corregir).
+
+Consultar: `GET /datos` (lista) · `GET /datos/<slug>` · Borrar: `DELETE /datos/<slug>`. Solo datos de fuentes verificables; nunca inventes ni interpoles.
+
 ## 7. Denuncias ciudadanas
 
 Los lectores envían denuncias (texto, lugar y fotos/videos) desde `/denuncias`. Un agente puede revisarlas:

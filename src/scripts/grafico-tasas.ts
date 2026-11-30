@@ -1,3 +1,4 @@
+export {};
 /**
  * Gráfico interactivo de tasas de cambio (SVG propio, sin librerías).
  * - Línea de 2 px con área suave, eje de valores a la derecha, rejilla tenue.

@@ -1,0 +1,80 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../lib/news';
+import { listarDatos } from '../../lib/datos';
+import { registrar } from '../../lib/registro';
+
+const db = getDB(Astro.locals);
+let msg = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const slug = String(f.get('slug') ?? '');
+  if (f.get('accion') === 'borrar' && slug) {
+    await db.batch([db.prepare('DELETE FROM datos_puntos WHERE dato = ?').bind(slug), db.prepare('DELETE FROM datos WHERE slug = ?').bind(slug)]);
+    await registrar(db, { entidad: 'dato', entidad_id: slug, accion: 'borrar', actor: 'panel' });
+    msg = 'Conjunto borrado.';
+  } else if (f.get('accion') === 'directo' && slug) {
+    await db.prepare('UPDATE datos SET en_directo = 1 - en_directo WHERE slug = ?').bind(slug).run();
+    msg = 'Estado «en directo» cambiado.';
+  }
+}
+const datos = await listarDatos(db);
+const TIPO: Record<string, string> = { serie: 'Serie', barras: 'Barras', elecciones: 'Elecciones' };
+---
+<AdminLayout title="Datos" wide>
+  <h1 class="h">Datos y gráficos</h1>
+  <p class="sub">Series, barras y elecciones. Se crean y actualizan por la API (<code>/api/v1/datos</code>). Para meter uno en una noticia, pega su código en el cuerpo.</p>
+  {msg && <p class="flash ok">{msg}</p>}
+  <div class="panel list">
+    <table>
+      <thead><tr><th>Gráfico</th><th>Tipo</th><th>Código para la noticia</th><th>Actualizado</th><th></th></tr></thead>
+      <tbody>
+        {datos.map((d) => (
+          <tr>
+            <td><a href={`/datos/${d.slug}`} target="_blank" rel="noopener" class="tn">{d.titulo}</a>{d.estado !== 'publicado' && <span class="bor"> · borrador</span>}{d.en_directo ? <span class="vivo"> · en directo</span> : null}</td>
+            <td class="nw">{TIPO[d.tipo] ?? d.tipo}</td>
+            <td><code class="cod" data-copiar={`:::datos ${d.slug}`} title="Copiar">:::datos {d.slug}</code></td>
+            <td class="nw">{formatDateTime(new Date(d.actualizado))}</td>
+            <td class="nw acc">
+              {d.tipo === 'elecciones' && (
+                <form method="post"><input type="hidden" name="accion" value="directo" /><input type="hidden" name="slug" value={d.slug} /><button class="btn ghost sm">{d.en_directo ? 'Cerrar directo' : 'En directo'}</button></form>
+              )}
+              <form method="post" class="borrar"><input type="hidden" name="accion" value="borrar" /><input type="hidden" name="slug" value={d.slug} /><button class="btn danger sm">Borrar</button></form>
+            </td>
+          </tr>
+        ))}
+        {datos.length === 0 && <tr><td colspan="5" class="empty">Aún no hay conjuntos de datos.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-copiar]').forEach((c) =>
+    c.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(c.dataset.copiar!);
+        const t = c.textContent;
+        c.textContent = '¡Copiado!';
+        setTimeout(() => (c.textContent = t), 1500);
+      } catch {}
+    }),
+  );
+  document.querySelectorAll<HTMLFormElement>('form.borrar').forEach((f) => f.addEventListener('submit', (e) => !confirm('¿Borrar este conjunto de datos? Los gráficos que lo usen dejarán de verse.') && e.preventDefault()));
+</script>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 16px; max-width: 90ch; }
+  .flash.ok { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; background: #e6f6ec; color: #1e6b3a; font-weight: 600; }
+  .list { padding: 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  .tn { font-weight: 700; color: var(--accent); }
+  .bor { color: var(--muted); font-size: 12.5px; }
+  .vivo { color: var(--red); font-weight: 700; font-size: 12.5px; }
+  .cod { cursor: pointer; background: var(--paper-2); padding: 3px 8px; border-radius: 5px; font-size: 12.5px; }
+  .nw { white-space: nowrap; }
+  .acc { display: flex; gap: 6px; }
+  .btn.sm { padding: 5px 10px; font-size: 12.5px; min-height: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
+</style>

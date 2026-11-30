@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDB } from '../../lib/news';
+import { getDato } from '../../lib/datos';
+
+const d = await getDato(getDB(Astro.locals), Astro.params.slug ?? '');
+if (!d) return Astro.rewrite('/404');
+if (d.enDirecto) Astro.response.headers.set('Cache-Control', 'public, max-age=15');
+---
+<BaseLayout title={d.titulo} description={d.subtitulo ?? d.titulo}>
+  <div class="container datos-pag">
+    <span class="kicker">{d.tipo === 'elecciones' ? 'Elecciones' : 'Datos'}</span>
+    <figure class="dato" data-dato={d.slug} data-json={JSON.stringify(d)}></figure>
+  </div>
+</BaseLayout>
+<script>
+  import '../../scripts/datos';
+</script>
+<style>
+  .datos-pag {
+    max-width: 920px;
+    padding-block: 32px 28px;
+  }
+  .datos-pag .kicker {
+    color: var(--accent);
+  }
+  .datos-pag :global(.dt-tit) {
+    font-size: clamp(24px, 3.4vw, 34px);
+  }
+</style>

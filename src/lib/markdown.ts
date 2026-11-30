@@ -129,8 +129,22 @@ function bloque(tipo: string, args: string, cuerpo: string): string {
   }
 }
 
+/** Gráfico de datos: se dibuja en el navegador (y se actualiza solo si está en directo) */
+const bloqueDatos = (slug: string) =>
+  `<figure class="dato" data-dato="${escapeHtml(slug)}"><a class="dt-enlace" href="/datos/${escapeHtml(slug)}">Ver gráfico</a></figure>`;
+
 export function renderMarkdown(source: string): string {
   const bloques: string[] = [];
+  // :::datos slug   (con o sin ::: de cierre)
+  source = source
+    .replace(/^:::[ \t]*datos[ \t]+([a-z0-9-]{1,80})[ \t]*\n:::[ \t]*$/gim, (_m, slug: string) => {
+      bloques.push(bloqueDatos(slug.toLowerCase()));
+      return `\n\nABNBLOQUE${bloques.length - 1}FIN\n\n`;
+    })
+    .replace(/^:::[ \t]*datos[ \t]+([a-z0-9-]{1,80})[ \t]*$/gim, (_m, slug: string) => {
+      bloques.push(bloqueDatos(slug.toLowerCase()));
+      return `\n\nABNBLOQUE${bloques.length - 1}FIN\n\n`;
+    });
   const conMarcas = source.replace(
     /^:::[ \t]*(claves|contexto|nota|cita|veredicto|galer[ií]a)([^\n]*)\n([\s\S]*?)\n:::[ \t]*$/gim,
     (_m, tipo: string, args: string, cuerpo: string) => {
