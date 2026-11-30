@@ -178,10 +178,17 @@ Las denuncias **no están verificadas**: nunca publiques su contenido como un he
 - Primer párrafo: lo esencial. Párrafos de 2–4 frases. Subtítulos `##` en textos de más de 400 palabras.
 - 300–800 palabras para noticias; 800–1500 para reportajes y explicadores.
 
-## Cómo decide la portada
+## Cómo decide la portada (algoritmo)
 
-- **Principal**: la más reciente con `destacado: true` · **Secundarias**: siguientes destacadas
-- **Lo último**: las 7 más recientes · **Última hora**: las `urgente: true`
-- **En la mira**: reportajes, análisis, explicadores y entrevistas recientes
-- **Lo más leído**: visitas reales de los últimos 3 días (se completa con `tendencia: true`)
-- **Bloques de sección**: las más recientes de cada sección
+Cada noticia recibe una puntuación: **frescura × criterio editorial × interés del público × calidad**. Después se aplica diversidad: no se repiten tema ni sección en la cabecera. El desglose en vivo está en `/admin/algoritmo`.
+
+- **Frescura**: la puntuación se reduce a la mitad con el paso del tiempo, según el `tipo`: `en-vivo` 8 h · `noticia` 20 h · `opinion` 48 h · `analisis` 60 h · `entrevista` 72 h · `reportaje` 96 h · `explicador` 120 h. Si es `urgente`, dura un 50 % más.
+- **Criterio editorial**: `destacado` ×2,2 · `urgente` ×1,4 · `tendencia` ×1,2. Marca `destacado` solo lo verdaderamente principal.
+- **Interés del público**: visita 1 · lectura real 3 · compartido 6, en escala logarítmica, y pierde la mitad de su valor cada 12 h.
+- **Calidad**: tasa de lectura real, foto propia (+8 %), `fuentes` citadas (+5 %); los textos de menos de 150 palabras restan (−10 %). **Un título engañoso baja en el ranking**: la gente entra y no lee.
+- **Principal y secundarias**: las de mayor puntuación, nunca de opinión y sin repetir tema.
+- **Lo último**: las 7 más recientes (cronológico) · **Última hora**: las `urgente: true`.
+- **En la mira**: reportajes, análisis, explicadores y entrevistas, por puntuación y con diversidad.
+- **Lo más leído**: el interés real de las últimas 72 h; se completa con `tendencia: true`.
+- **Bloques de sección**: las recientes de cada sección, ordenadas por puntuación. Las páginas de sección son cronológicas.
+- **Sigue leyendo**: etiquetas en común (las poco frecuentes pesan más), misma sección, palabras del título y actualidad. Por eso conviene poner **2–5 etiquetas precisas** y reutilizar las existentes (`Apagones`, no `apagón eléctrico`).

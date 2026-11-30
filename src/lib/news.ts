@@ -1,3 +1,4 @@
+import { contexto, elegir, palabrasClave, tasaLectura } from './algoritmo';
 import { SITE, type SectionId } from '../config/site';
 
 /* =========================================================
@@ -200,41 +201,84 @@ export async function getNoticia(db: D1Database, slug: string, incluirNoPublicad
   return n;
 }
 
+/**
+ * «Sigue leyendo»: relación temática ponderada.
+ * Etiquetas compartidas (las raras pesan más que las comunes), misma sección,
+ * palabras del título en común, actualidad e interés del público; sin repetir tema entre sí.
+ */
 export async function getRelacionadas(db: D1Database, n: Noticia, limit = 3): Promise<Noticia[]> {
   const now = new Date().toISOString();
+  const hace = (d: number) => new Date(Date.now() - d * 86400_000).toISOString();
   const slugs = n.data.etiquetas.map(tagSlug).filter(Boolean);
-  let rel: Noticia[] = [];
+  const ph = slugs.map(() => '?').join(',');
+  const stmts = [
+    db.prepare(`SELECT ${LIST_COLS} FROM noticias n WHERE n.estado = 'publicado' AND n.fecha <= ? AND n.fecha >= ? AND n.id != ? AND n.seccion = ? ORDER BY n.fecha DESC LIMIT 30`).bind(now, hace(45), n.nid, n.data.seccion),
+    db.prepare(`SELECT COUNT(*) AS c FROM noticias WHERE estado = 'publicado'`),
+  ];
   if (slugs.length) {
-    const { results } = await db
-      .prepare(
-        `SELECT ${LIST_COLS}, COUNT(*) AS score FROM noticias n JOIN noticia_etiquetas e ON e.noticia_id = n.id
-         WHERE n.estado = 'publicado' AND n.fecha <= ? AND n.id != ? AND e.slug IN (${slugs.map(() => '?').join(',')})
-         GROUP BY n.id ORDER BY score DESC, n.fecha DESC LIMIT ?`,
-      )
-      .bind(now, n.nid, ...slugs, limit)
-      .all<Row>();
-    rel = results.map(rowToNoticia);
+    stmts.push(
+      db.prepare(`SELECT ${LIST_COLS} FROM noticias n WHERE n.estado = 'publicado' AND n.fecha <= ? AND n.fecha >= ? AND n.id != ? AND n.id IN (SELECT noticia_id FROM noticia_etiquetas WHERE slug IN (${ph})) ORDER BY n.fecha DESC LIMIT 60`).bind(now, hace(365), n.nid, ...slugs),
+      db.prepare(`SELECT slug, COUNT(*) AS df FROM noticia_etiquetas WHERE slug IN (${ph}) GROUP BY slug`).bind(...slugs),
+    );
   }
+  const [mismaSec, total, porEtiqueta, frecuencias] = await db.batch<Row>(stmts);
+  const N = Math.max(1, Number(total.results[0]?.c ?? 1));
+  const idf = new Map((frecuencias?.results ?? []).map((r) => [String(r.slug), Math.log(1 + N / Math.max(1, Number(r.df)))]));
+  const mias = new Set(slugs);
+  const clave = palabrasClave(n.data.titulo);
+  const cx = await contexto(db);
+
+  const vistos = new Map<number, Noticia>();
+  for (const r of [...(porEtiqueta?.results ?? []), ...mismaSec.results]) {
+    const x = rowToNoticia(r);
+    if (!x.data.ejemplo || n.data.ejemplo) vistos.set(x.nid, x);
+  }
+  const valor = (x: Noticia) => {
+    const tags = x.data.etiquetas.map(tagSlug).filter((t) => mias.has(t));
+    const temas = tags.reduce((s, t) => s + (idf.get(t) ?? 1), 0);
+    const ck = palabrasClave(x.data.titulo);
+    let comunes = 0;
+    for (const w of ck) if (clave.has(w)) comunes++;
+    const titulo = comunes / Math.max(1, Math.min(clave.size, ck.size));
+    const dias = (Date.now() - x.data.fecha.getTime()) / 86400_000;
+    const s = cx.senales.get(x.nid);
+    return (
+      temas +
+      (x.data.seccion === n.data.seccion ? 0.6 : 0) +
+      1.2 * titulo +
+      0.8 * Math.pow(0.5, dias / 14) +
+      0.15 * Math.log2(1 + (s?.interes ?? 0)) +
+      0.3 * (tasaLectura(s) - 0.3)
+    );
+  };
+  const rel = elegir([...vistos.values()], limit, valor, { penalizarSeccion: false });
   if (rel.length < limit) {
-    const more = await listNoticias(db, { seccion: n.data.seccion, excluir: [n.nid, ...rel.map((r) => r.nid)] }, limit - rel.length);
-    rel.push(...more);
+    rel.push(...(await listNoticias(db, { seccion: n.data.seccion, excluir: [n.nid, ...rel.map((r) => r.nid)] }, limit - rel.length)));
   }
   return rel;
 }
 
-/** Lo más leído: visitas reales de los últimos 3 días; se completa con `tendencia` y lo último. */
+/**
+ * Lo más leído: interés real de las últimas 72 h (las lecturas completas y los
+ * compartidos pesan más que una simple visita, y lo antiguo va perdiendo peso).
+ * Se completa con las marcadas como `tendencia` y con lo último.
+ */
 export async function getMasLeidas(db: D1Database, limit = 5, excluir: number[] = []): Promise<Noticia[]> {
-  const desde = new Date(Date.now() - 3 * 86400_000).toISOString().slice(0, 10);
-  const now = new Date().toISOString();
-  const { results } = await db
-    .prepare(
-      `SELECT ${LIST_COLS}, SUM(v.n) AS total FROM vistas v JOIN noticias n ON n.id = v.noticia_id
-       WHERE v.dia >= ? AND n.estado = 'publicado' AND n.fecha <= ?
-       GROUP BY n.id HAVING total >= 5 ORDER BY total DESC LIMIT ?`,
-    )
-    .bind(desde, now, limit + excluir.length)
-    .all<Row>();
-  let out = results.map(rowToNoticia).filter((n) => !excluir.includes(n.nid));
+  const { senales } = await contexto(db);
+  const top = [...senales.entries()]
+    .filter(([id, s]) => s.interes >= 4 && s.vistas >= 3 && !excluir.includes(id))
+    .sort((a, b) => b[1].interes - a[1].interes)
+    .slice(0, limit + 5)
+    .map(([id]) => id);
+  let out: Noticia[] = [];
+  if (top.length) {
+    const { results } = await db
+      .prepare(`SELECT ${LIST_COLS} FROM noticias n WHERE n.id IN (${top.map(() => '?').join(',')}) AND n.estado = 'publicado' AND n.fecha <= ?`)
+      .bind(...top, new Date().toISOString())
+      .all<Row>();
+    const orden = new Map(top.map((id, i) => [id, i]));
+    out = results.map(rowToNoticia).sort((a, b) => (orden.get(a.nid) ?? 0) - (orden.get(b.nid) ?? 0));
+  }
   if (out.length < limit) {
     const ids = [...excluir, ...out.map((n) => n.nid)];
     out.push(...(await listNoticias(db, { tendencia: true, excluir: ids }, limit - out.length)));
@@ -264,13 +308,27 @@ export async function buscar(db: D1Database, q: string, limit = 40): Promise<Not
   const match = terms.map((t) => `"${t}"*`).join(' ');
   const { results } = await db
     .prepare(
-      `SELECT ${LIST_COLS} FROM noticias_fts f JOIN noticias n ON n.id = f.rowid
+      `SELECT ${LIST_COLS}, bm25(noticias_fts, 6.0, 3.0, 1.0, 4.0) AS rel FROM noticias_fts f JOIN noticias n ON n.id = f.rowid
        WHERE noticias_fts MATCH ? AND n.estado = 'publicado' AND n.fecha <= ?
-       ORDER BY bm25(noticias_fts, 6.0, 3.0, 1.0, 4.0), n.fecha DESC LIMIT ?`,
+       ORDER BY rel, n.fecha DESC LIMIT ?`,
     )
-    .bind(match, new Date().toISOString(), limit)
+    .bind(match, new Date().toISOString(), Math.max(limit, 100))
     .all<Row>();
-  return results.map(rowToNoticia);
+  // Relevancia del texto, matizada por la actualidad y el interés real (la relevancia sigue mandando)
+  const cx = await contexto(db);
+  const valor = (r: Row, x: Noticia) => {
+    const dias = (Date.now() - x.data.fecha.getTime()) / 86400_000;
+    const s = cx.senales.get(x.nid);
+    return -Number(r.rel) * (0.55 + 0.45 * Math.pow(0.5, dias / 45)) * (1 + 0.08 * Math.log2(1 + (s?.interes ?? 0)));
+  };
+  return results
+    .map((r) => {
+      const x = rowToNoticia(r);
+      return { x, v: valor(r, x) };
+    })
+    .sort((a, b) => b.v - a.v)
+    .slice(0, limit)
+    .map((o) => o.x);
 }
 
 /** Meses con noticias (para /archivo) */

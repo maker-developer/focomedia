@@ -1,0 +1,112 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, listNoticias, articleUrl, formatDateTime, TIPO_LABEL } from '../../lib/news';
+import { contexto, desglose, PESOS } from '../../lib/algoritmo';
+import { getSection } from '../../config/site';
+
+const db = getDB(Astro.locals);
+const cx = await contexto(db);
+const candidatas = await listNoticias(db, {}, 60);
+const filas = candidatas
+  .map((n) => ({ n, d: desglose(n, cx) }))
+  .sort((a, b) => b.d.total - a.d.total)
+  .slice(0, 40);
+
+const tot = [...cx.senales.values()].reduce(
+  (a, s) => ({ vistas: a.vistas + s.vistas, lecturas: a.lecturas + s.lecturas, compartidos: a.compartidos + s.compartidos }),
+  { vistas: 0, lecturas: 0, compartidos: 0 },
+);
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+const x2 = (x: number) => `×${x.toFixed(2)}`;
+---
+<AdminLayout title="Algoritmo" wide>
+  <h1 class="h">Algoritmo de portada</h1>
+  <p class="sub">
+    Así ordena el sitio las noticias ahora mismo. Cada pieza recibe una puntuación:{" "}
+    <strong>frescura × criterio editorial × interés del público × calidad</strong>, y al elegir la portada se evita repetir tema o sección.
+    «Lo último» y las páginas de sección siguen siendo cronológicas.
+  </p>
+
+  <div class="kpis">
+    <div class="kpi"><b>{tot.vistas.toLocaleString('es')}</b><span>Visitas (72 h)</span></div>
+    <div class="kpi"><b>{tot.lecturas.toLocaleString('es')}</b><span>Lecturas reales (72 h)</span></div>
+    <div class="kpi"><b>{tot.vistas ? pct(tot.lecturas / tot.vistas) : '—'}</b><span>Tasa de lectura</span></div>
+    <div class="kpi"><b>{tot.compartidos.toLocaleString('es')}</b><span>Veces compartido (72 h)</span></div>
+  </div>
+
+  <div class="panel list">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th><th>Noticia</th><th>Puntos</th><th title="Pierde la mitad según su formato: noticia 20 h, reportaje 96 h…">Frescura</th>
+          <th title="Destacado ×2,2 · Urgente ×1,4 · Tendencia ×1,2">Editorial</th><th title="Interés del público frente a la media del sitio">Público</th>
+          <th title="Lectura real, foto, fuentes y extensión">Calidad</th><th>Visitas</th><th>Lecturas</th><th>Compartido</th>
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map(({ n, d }, i) => (
+          <tr>
+            <td class="id">{i + 1}</td>
+            <td class="t">
+              <a href={articleUrl(n)} target="_blank" rel="noopener">{n.data.titulo}</a>
+              <span class="meta">
+                {getSection(n.data.seccion).name} · {TIPO_LABEL[n.data.tipo]} · {formatDateTime(n.data.fecha)}
+                {n.data.destacado && <span class="tag">Destacada</span>}
+                {n.data.urgente && <span class="tag red">Urgente</span>}
+                {d.enAlza && <span class="tag up">▲ En alza</span>}
+              </span>
+            </td>
+            <td class="nw strong">{(d.total * 100).toFixed(0)}</td>
+            <td class="nw">{pct(d.frescura)}</td>
+            <td class="nw">{x2(d.editorial)}</td>
+            <td class="nw">{x2(d.interes)}</td>
+            <td class="nw">{x2(d.calidad)}</td>
+            <td class="nw">{d.senal.vistas}</td>
+            <td class="nw">{d.senal.lecturas} <span class="id">({pct(d.tasa)})</span></td>
+            <td class="nw">{d.senal.compartidos}</td>
+          </tr>
+        ))}
+        {filas.length === 0 && <tr><td colspan="10" class="empty">Aún no hay noticias publicadas.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="panel how">
+    <h2>Cómo funciona</h2>
+    <ul>
+      <li><strong>Frescura:</strong> cada formato envejece a su ritmo. Una noticia pierde la mitad de su peso en 20 h; un análisis en 60 h; un reportaje en 4 días; un explicador en 5. Un directo, en 8 h. Si está marcada como urgente, aguanta un 50 % más.</li>
+      <li><strong>Criterio editorial:</strong> «Destacado» multiplica por 2,2; «Urgente» por 1,4; «Tendencia» por 1,2. Es la forma de decirle al algoritmo qué importa.</li>
+      <li><strong>Interés del público:</strong> visita = {PESOS.vista} punto, lectura real = {PESOS.lectura}, compartido = {PESOS.compartido}. Se cuenta en escala logarítmica y se reduce a la mitad cada 12 h, así que nadie puede inflar una pieza a base de clics.</li>
+      <li><strong>Lectura real:</strong> alguien que pasa un tiempo proporcional a la extensión con la página visible y recorre al menos la mitad del texto. Premia lo que se lee, no lo que se pincha.</li>
+      <li><strong>Calidad:</strong> tasa de lectura (suavizada para que pocas visitas no la distorsionen), foto propia (+8 %), fuentes citadas (+5 %) y piezas demasiado cortas (−10 %).</li>
+      <li><strong>Diversidad:</strong> en la cabecera y en «En la mira» se evita repetir sección y, sobre todo, tema (etiquetas y palabras del título). La opinión nunca abre la portada.</li>
+      <li><strong>Protección:</strong> solo cuentan navegadores reales desde el propio sitio; cada conexión cuenta una vez por artículo cada 6 horas. No se guardan IP ni perfiles: solo cifras por artículo y hora (14 días) y totales diarios.</li>
+    </ul>
+  </section>
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 16px; max-width: 90ch; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+  .kpi b { font-size: 24px; letter-spacing: -0.02em; }
+  .kpi span { font-size: 12.5px; color: var(--muted); }
+  .list { padding: 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .t { min-width: 320px; }
+  .t a { font-weight: 700; display: block; margin-bottom: 3px; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .tag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+  .tag.red { background: var(--red-soft); color: var(--red-ink); }
+  .tag.up { background: #e6f6ec; color: #1e6b3a; }
+  .nw { white-space: nowrap; }
+  .strong { font-weight: 800; }
+  .id { color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
+  .how { margin-top: 16px; }
+  .how h2 { font-size: 18px; margin-bottom: 8px; }
+  .how ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-width: 95ch; line-height: 1.55; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

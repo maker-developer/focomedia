@@ -115,7 +115,7 @@ const ld = [
   article={{ published: d.fecha, modified: d.actualizado, section: section.name, tags: d.etiquetas }}
 >
   <div class="progress" aria-hidden="true"><span data-progress></span></div>
-  <span hidden data-vista={noticia.nid}></span>
+  <span hidden data-vista={noticia.nid} data-palabras={d.palabras}></span>
 
   <article class="article">
     <header class="container a-head">
@@ -567,14 +567,48 @@ const ld = [
     onScroll();
   }
 
-  // Cuenta una visita (para "Lo más leído"), una vez por sesión y artículo
-  const v = document.querySelector<HTMLElement>('[data-vista]')?.dataset.vista;
+  // Señales para el algoritmo: visita, lectura real y compartido (una vez por pestaña y artículo)
+  const marca = document.querySelector<HTMLElement>('[data-vista]');
+  const v = marca?.dataset.vista;
   if (v) {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem('v' + v) === '1';
-      sessionStorage.setItem('v' + v, '1');
-    } catch {}
-    if (!seen) setTimeout(() => navigator.sendBeacon?.('/api/vista', new Blob([v], { type: 'text/plain' })), 3000);
+    const una = (tipo: string) => {
+      try {
+        if (sessionStorage.getItem(tipo + v) === '1') return false;
+        sessionStorage.setItem(tipo + v, '1');
+      } catch {}
+      return true;
+    };
+    const enviar = (tipo: 'v' | 'l' | 'c') => {
+      if (una(tipo)) navigator.sendBeacon?.('/api/vista', new Blob([tipo === 'v' ? v : `${v} ${tipo}`], { type: 'text/plain' }));
+    };
+    setTimeout(() => document.visibilityState === 'visible' && enviar('v'), 3000);
+
+    // Lectura real: tiempo con la página visible + haber recorrido buena parte del texto.
+    // El tiempo mínimo depende de la extensión (35 % de lo que se tarda en leerla, entre 12 y 45 s).
+    const palabras = Number(marca?.dataset.palabras) || 400;
+    const minimo = Math.min(45, Math.max(12, (palabras / 230) * 60 * 0.35)) * 1000;
+    const cuerpo = document.querySelector<HTMLElement>('.a-main');
+    let visible = 0;
+    let desde = document.visibilityState === 'visible' ? performance.now() : 0;
+    let recorrido = 0;
+    const comprobar = () => {
+      const t = visible + (desde ? performance.now() - desde : 0);
+      if (cuerpo) {
+        const r = cuerpo.getBoundingClientRect();
+        recorrido = Math.max(recorrido, Math.min(1, (innerHeight - r.top) / Math.max(1, r.height)));
+      }
+      if ((t >= minimo && recorrido >= 0.5) || (t >= minimo / 2 && recorrido >= 0.9)) {
+        enviar('l');
+        clearInterval(reloj);
+      }
+    };
+    const reloj = setInterval(comprobar, 2000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') desde = performance.now();
+      else if (desde) (visible += performance.now() - desde), (desde = 0);
+    });
+
+    // Compartir: cualquier botón de la barra de compartir
+    document.querySelectorAll('[data-share] a, [data-share] [data-copy]').forEach((el) => el.addEventListener('click', () => enviar('c')));
   }
 </script>

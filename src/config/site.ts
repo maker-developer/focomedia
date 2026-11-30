@@ -47,6 +47,7 @@ export const LEGAL = {
   actualizado: '30 de noviembre de 2026',
   /** Historial de versiones de los textos legales (la más reciente primero) */
   historial: [
+    { version: '2026-11-30 (rev. 2)', resumen: 'Privacidad y cookies: se detalla la medición agregada de lecturas completas y veces compartido que ordena la portada, con sus plazos de conservación.' },
     { version: '2026-11-30', resumen: 'Nueva Política de privacidad (RGPD y CCPA/CPRA), Política de cookies, Términos de uso, Aviso legal y Principios editoriales; registro de consentimiento en denuncias.' },
   ],
 } as const;
