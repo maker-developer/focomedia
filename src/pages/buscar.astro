@@ -154,7 +154,7 @@ const hayFiltros = !!(seccion || tipo || desde);
               <a href={`/etiqueta/${t.slug}`}>
                 <span class="tn">{i + 1}</span>
                 <span class="tb">
-                  <span class="tc">{getSection(t.seccion).name}{t.enAlza && <b class="up"> · ▲ En alza</b>}</span>
+                  <span class="tc">{getSection(t.seccion).name}{t.enAlza && <b class="up" aria-label="En alza"> ▲</b>}</span>
                   <strong>#{t.nombre}</strong>
                   <span class="tc">{t.noticias} {t.noticias === 1 ? 'noticia' : 'noticias'}{t.noticias24 > 0 && ` · ${t.noticias24} hoy`}</span>
                 </span>
