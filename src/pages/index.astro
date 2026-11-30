@@ -627,6 +627,8 @@ const homeLd = {
     .op-grid {
       display: flex;
       overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
       scroll-snap-type: x mandatory;
       gap: 12px;
       margin-inline: calc(-1 * var(--gutter));
