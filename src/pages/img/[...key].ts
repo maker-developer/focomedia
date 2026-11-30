@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 /** Sirve las imágenes guardadas en R2 con caché de larga duración */
 export const GET: APIRoute = async ({ locals, params, request }) => {
   const key = params.key ?? '';
-  if (!/^[\w\-/.]+$/.test(key) || key.includes('..')) return new Response('No encontrado', { status: 404 });
+  if (!/^[\w\-/.]+$/.test(key) || key.includes('..') || key.startsWith('denuncias/')) return new Response('No encontrado', { status: 404 });
   const bucket = locals.runtime.env.IMAGENES;
   const inm = request.headers.get('if-none-match')?.replace(/^W\//, '').replace(/"/g, '');
   const obj = await bucket?.get(key, inm ? { onlyIf: { etagDoesNotMatch: inm } } : undefined);

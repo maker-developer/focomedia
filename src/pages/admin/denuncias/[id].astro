@@ -1,0 +1,148 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../../lib/news';
+import { crearNoticia, EditorError } from '../../../lib/editor';
+import { guardarImagen } from '../../../lib/imagenes';
+import { getDenuncia, actualizarDenuncia, borrarDenuncia, ESTADOS, esImagen, esVideo, tamano, type EstadoDenuncia } from '../../../lib/denuncias';
+
+const db = getDB(Astro.locals);
+const bucket = Astro.locals.runtime.env.IMAGENES;
+const id = Number(Astro.params.id);
+let d = Number.isFinite(id) ? await getDenuncia(db, id) : null;
+if (!d) return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent('Esa denuncia no existe'));
+let error = '';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion') ?? '');
+  const nota = String(f.get('nota') ?? '').trim() || null;
+  try {
+    if (accion === 'borrar') {
+      await borrarDenuncia(db, bucket, d);
+      return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent(`Denuncia #${d.id} borrada`));
+    }
+    if (accion === 'borrador') {
+      // Crea un borrador de noticia a partir de la denuncia (la primera foto pasa a ser pública)
+      let imagen: string | undefined;
+      const foto = d.archivos.find(esImagen);
+      if (foto && bucket) {
+        const obj = await bucket.get(foto.key);
+        if (obj && 'arrayBuffer' in obj) imagen = await guardarImagen(bucket, await obj.arrayBuffer(), foto.tipo, `denuncia-${d.id}`);
+      }
+      const lugar = [d.lugar, d.provincia].filter(Boolean).join(', ');
+      const titulo = d.titulo.length >= 10 ? d.titulo : `${d.titulo} (denuncia ciudadana)`;
+      const entradilla = (d.texto.replace(/\s+/g, ' ').slice(0, 300) + (d.texto.length > 300 ? '…' : '')).padEnd(20, '.');
+      const n = await crearNoticia(
+        db,
+        {
+          titulo: titulo.slice(0, 160),
+          entradilla,
+          seccion: 'cuba',
+          autor: 'redaccion',
+          lugar: d.provincia ?? undefined,
+          imagen,
+          imagenCredito: imagen ? 'Foto: cortesía de un lector' : undefined,
+          etiquetas: ['Denuncia ciudadana'],
+          tipo: 'noticia',
+          destacado: false,
+          urgente: false,
+          tendencia: false,
+          fuentes: [],
+          asistidoPorIA: false,
+          ejemplo: false,
+          estado: 'borrador',
+          cuerpo: `${d.texto}\n\n---\n\n*Denuncia ciudadana recibida el ${formatDateTime(new Date(d.creada))}${lugar ? ' desde ' + lugar : ''}. Pendiente de verificación.*`,
+        },
+        'panel',
+      );
+      await actualizarDenuncia(db, d.id, { estado: 'en-redaccion', noticia_slug: n.id, nota });
+      return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Borrador creado desde la denuncia #' + d.id + '. Revísalo y verifica antes de publicar.')}`);
+    }
+    if (accion in ESTADOS) {
+      await actualizarDenuncia(db, d.id, { estado: accion as EstadoDenuncia, nota });
+      return Astro.redirect(`/admin/denuncias/${d.id}?ok=${encodeURIComponent('Guardado')}`);
+    }
+  } catch (e) {
+    error = e instanceof EditorError ? e.message : 'No se pudo completar la acción';
+  }
+}
+d = (await getDenuncia(db, id))!;
+const ok = Astro.url.searchParams.get('ok');
+---
+<AdminLayout title={`Denuncia #${d.id}`} wide>
+  <a href="/admin/denuncias" class="back">← Denuncias</a>
+  {ok && <p class="flash ok">{ok}</p>}
+  {error && <p class="flash err">{error}</p>}
+  <div class="grid">
+    <article class="panel body">
+      <span class="badge b-borrador">{ESTADOS[d.estado]}</span>
+      <h1>#{d.id} · {d.titulo}</h1>
+      <p class="meta">{formatDateTime(new Date(d.creada))} · {[d.lugar, d.provincia].filter(Boolean).join(', ') || 'Sin lugar indicado'}</p>
+      <div class="texto">{d.texto}</div>
+      {d.archivos.length > 0 && (
+        <div class="files">
+          {d.archivos.map((a) => (
+            <figure>
+              {esImagen(a) ? (
+                <a href={`/admin/archivo/${a.key}`} target="_blank"><img src={`/admin/archivo/${a.key}`} alt={a.nombre} loading="lazy" /></a>
+              ) : esVideo(a) ? (
+                <video src={`/admin/archivo/${a.key}`} controls preload="metadata"></video>
+              ) : (
+                <a class="dl" href={`/admin/archivo/${a.key}`} target="_blank">Descargar</a>
+              )}
+              <figcaption>{a.nombre} · {tamano(a.bytes)}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+    </article>
+    <aside class="side">
+      <div class="panel box">
+        <h3>Remitente</h3>
+        <p><b>Nombre:</b> {d.nombre || '—'}</p>
+        <p><b>Contacto:</b> {d.contacto || '—'}</p>
+        <p><b>Publicar nombre:</b> {d.anonimo ? 'No (anónimo)' : 'Sí'}</p>
+      </div>
+      <form method="post" class="panel box">
+        <h3>Gestión</h3>
+        <label class="field"><span>Nota interna</span><textarea name="nota" rows="3">{d.nota ?? ''}</textarea></label>
+        {d.noticia_slug ? (
+          <a class="btn" href={`/admin/editar/${d.noticia_slug}`}>Abrir borrador de la noticia</a>
+        ) : (
+          <button class="btn" name="accion" value="borrador">Crear borrador de noticia</button>
+        )}
+        <div class="row">
+          <button class="btn ghost" name="accion" value="revisada">Marcar revisada</button>
+          <button class="btn ghost" name="accion" value="descartada">Descartar</button>
+        </div>
+        <button class="btn danger" name="accion" value="borrar" data-confirm="¿Borrar la denuncia y sus archivos para siempre?">Borrar definitivamente</button>
+      </form>
+    </aside>
+  </div>
+</AdminLayout>
+<style>
+  .back { color: var(--muted); font-weight: 600; display: inline-block; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  .body { display: flex; flex-direction: column; gap: 10px; padding: 22px; }
+  .body h1 { font-size: 26px !important; }
+  .body .badge { align-self: flex-start; }
+  .meta { color: var(--muted); font-size: 13.5px; }
+  .texto { white-space: pre-wrap; font-family: var(--font-serif); font-size: 17px; line-height: 1.65; }
+  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-top: 8px; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  figure img, figure video { width: 100%; border-radius: 8px; background: #000; aspect-ratio: 4/3; object-fit: cover; }
+  figcaption { font-size: 12px; color: var(--muted); }
+  .dl { padding: 30px; text-align: center; background: var(--paper-2); border-radius: 8px; }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .box { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+  .box h3 { font-family: var(--font-sans); font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .box p { font-size: 14px; }
+  .box .btn { width: 100%; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+</style>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-confirm]').forEach((b) =>
+    b.addEventListener('click', (e) => { if (!confirm(b.dataset.confirm ?? '¿Seguro?')) e.preventDefault(); }),
+  );
+</script>

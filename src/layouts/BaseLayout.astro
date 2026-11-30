@@ -109,6 +109,9 @@ const ld = [orgLd, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])]
         crossorigin="anonymous"
       />
     )}
+    {ANALYTICS.cfBeacon && (
+      <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: ANALYTICS.cfBeacon })} />
+    )}
     {ANALYTICS.ga4 && (
       <>
         <script async src={`https://www.googletagmanager.com/gtag/js?id=${ANALYTICS.ga4}`} />

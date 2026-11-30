@@ -58,6 +58,8 @@ export const ADS = {
 
 export const ANALYTICS = {
   ga4: import.meta.env.PUBLIC_GA_ID ?? '',
+  /** Cloudflare Web Analytics (sin cookies): token del sitio. Vacío = desactivado. */
+  cfBeacon: import.meta.env.PUBLIC_CF_BEACON ?? '',
 } as const;
 
 export const NEWSLETTER = {
@@ -105,6 +107,7 @@ export function getSection(id: string): Section {
 }
 
 export const FOOTER_LINKS = [
+  { href: '/denuncias', label: 'Envía tu denuncia' },
   { href: '/archivo', label: 'Archivo' },
   { href: '/quienes-somos', label: 'Quiénes somos' },
   { href: '/principios-editoriales', label: 'Principios editoriales' },

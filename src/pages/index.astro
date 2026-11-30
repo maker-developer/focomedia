@@ -184,6 +184,11 @@ const homeLd = {
       </section>
     )}
 
+    <a class="cta-den" href="/denuncias">
+      <span class="cta-t"><b>¿Viste algo?</b> Envíanos tu denuncia, con fotos o videos. Puede ser anónima.</span>
+      <span class="cta-b">Enviar denuncia <Icon name="arrow" size={16} /></span>
+    </a>
+
     <!-- ============ SECCIONES INFERIORES ============ -->
     <div class="four cv-auto">
       {bottom.map(({ s, items }) => <SectionBlock section={s} items={items} layout="column" />)}
@@ -507,6 +512,53 @@ const homeLd = {
     margin-top: auto;
   }
 
+  .cta-den {
+    margin-top: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 10px;
+    background: var(--navy);
+    color: #fff;
+  }
+  .cta-t {
+    font-size: 17px;
+    line-height: 1.4;
+  }
+  .cta-t b {
+    font-family: var(--font-display);
+    font-size: 20px;
+    margin-right: 6px;
+  }
+  .cta-b {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 14px;
+    padding: 10px 16px;
+    border-radius: 999px;
+  }
+  .cta-den:hover .cta-b {
+    background: var(--accent);
+    color: #fff;
+  }
+  @media (max-width: 640px) {
+    .cta-den {
+      flex-direction: column;
+      align-items: flex-start;
+      margin-top: 36px;
+    }
+    .cta-t b {
+      display: block;
+      margin-bottom: 4px;
+    }
+  }
   .four {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

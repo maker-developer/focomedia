@@ -27,5 +27,6 @@ declare namespace App {
 interface ImportMetaEnv {
   readonly PUBLIC_ADSENSE_CLIENT?: string;
   readonly PUBLIC_GA_ID?: string;
+  readonly PUBLIC_CF_BEACON?: string;
   readonly PUBLIC_NEWSLETTER_ACTION?: string;
 }

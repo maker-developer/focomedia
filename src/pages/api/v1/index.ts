@@ -20,6 +20,8 @@ export const GET: APIRoute = async ({ locals }) => {
       'POST /api/v1/imagenes': 'Subir imagen (cuerpo binario o multipart "archivo")',
       'GET|PUT /api/v1/indicadores': 'Tasas de cambio de la portada',
       'GET|POST /api/v1/autores': 'Listar / crear autores',
+      'GET /api/v1/denuncias': 'Denuncias ciudadanas (filtro: estado)',
+      'GET|PATCH /api/v1/denuncias/:id': 'Ver / cambiar estado (?archivo=N descarga un archivo)',
     },
     secciones: SECTIONS.map((s) => ({ id: s.id, nombre: s.name })),
     autores: autores.map((a) => a.id),
