@@ -83,7 +83,7 @@ export const ADS = {
 export const ANALYTICS = {
   ga4: import.meta.env.PUBLIC_GA_ID ?? '',
   /** Cloudflare Web Analytics (sin cookies): token del sitio. Vacío = desactivado. */
-  cfBeacon: import.meta.env.PUBLIC_CF_BEACON ?? '',
+  cfBeacon: import.meta.env.PUBLIC_CF_BEACON || '571b0668e684416f86e6ffd9dd6084c3',
 } as const;
 
 export const NEWSLETTER = {
