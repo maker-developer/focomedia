@@ -144,6 +144,19 @@ curl -X PUT "$AB_API/indicadores" -H "Authorization: Bearer $AB_TOKEN" -H "Conte
 }'
 ```
 
+## 7. Denuncias ciudadanas
+
+Los lectores envían denuncias (texto, lugar y fotos/videos) desde `/denuncias`. Un agente puede revisarlas:
+
+```bash
+GET   /api/v1/denuncias?estado=nueva            # nueva | revisada | en-redaccion | descartada
+GET   /api/v1/denuncias/<id>                    # detalle
+GET   /api/v1/denuncias/<id>?archivo=0          # descarga el archivo 0
+PATCH /api/v1/denuncias/<id>  { "estado": "revisada", "nota": "…" }
+```
+
+Las denuncias **no están verificadas**: nunca publiques su contenido como un hecho sin contrastarlo. No publiques nombres ni datos de contacto de quien denuncia. Los archivos son privados; para usar una foto en una noticia, súbela con `POST /imagenes` y acredítala como «Foto: cortesía de un lector».
+
 ---
 
 ## Reglas editoriales (obligatorias para agentes)

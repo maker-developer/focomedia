@@ -28,5 +28,7 @@ interface ImportMetaEnv {
   readonly PUBLIC_ADSENSE_CLIENT?: string;
   readonly PUBLIC_GA_ID?: string;
   readonly PUBLIC_CF_BEACON?: string;
+  readonly PUBLIC_GOOGLE_SITE_VERIFICATION?: string;
+  readonly PUBLIC_BING_SITE_VERIFICATION?: string;
   readonly PUBLIC_NEWSLETTER_ACTION?: string;
 }
