@@ -1,16 +1,51 @@
 ---
 export const prerender = true;
 import PageLayout from '../layouts/PageLayout.astro';
+import Contacto from '../components/legal/Contacto.astro';
+import { SITE, LEGAL } from '../config/site';
 ---
-<PageLayout title="Política de cookies" description="Qué cookies usamos y cómo puedes gestionarlas." eyebrow="Legal">
-  <p>Una cookie es un pequeño archivo que un sitio web guarda en tu navegador. En Al Blanco News utilizamos:</p>
+<PageLayout title="Política de cookies" description="Qué cookies y tecnologías similares utiliza el Sitio, para qué sirven y cómo puedes gestionarlas." eyebrow="Legal">
+  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+  <p>Las cookies son pequeños archivos que un sitio web guarda en tu navegador. Las «tecnologías similares» (almacenamiento local, caché de la aplicación, píxeles o scripts) cumplen funciones parecidas. Esta política explica cuáles utiliza <strong>{SITE.name}</strong> y cómo controlarlas. Complementa nuestra <a href="/privacidad">Política de privacidad</a>.</p>
+
+  <h2>1. Tecnologías estrictamente necesarias (no requieren consentimiento)</h2>
   <table>
-    <thead><tr><th>Tipo</th><th>Finalidad</th><th>Proveedor</th></tr></thead>
+    <thead><tr><th>Nombre / tecnología</th><th>Proveedor</th><th>Finalidad</th><th>Duración</th></tr></thead>
     <tbody>
-      <tr><td>Técnicas</td><td>Recordar tu preferencia de tema (claro/oscuro)</td><td>Al Blanco News</td></tr>
-      <tr><td>Analíticas</td><td>Medir audiencias de forma agregada</td><td>Google Analytics</td></tr>
-      <tr><td>Publicitarias</td><td>Mostrar y medir anuncios, incluida la publicidad personalizada</td><td>Google AdSense y socios</td></tr>
+      <tr><td><code>ab-theme</code> (almacenamiento local)</td><td>{SITE.name}</td><td>Recordar si prefieres el tema claro u oscuro.</td><td>Hasta que lo borres.</td></tr>
+      <tr><td>Registro de lectura (almacenamiento de sesión)</td><td>{SITE.name}</td><td>Evitar contar dos veces la misma lectura en una visita. No te identifica.</td><td>Hasta cerrar la pestaña.</td></tr>
+      <tr><td>Caché sin conexión (<em>service worker</em>)</td><td>{SITE.name}</td><td>Guardar en tu dispositivo las páginas que ya leíste para poder abrirlas sin internet.</td><td>Hasta que borres los datos del sitio.</td></tr>
+      <tr><td><code>ab_admin</code> (cookie)</td><td>{SITE.name}</td><td>Mantener la sesión del panel editorial. Solo para el equipo de redacción.</td><td>12 horas.</td></tr>
+      <tr><td><code>__cf_bm</code>, <code>cf_clearance</code> (cookies)</td><td>Cloudflare</td><td>Seguridad: distinguir personas de bots y proteger el Sitio frente a ataques. Solo se instalan cuando la protección se activa.</td><td>Desde 30 minutos hasta, como máximo, 1 año.</td></tr>
     </tbody>
   </table>
-  <p>Puedes aceptar, rechazar o configurar las cookies no esenciales desde el aviso de consentimiento, y también bloquearlas o eliminarlas desde la configuración de tu navegador.</p>
+
+  <h2>2. Estadísticas</h2>
+  <p>Contamos las lecturas de cada artículo de forma agregada en nuestros propios servidores, sin cookies y sin identificarte. Si activamos Cloudflare Web Analytics, este servicio tampoco utiliza cookies ni rastrea a los usuarios entre sitios.</p>
+
+  <h2>3. Publicidad (requieren consentimiento en el EEE, Reino Unido y Suiza)</h2>
+  <p>Utilizamos <strong>Google AdSense</strong>. Google y sus socios publicitarios pueden usar cookies e identificadores (por ejemplo, <code>__gads</code>, <code>__gpi</code>, <code>__eoi</code>, <code>IDE</code>, <code>NID</code>, <code>DSID</code> y otros) para mostrar anuncios, limitar las veces que ves un mismo anuncio, medir resultados, prevenir el fraude y, si lo aceptas, mostrarte anuncios personalizados según tu navegación. La duración varía entre la sesión y 13 meses según la cookie.</p>
+  <p>A los visitantes del Espacio Económico Europeo, el Reino Unido y Suiza se les muestra un aviso de consentimiento, gestionado por una plataforma certificada por Google, antes de instalar cookies publicitarias no necesarias. Puedes cambiar tu decisión en cualquier momento desde el enlace de privacidad que aparece en ese aviso.</p>
+  <p>Más información y control:</p>
+  <ul>
+    <li><a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">Cómo utiliza Google las cookies en publicidad</a></li>
+    <li><a href="https://adssettings.google.com" target="_blank" rel="noopener">Configuración de anuncios de Google</a></li>
+    <li><a href="https://optout.aboutads.info" target="_blank" rel="noopener">Exclusión de publicidad basada en intereses (DAA)</a> y <a href="https://www.youronlinechoices.eu" target="_blank" rel="noopener">Your Online Choices (UE)</a></li>
+  </ul>
+
+  <h2>4. Redes sociales</h2>
+  <p>Los botones para compartir de {SITE.name} son enlaces simples: no cargan código de las redes sociales hasta que haces clic. Al usarlos, la red social correspondiente puede tratar tus datos según su propia política.</p>
+
+  <h2>5. Cómo gestionar o eliminar las cookies</h2>
+  <p>Además del aviso de consentimiento, puedes bloquear o eliminar cookies y datos del sitio desde la configuración de tu navegador:</p>
+  <ul>
+    <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener">Google Chrome</a></li>
+    <li><a href="https://support.apple.com/es-es/guide/safari/sfri11471/mac" target="_blank" rel="noopener">Safari (Mac)</a> y <a href="https://support.apple.com/es-es/105082" target="_blank" rel="noopener">Safari (iPhone y iPad)</a></li>
+    <li><a href="https://support.mozilla.org/es/kb/Borrar%20cookies" target="_blank" rel="noopener">Mozilla Firefox</a></li>
+    <li><a href="https://support.microsoft.com/es-es/microsoft-edge" target="_blank" rel="noopener">Microsoft Edge</a></li>
+  </ul>
+  <p>Si bloqueas las tecnologías necesarias, algunas funciones (como el tema oscuro o la lectura sin conexión) pueden no funcionar.</p>
+
+  <h2>6. Contacto y cambios</h2>
+  <p>Para cualquier duda sobre esta política, contáctanos mediante <Contacto asunto="Cookies" />. Actualizaremos esta página cuando cambien las tecnologías que utilizamos.</p>
 </PageLayout>

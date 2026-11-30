@@ -1,0 +1,13 @@
+---
+/** Vía de contacto oficial para asuntos legales y de privacidad */
+import { SITE } from '../../config/site';
+interface Props {
+  asunto?: string;
+}
+const { asunto } = Astro.props;
+---
+{SITE.email ? (
+  <a href={`mailto:${SITE.email}${asunto ? `?subject=${encodeURIComponent(asunto)}` : ''}`}>{SITE.email}</a>
+) : (
+  <>mensaje directo a nuestra cuenta oficial de X, <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>
+)}

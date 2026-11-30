@@ -2,7 +2,7 @@ import type { APIContext } from 'astro';
 import { getDB } from '../../lib/news';
 import { SECTIONS } from '../../config/site';
 
-const STATIC = ['/', '/ultimas', '/archivo', '/quienes-somos', '/principios-editoriales', '/contacto', '/publicidad', '/privacidad', '/cookies', '/aviso-legal'];
+const STATIC = ['/', '/ultimas', '/archivo', '/quienes-somos', '/principios-editoriales', '/contacto', '/publicidad', '/privacidad', '/cookies', '/aviso-legal', '/terminos', '/denuncias'];
 
 export async function GET({ site, locals, params }: APIContext) {
   const abs = (p: string) => new URL(p, site).toString();

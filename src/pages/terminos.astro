@@ -1,0 +1,79 @@
+---
+export const prerender = true;
+import PageLayout from '../layouts/PageLayout.astro';
+import Contacto from '../components/legal/Contacto.astro';
+import Titular from '../components/legal/Titular.astro';
+import { SITE, LEGAL } from '../config/site';
+---
+<PageLayout title="Términos de uso" description="Condiciones que regulan el acceso y el uso de Al Blanco News, incluido el envío de denuncias y materiales." eyebrow="Legal">
+  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+
+  <h2>1. Objeto y aceptación</h2>
+  <p>Estos Términos de uso (los «Términos») regulan el acceso y el uso del sitio web <strong>alblanconews.com</strong> y de sus servicios (el «Sitio»), cuyo titular es <Titular /> («{SITE.name}», «nosotros»). Al acceder al Sitio o utilizarlo aceptas estos Términos, junto con la <a href="/privacidad">Política de privacidad</a> y la <a href="/cookies">Política de cookies</a>. Si no estás de acuerdo, no utilices el Sitio.</p>
+
+  <h2>2. Naturaleza del servicio</h2>
+  <p>{SITE.name} es un medio de comunicación digital que publica noticias, análisis, reportajes y opinión. El acceso a los contenidos es gratuito y se financia, entre otras vías, con publicidad. Podemos modificar, suspender o interrumpir total o parcialmente el Sitio en cualquier momento.</p>
+
+  <h2>3. Uso permitido</h2>
+  <p>Te comprometes a usar el Sitio de forma lícita y de buena fe. En particular, no debes:</p>
+  <ul>
+    <li>Utilizar el Sitio con fines ilícitos o contrarios a estos Términos, o de forma que pueda dañar su funcionamiento.</li>
+    <li>Intentar acceder sin autorización al panel editorial, a la API, a otros sistemas o a datos de terceros.</li>
+    <li>Extraer contenidos de forma masiva o automatizada (<em>scraping</em>), salvo mediante los canales de sindicación habilitados (por ejemplo, el RSS) y respetando el apartado 5.</li>
+    <li>Interferir en la publicidad o en las medidas de seguridad del Sitio, o generar tráfico artificial.</li>
+    <li>Enviar contenidos falsos, difamatorios, que vulneren derechos de terceros, que inciten al odio o a la violencia, o que contengan programas maliciosos.</li>
+  </ul>
+
+  <h2>4. Propiedad intelectual de {SITE.name}</h2>
+  <p>Los textos, el diseño, los logotipos, la marca, las ilustraciones y el resto de elementos del Sitio son propiedad de {SITE.name} o de sus licenciantes y están protegidos por la legislación de propiedad intelectual e industrial. Quedan reservados todos los derechos.</p>
+  <p>Se permite citar fragmentos breves de nuestros artículos con fines de información, comentario o crítica, indicando la fuente ({SITE.name}) e incluyendo un enlace al artículo original. Cualquier otra reproducción, distribución, comunicación pública o transformación total o parcial requiere nuestra autorización previa y por escrito.</p>
+  <p>Algunas imágenes pertenecen a terceros y se utilizan con su licencia (por ejemplo, Creative Commons) o autorización. Su crédito figura junto a cada imagen y su uso por terceros se rige por la licencia correspondiente.</p>
+
+  <h2>5. Contenidos enviados por los usuarios (denuncias y materiales)</h2>
+  <p>Mediante el formulario de denuncias puedes enviarnos textos, fotografías, videos y otra información (el «Material»). Al enviarlo:</p>
+  <ul>
+    <li><strong>Declaras</strong> que eres el autor del Material o que cuentas con los derechos y permisos necesarios, que la información es veraz según tu leal saber y entender, y que su envío no vulnera la ley ni derechos de terceros (honor, intimidad, propia imagen o propiedad intelectual).</li>
+    <li><strong>Concedes</strong> a {SITE.name}, de forma gratuita, no exclusiva, para todo el mundo y por el plazo máximo de protección de los derechos, una licencia para reproducir, editar, adaptar, traducir, publicar y comunicar públicamente el Material, total o parcialmente, en el Sitio, en sus perfiles en redes sociales y en otros medios, con fines periodísticos. Conservas la titularidad de tus derechos y puedes seguir usando tu Material.</li>
+    <li><strong>Aceptas</strong> que no estamos obligados a publicar el Material, que podemos verificarlo, editarlo o combinarlo con otras fuentes, y que no te corresponde remuneración por su uso, salvo acuerdo expreso.</li>
+    <li>Por defecto <strong>no publicamos tu nombre</strong>. Si nos autorizas, podremos acreditarte como autor. El tratamiento de tus datos se rige por la <a href="/privacidad">Política de privacidad</a>, incluida la protección de fuentes.</li>
+  </ul>
+  <p>Puedes pedir que no usemos un Material que aún no hayamos publicado contactándonos mediante <Contacto asunto="Retirada de material enviado" />.</p>
+
+  <h2>6. Exactitud de la información y exención de responsabilidad</h2>
+  <p>Trabajamos para que la información publicada sea veraz y esté contrastada, y la corregimos cuando detectamos errores (ver nuestros <a href="/principios-editoriales">Principios editoriales</a>). No obstante, los contenidos se ofrecen con fines informativos generales y <strong>no constituyen asesoramiento legal, migratorio, financiero, médico ni de ningún otro tipo profesional</strong>. Antes de tomar decisiones, consulta a un profesional cualificado y a las fuentes oficiales. Las tasas de cambio y otros indicadores son orientativos.</p>
+  <p>Los artículos de opinión expresan el punto de vista de sus autores y no necesariamente el de {SITE.name}.</p>
+
+  <h2>7. Enlaces y servicios de terceros</h2>
+  <p>El Sitio puede contener enlaces a sitios de terceros y anuncios de anunciantes. No controlamos esos sitios ni respondemos de sus contenidos, productos o políticas. La inclusión de un anuncio no implica recomendación por nuestra parte.</p>
+
+  <h2>8. Reclamaciones por derechos de autor y contenidos ilícitos</h2>
+  <p>Respetamos los derechos de propiedad intelectual. Si consideras que algún contenido del Sitio infringe tus derechos o es ilícito, envíanos una notificación mediante <Contacto asunto="Reclamación de derechos o contenido ilícito" /> que incluya:</p>
+  <ol>
+    <li>Tu nombre, datos de contacto y, si actúas en nombre de otra persona, tu representación.</li>
+    <li>La identificación de la obra o el derecho que consideras vulnerado.</li>
+    <li>La dirección web (URL) exacta del contenido.</li>
+    <li>Una declaración de buena fe de que el uso no está autorizado por el titular, su agente o la ley.</li>
+    <li>Una declaración de que la información de la notificación es exacta y de que eres el titular del derecho o estás autorizado para actuar en su nombre, junto con tu firma física o electrónica.</li>
+  </ol>
+  <p>Revisaremos cada notificación con diligencia y, si procede, retiraremos o deshabilitaremos el acceso al contenido. Si se retira un contenido que nos enviaste, podrás presentar una contranotificación por la misma vía. Las notificaciones manifiestamente infundadas o de mala fe pueden generar responsabilidad.</p>
+
+  <h2>9. Limitación de responsabilidad</h2>
+  <p>En la medida máxima permitida por la ley aplicable, {SITE.name} no será responsable de daños indirectos, incidentales, especiales o consecuentes, ni de la pérdida de beneficios, datos u oportunidades, derivados del uso del Sitio o de la imposibilidad de usarlo, de interrupciones o errores técnicos, de la actuación de terceros o del uso que hagas de la información publicada. El Sitio se ofrece «tal cual» y «según disponibilidad». Nada de lo dispuesto en estos Términos limita la responsabilidad que no pueda limitarse conforme a la ley, ni los derechos que te correspondan como consumidor.</p>
+
+  <h2>10. Indemnidad</h2>
+  <p>Te comprometes a mantener indemne a {SITE.name} frente a reclamaciones de terceros derivadas del Material que envíes o del incumplimiento de estos Términos por tu parte, en la medida permitida por la ley.</p>
+
+  <h2>11. Modificaciones</h2>
+  <p>Podemos modificar estos Términos para adaptarlos a cambios legales, técnicos o del servicio. La versión vigente es la publicada en esta página, con su fecha. El uso del Sitio tras la publicación de los cambios implica su aceptación.</p>
+
+  <h2>12. Ley aplicable y jurisdicción</h2>
+  {LEGAL.jurisdiccion ? (
+    <p>Estos Términos se rigen por las leyes de {LEGAL.jurisdiccion}. Para cualquier controversia, las partes se someten a los juzgados y tribunales competentes de dicha jurisdicción, sin perjuicio de los derechos que la normativa de protección de los consumidores reconozca a los usuarios para litigar en su domicilio.</p>
+  ) : (
+    <p>Estos Términos se rigen por la legislación aplicable al domicilio del titular del Sitio. Para cualquier controversia, las partes se someten a los juzgados y tribunales competentes de dicho domicilio, sin perjuicio de los derechos que la normativa de protección de los consumidores reconozca a los usuarios para litigar en su propio domicilio.</p>
+  )}
+  <p>Si alguna cláusula se declara nula o inaplicable, las demás conservarán su validez. Que no exijamos el cumplimiento de alguna disposición no implica renunciar a ella.</p>
+
+  <h2>13. Contacto</h2>
+  <p>Para cualquier cuestión relativa a estos Términos, contáctanos mediante <Contacto asunto="Términos de uso" />.</p>
+</PageLayout>

@@ -28,6 +28,23 @@ export const SITE = {
 } as const;
 
 /** Publicidad (Google AdSense) — se configura con variables de entorno. */
+/**
+ * Datos legales del titular (aparecen en Aviso legal, Privacidad y Términos).
+ * Rellena estos campos: los textos legales se adaptan solos.
+ */
+export const LEGAL = {
+  /** Nombre de la persona física o empresa titular del sitio, p. ej. «Alejandro …» o «Al Blanco Media LLC» */
+  titular: '',
+  /** Identificación fiscal opcional (EIN, NIF…) */
+  idFiscal: '',
+  /** Domicilio a efectos de notificaciones (opcional) */
+  domicilio: '',
+  /** País/estado cuya ley rige los términos, p. ej. «el Estado de Florida (Estados Unidos)» */
+  jurisdiccion: '',
+  /** Fecha de la versión vigente de los textos legales */
+  actualizado: '30 de noviembre de 2026',
+} as const;
+
 /** Redes con enlace configurado, en orden de aparición */
 export const SOCIAL_LINKS = (
   [
@@ -116,4 +133,5 @@ export const FOOTER_LINKS = [
   { href: '/privacidad', label: 'Privacidad' },
   { href: '/cookies', label: 'Cookies' },
   { href: '/aviso-legal', label: 'Aviso legal' },
+  { href: '/terminos', label: 'Términos de uso' },
 ];

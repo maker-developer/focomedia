@@ -1,13 +1,31 @@
 ---
 export const prerender = true;
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE } from '../config/site';
+import Contacto from '../components/legal/Contacto.astro';
+import { SITE, LEGAL } from '../config/site';
 ---
-<PageLayout title="Aviso legal" description="Condiciones de uso del sitio web de Al Blanco News." eyebrow="Legal">
-  <h2>Titularidad</h2>
-  <p>Este sitio web es propiedad de {SITE.name}. Contacto: {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}.</p>
-  <h2>Propiedad intelectual</h2>
-  <p>Los textos, diseños, logotipos e ilustraciones de este sitio pertenecen a {SITE.name} o a sus autores. Se permite citar fragmentos con enlace a la fuente original. Para reproducir contenidos completos, solicita autorización.</p>
-  <h2>Responsabilidad</h2>
-  <p>{SITE.name} no se hace responsable de los contenidos de sitios externos enlazados ni de las opiniones expresadas por columnistas y colaboradores.</p>
+<PageLayout title="Aviso legal" description="Identificación del titular de Al Blanco News y condiciones generales del sitio web." eyebrow="Legal">
+  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+
+  <h2>1. Datos identificativos</h2>
+  <ul>
+    <li><strong>Medio:</strong> {SITE.name}</li>
+    <li><strong>Sitio web:</strong> https://alblanconews.com</li>
+    {LEGAL.titular && <li><strong>Titular:</strong> {LEGAL.titular}</li>}
+    {LEGAL.idFiscal && <li><strong>Identificación fiscal:</strong> {LEGAL.idFiscal}</li>}
+    {LEGAL.domicilio && <li><strong>Domicilio:</strong> {LEGAL.domicilio}</li>}
+    <li><strong>Contacto:</strong> <Contacto asunto="Aviso legal" /></li>
+  </ul>
+
+  <h2>2. Condiciones de uso</h2>
+  <p>El acceso al Sitio y su uso se rigen por los <a href="/terminos">Términos de uso</a>, la <a href="/privacidad">Política de privacidad</a> y la <a href="/cookies">Política de cookies</a>, que el usuario acepta al navegar por el Sitio.</p>
+
+  <h2>3. Propiedad intelectual e industrial</h2>
+  <p>Todos los contenidos del Sitio (textos, diseño, logotipos, marca «{SITE.name}», ilustraciones y código) son titularidad de {SITE.name} o de sus licenciantes y están protegidos por la legislación de propiedad intelectual e industrial. Las condiciones de cita y reutilización se detallan en los <a href="/terminos">Términos de uso</a>.</p>
+
+  <h2>4. Responsabilidad editorial</h2>
+  <p>{SITE.name} actúa conforme a sus <a href="/principios-editoriales">Principios editoriales</a>. Las opiniones expresadas en los artículos de opinión corresponden a sus autores. {SITE.name} no se hace responsable de los contenidos de sitios web de terceros enlazados ni de los anuncios publicitarios de terceros.</p>
+
+  <h2>5. Derecho de rectificación y correcciones</h2>
+  <p>Cualquier persona que considere inexacta una información publicada que le afecte puede solicitar su rectificación mediante <Contacto asunto="Solicitud de rectificación" />, aportando los datos que la fundamenten. Atenderemos las solicitudes con diligencia y, cuando proceda, publicaremos la corrección indicando la fecha de actualización.</p>
 </PageLayout>

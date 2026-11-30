@@ -1,0 +1,5 @@
+---
+/** Identificación del titular para los textos legales */
+import { SITE, LEGAL } from '../../config/site';
+---
+{LEGAL.titular ? <><strong>{LEGAL.titular}</strong>{LEGAL.idFiscal && <> ({LEGAL.idFiscal})</>}, titular del medio <strong>{SITE.name}</strong></> : <>el titular del medio <strong>{SITE.name}</strong></>}

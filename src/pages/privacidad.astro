@@ -1,24 +1,107 @@
 ---
 export const prerender = true;
 import PageLayout from '../layouts/PageLayout.astro';
-import { SITE } from '../config/site';
+import Contacto from '../components/legal/Contacto.astro';
+import Titular from '../components/legal/Titular.astro';
+import { SITE, LEGAL } from '../config/site';
 ---
-<PageLayout title="Política de privacidad" description="Cómo recopilamos, usamos y protegemos tu información." eyebrow="Legal">
-  <p><em>Última actualización: 30 de noviembre de 2026.</em></p>
-  <h2>Responsable</h2>
-  <p>{SITE.name} ("nosotros") es responsable del tratamiento de los datos recogidos en este sitio. Contacto: {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}.</p>
-  <h2>Datos que recopilamos</h2>
+<PageLayout title="Política de privacidad" description="Qué datos tratamos, para qué, con qué base legal, durante cuánto tiempo y cuáles son tus derechos." eyebrow="Legal">
+  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+  <p>Esta Política de privacidad explica cómo se tratan los datos personales de las personas que visitan <strong>alblanconews.com</strong> (el «Sitio») o se comunican con {SITE.name}. Se ha redactado teniendo en cuenta el Reglamento (UE) 2016/679 General de Protección de Datos («RGPD»), la normativa de protección de datos del Reino Unido, la Ley de Privacidad del Consumidor de California y su reforma («CCPA/CPRA») y otras normas aplicables. Te recomendamos leerla junto con nuestra <a href="/cookies">Política de cookies</a> y nuestros <a href="/terminos">Términos de uso</a>.</p>
+
+  <h2>1. Responsable del tratamiento</h2>
+  <p>El responsable del tratamiento es <Titular />{LEGAL.domicilio && <>, con domicilio en {LEGAL.domicilio}</>} («{SITE.name}», «nosotros»). Para cualquier cuestión sobre privacidad puedes contactarnos mediante <Contacto asunto="Privacidad" />.</p>
+
+  <h2>2. Principio general: el Sitio se puede leer sin registrarse</h2>
+  <p>No es necesario crear una cuenta ni facilitar datos personales para leer {SITE.name}. Solo tratamos los datos imprescindibles para que el Sitio funcione, sea seguro y pueda financiarse con publicidad, y los que tú decides enviarnos.</p>
+
+  <h2>3. Qué datos tratamos, para qué y con qué base legal</h2>
+  <table>
+    <thead><tr><th>Datos</th><th>Finalidad</th><th>Base legal (RGPD)</th><th>Conservación</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Datos técnicos de conexión</strong>: dirección IP, navegador, sistema operativo, página solicitada, fecha y hora.</td>
+        <td>Entregar las páginas, proteger el Sitio frente a ataques y abusos, y diagnosticar errores.</td>
+        <td>Interés legítimo en la seguridad y el funcionamiento del servicio (art. 6.1.f).</td>
+        <td>Registros temporales de nuestro proveedor de infraestructura, según sus plazos estándar.</td>
+      </tr>
+      <tr>
+        <td><strong>Estadísticas de lectura agregadas</strong>: número de lecturas por artículo y día, sin identificar a la persona.</td>
+        <td>Saber qué contenidos interesan y elaborar la sección «Lo más leído».</td>
+        <td>Interés legítimo (art. 6.1.f). No se crean perfiles individuales.</td>
+        <td>Indefinida, al tratarse de cifras agregadas que no identifican a nadie.</td>
+      </tr>
+      <tr>
+        <td><strong>Preferencias guardadas en tu dispositivo</strong>: tema claro u oscuro y copia de páginas para lectura sin conexión.</td>
+        <td>Recordar tus preferencias y permitir leer sin conexión las páginas ya visitadas.</td>
+        <td>Necesidad técnica para prestar el servicio que solicitas (art. 6.1.b) e interés legítimo.</td>
+        <td>Hasta que borres los datos del sitio en tu navegador.</td>
+      </tr>
+      <tr>
+        <td><strong>Publicidad</strong>: identificadores de cookies o del dispositivo, IP e información de navegación tratados por Google y sus socios.</td>
+        <td>Mostrar anuncios, medir su rendimiento, prevenir el fraude y, si lo aceptas, personalizarlos.</td>
+        <td>Consentimiento (art. 6.1.a) para la publicidad personalizada en el EEE, Reino Unido y Suiza; interés legítimo para la publicidad no personalizada y la prevención del fraude.</td>
+        <td>Según las políticas de Google y de cada socio publicitario.</td>
+      </tr>
+      <tr>
+        <td><strong>Denuncias ciudadanas</strong>: el relato, la provincia y el lugar, los archivos adjuntos (fotos y videos) y, si decides darlos, tu nombre y un medio de contacto.</td>
+        <td>Evaluar, verificar y, en su caso, informar sobre los hechos denunciados, y contactarte si es necesario.</td>
+        <td>Tu consentimiento (art. 6.1.a), que prestas al enviar el formulario, y el ejercicio de la libertad de información (art. 85 RGPD).</td>
+        <td>Hasta 24 meses desde su recepción, o el tiempo necesario si el material se usa en una publicación o existe una obligación legal. Puedes pedir su supresión antes.</td>
+      </tr>
+      <tr>
+        <td><strong>Huella antiabuso</strong> del formulario de denuncias: un código irreversible derivado de la IP (no la IP).</td>
+        <td>Limitar el número de envíos diarios y evitar el spam.</td>
+        <td>Interés legítimo en la seguridad del servicio (art. 6.1.f).</td>
+        <td>Se conserva junto a la denuncia y se elimina con ella.</td>
+      </tr>
+      <tr>
+        <td><strong>Comunicaciones contigo</strong>: lo que nos escribas por nuestros canales de contacto.</td>
+        <td>Responder a tus consultas, correcciones o reclamaciones.</td>
+        <td>Interés legítimo y, en su caso, aplicación de medidas precontractuales o contractuales.</td>
+        <td>El tiempo necesario para atender la consulta y, después, el plazo de prescripción de posibles responsabilidades.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>No tomamos decisiones basadas únicamente en tratamientos automatizados que produzcan efectos jurídicos sobre ti.</p>
+
+  <h2>4. Protección de las fuentes periodísticas</h2>
+  <p>Quien nos envía información puede hacerlo de forma anónima. Si nos facilitas tu identidad, la trataremos de forma confidencial: <strong>no publicamos el nombre ni los datos de contacto de una fuente sin su autorización expresa</strong> y solo los comunicaremos a terceros cuando una orden judicial o una obligación legal ineludible nos lo exija, en la medida en que la ley aplicable no nos permita ampararnos en el secreto profesional. Te recomendamos no enviar datos que puedan identificarte si no es necesario y retirar de las fotos y videos los metadatos de ubicación cuando tu seguridad pueda estar en riesgo.</p>
+
+  <h2>5. Destinatarios y encargados del tratamiento</h2>
+  <p>No vendemos tus datos personales. Para operar el Sitio recurrimos a proveedores que actúan como encargados del tratamiento o, en el caso de la publicidad, como responsables independientes:</p>
   <ul>
-    <li><strong>Boletín:</strong> tu correo electrónico, si te suscribes voluntariamente.</li>
-    <li><strong>Datos de navegación:</strong> dirección IP, tipo de dispositivo, páginas visitadas, recopilados mediante cookies propias y de terceros.</li>
+    <li><strong>Cloudflare, Inc.</strong>: alojamiento, red de distribución de contenidos, base de datos, almacenamiento de archivos, seguridad y, en su caso, estadísticas sin cookies.</li>
+    <li><strong>Google LLC / Google Ireland Ltd.</strong>: servicio publicitario Google AdSense y gestión del consentimiento. Más información en <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">cómo usa Google la información de los sitios que utilizan sus servicios</a>.</li>
+    <li><strong>Plataformas de redes sociales</strong> (por ejemplo, X): solo si utilizas los botones para compartir; en ese caso la plataforma trata tus datos conforme a su propia política.</li>
+    <li><strong>Autoridades</strong>: cuando exista una obligación legal, con las salvaguardas descritas en el apartado 4.</li>
   </ul>
-  <h2>Publicidad de terceros (Google AdSense)</h2>
-  <p>Utilizamos Google AdSense para mostrar anuncios. Google y sus socios utilizan cookies para mostrar anuncios basados en tus visitas anteriores a este y otros sitios web. El uso de cookies de publicidad permite a Google y a sus socios mostrarte anuncios basados en tu navegación.</p>
-  <p>Puedes inhabilitar la publicidad personalizada en la <a href="https://www.google.com/settings/ads" rel="noopener" target="_blank">configuración de anuncios de Google</a>, o desactivar las cookies de proveedores externos en <a href="https://www.aboutads.info/choices" rel="noopener" target="_blank">aboutads.info</a>. Más información sobre <a href="https://policies.google.com/technologies/partner-sites" rel="noopener" target="_blank">cómo usa Google los datos</a>.</p>
-  <h2>Analítica</h2>
-  <p>Podemos usar Google Analytics para entender de forma agregada cómo se usa el sitio.</p>
-  <h2>Tus derechos</h2>
-  <p>Puedes solicitar el acceso, rectificación o eliminación de tus datos escribiendo a {SITE.email ? <a href={`mailto:${SITE.email}`}>{SITE.email}</a> : <>nuestra cuenta de X <a href={SITE.social.x} target="_blank" rel="noopener">@alblanconews</a></>}. Los usuarios del Espacio Económico Europeo y del Reino Unido pueden gestionar su consentimiento mediante el aviso de cookies que se muestra al entrar al sitio.</p>
-  <h2>Cambios</h2>
-  <p>Podemos actualizar esta política. Publicaremos cualquier cambio en esta página.</p>
+
+  <h2>6. Transferencias internacionales</h2>
+  <p>Algunos proveedores están ubicados en Estados Unidos o tratan datos desde allí. Cuando los datos de personas del Espacio Económico Europeo, el Reino Unido o Suiza se transfieren a esos países, las transferencias se amparan en el Marco de Privacidad de Datos UE-EE. UU. (y sus extensiones para el Reino Unido y Suiza) cuando el proveedor está adherido, o en cláusulas contractuales tipo aprobadas por la Comisión Europea, junto con medidas complementarias.</p>
+
+  <h2>7. Tus derechos</h2>
+  <p>Según la ley que te resulte aplicable, puedes ejercer los siguientes derechos:</p>
+  <ul>
+    <li><strong>Acceso</strong> a tus datos y a información sobre su tratamiento.</li>
+    <li><strong>Rectificación</strong> de datos inexactos o incompletos.</li>
+    <li><strong>Supresión</strong> («derecho al olvido»), cuando proceda.</li>
+    <li><strong>Oposición</strong> al tratamiento basado en interés legítimo y <strong>limitación</strong> del tratamiento.</li>
+    <li><strong>Portabilidad</strong> de los datos que nos hayas facilitado.</li>
+    <li><strong>Retirar tu consentimiento</strong> en cualquier momento, sin que ello afecte a la licitud del tratamiento anterior.</li>
+  </ul>
+  <p>Para ejercerlos, contáctanos mediante <Contacto asunto="Ejercicio de derechos de privacidad" />, indicando el derecho que ejerces. Podremos pedirte información razonable para verificar tu identidad. Responderemos en el plazo de un mes, ampliable en los casos previstos por la ley. Si resides en el EEE o el Reino Unido, también puedes presentar una reclamación ante la autoridad de protección de datos de tu país (en España, la Agencia Española de Protección de Datos, <a href="https://www.aepd.es" target="_blank" rel="noopener">www.aepd.es</a>).</p>
+  <p>El tratamiento de datos con fines periodísticos goza de excepciones legales destinadas a proteger la libertad de expresión e información. Puede que algunos derechos, como la supresión de información publicada de interés público, se ponderen con esa libertad.</p>
+
+  <h2>8. Información adicional para residentes en California</h2>
+  <p>En los últimos 12 meses hemos tratado las categorías de información descritas en el apartado 3: identificadores (IP, identificadores de cookies), información de actividad en internet y, si nos la envías, la información incluida en una denuncia. <strong>No vendemos información personal</strong> a cambio de dinero. La publicidad personalizada de Google puede considerarse «compartir» información para publicidad conductual entre contextos según la CCPA/CPRA. Puedes optar por no participar desactivando la publicidad personalizada en la <a href="https://adssettings.google.com" target="_blank" rel="noopener">configuración de anuncios de Google</a>, a través de <a href="https://optout.aboutads.info" target="_blank" rel="noopener">optout.aboutads.info</a> o activando la señal Global Privacy Control en tu navegador. Tienes derecho a conocer, acceder, corregir y eliminar tu información, y a no ser discriminado por ejercer estos derechos. Puedes ejercerlos por la vía indicada en el apartado 7. No tratamos información personal sensible para inferir características sobre ti.</p>
+
+  <h2>9. Menores de edad</h2>
+  <p>El Sitio está dirigido a un público general adulto. No recopilamos a sabiendas datos de menores de 16 años (13 años en Estados Unidos). Si eres menor, no nos envíes datos personales ni denuncias sin la participación de tu madre, padre o tutor. Si detectamos que hemos recibido datos de un menor, los eliminaremos.</p>
+
+  <h2>10. Seguridad</h2>
+  <p>Aplicamos medidas técnicas y organizativas razonables para proteger los datos: conexión cifrada (HTTPS), acceso restringido al panel editorial, almacenamiento privado de los archivos enviados y minimización de los datos recogidos. Ningún sistema es infalible. Si detectamos una violación de seguridad que suponga un riesgo para tus derechos, actuaremos conforme a la ley aplicable.</p>
+
+  <h2>11. Cambios en esta política</h2>
+  <p>Podemos actualizar esta Política para reflejar cambios legales, técnicos o del servicio. Publicaremos la nueva versión en esta página indicando su fecha. Si los cambios son sustanciales, lo anunciaremos de forma visible en el Sitio.</p>
 </PageLayout>
