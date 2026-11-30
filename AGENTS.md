@@ -130,6 +130,8 @@ curl -X POST "$AB_API/imagenes?nombre=apagon-holguin" -H "Authorization: Bearer 
 
 Respuesta: `{ "url": "/img/2026/11/apagon-holguin-1a2b3c4d.jpg" }` → úsala en el campo `imagen`. JPG, PNG, WebP, AVIF o GIF, máx. 10 MB. Recomendado: 1600 px de ancho, horizontal 16:9.
 
+**Fotos de otras webs (p. ej. Wikimedia Commons):** puedes poner la URL directamente en `imagen`. Al publicar, el sitio **la copia a su propio almacenamiento** en dos tamaños (1280 px y 500 px) y guarda la ruta `/img/ext/…`. Así carga rápido en móviles y no depende de la otra web. Siempre con `imagenCredito` (autor y licencia, p. ej. «Foto: Nombre / Wikimedia Commons, CC BY-SA 4.0»). Para copiar las fotos externas de noticias antiguas: `POST /api/v1/imagenes/importar` (por tandas, repetir hasta `pendientes: 0`).
+
 ## 6. Tasas de cambio (portada)
 
 ```bash

@@ -3,6 +3,7 @@ import AdminLayout from '../../layouts/AdminLayout.astro';
 import NoticiaForm from '../../components/admin/NoticiaForm.astro';
 import { getDB, listAutores } from '../../lib/news';
 import { NoticiaInput, crearNoticia, formatZodError, EditorError } from '../../lib/editor';
+import { importarImagen } from '../../lib/imagenes';
 import { formToNoticia } from '../../lib/adminForm';
 import { purge, pathsFor } from '../../lib/cache';
 
@@ -16,6 +17,7 @@ if (Astro.request.method === 'POST') {
     const parsed = NoticiaInput.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
+      parsed.data.imagen = (await importarImagen(Astro.locals.cf.env.IMAGENES, parsed.data.imagen)) ?? undefined;
       const n = await crearNoticia(db, parsed.data);
       Astro.locals.cf.ctx.waitUntil(purge(Astro.site, pathsFor(n)));
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Noticia creada')}`);

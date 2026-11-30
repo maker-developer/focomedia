@@ -3,6 +3,7 @@ import AdminLayout from '../../../layouts/AdminLayout.astro';
 import NoticiaForm from '../../../components/admin/NoticiaForm.astro';
 import { getDB, getNoticia, listAutores, articleUrl } from '../../../lib/news';
 import { NoticiaPatchSchema, actualizarNoticia, eliminarNoticia, formatZodError, EditorError } from '../../../lib/editor';
+import { importarImagen } from '../../../lib/imagenes';
 import { formToNoticia } from '../../../lib/adminForm';
 import { purge, pathsFor } from '../../../lib/cache';
 import { historial } from '../../../lib/registro';
@@ -40,6 +41,7 @@ if (Astro.request.method === 'POST') {
     const parsed = NoticiaPatchSchema.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
+      if (parsed.data.imagen) parsed.data.imagen = (await importarImagen(Astro.locals.cf.env.IMAGENES, parsed.data.imagen)) ?? undefined;
       const n = await actualizarNoticia(db, slug, parsed.data);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);

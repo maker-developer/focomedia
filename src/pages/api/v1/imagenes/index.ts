@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { json, handle } from '../../../lib/api';
-import { guardarImagen } from '../../../lib/imagenes';
-import { EditorError } from '../../../lib/editor';
+import { json, handle } from '../../../../lib/api';
+import { guardarImagen } from '../../../../lib/imagenes';
+import { EditorError } from '../../../../lib/editor';
 
 /**
  * POST /api/v1/imagenes
