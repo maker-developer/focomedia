@@ -125,7 +125,7 @@ const ld = [
       <div class="byline">
         <a class="author" href={`/autor/${d.autor}`}>
           <span class="avatar" aria-hidden="true">
-            {autor?.avatar ? <img src={autor.avatar} alt="" /> : autorNombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+            <img src={autor?.avatar ?? '/icons/icon-192.png'} alt="" width="42" height="42" />
           </span>
           <span>
             <strong>{autorNombre}</strong>
@@ -189,18 +189,6 @@ const ld = [
           <ShareButtons url={url} title={d.titulo} />
         </div>
 
-        {autor && (
-          <aside class="author-box">
-            <span class="avatar lg" aria-hidden="true">
-              {autor.avatar ? <img src={autor.avatar} alt="" /> : autor.nombre.split(' ').map((w) => w[0]).slice(0, 2).join('')}
-            </span>
-            <div>
-              <a href={`/autor/${d.autor}`}><strong>{autor.nombre}</strong></a>
-              <small>{autor.cargo}</small>
-              <p>{autor.bio}</p>
-            </div>
-          </aside>
-        )}
 
         <p class="correction">¿Encontraste un error? {SITE.email ? <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Corrección: ' + d.titulo)}`}>Escríbenos</a> : <a href={SITE.social.x} target="_blank" rel="noopener">Escríbenos en X</a>} y lo corregiremos.</p>
       </div>
@@ -307,11 +295,6 @@ const ld = [
     font-size: 14.5px;
   }
   .author small,
-  .author-box small {
-    display: block;
-    font-size: 12px;
-    color: var(--muted);
-  }
   .author:hover strong {
     color: var(--accent);
   }
@@ -467,24 +450,6 @@ const ld = [
     font-weight: 700;
     font-size: 14px;
   }
-  .author-box {
-    display: flex;
-    gap: 18px;
-    margin-top: 28px;
-    padding: 22px;
-    background: var(--card);
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-  }
-  .author-box strong {
-    font-size: 16px;
-  }
-  .author-box p {
-    margin-top: 8px;
-    font-size: 14.5px;
-    color: var(--ink-2);
-    line-height: 1.55;
-  }
   .correction {
     margin-top: 20px;
     font-size: 13px;
@@ -556,6 +521,16 @@ const ld = [
   @media (max-width: 640px) {
     .a-head {
       padding-top: 18px;
+    }
+    .byline {
+      gap: 12px 16px;
+    }
+    .author {
+      flex: 1 1 100%;
+    }
+    .when {
+      flex: 1 1 100%;
+      gap: 4px 12px;
     }
     .byline :global(.share) {
       width: 100%;
