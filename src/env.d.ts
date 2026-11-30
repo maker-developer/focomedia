@@ -2,7 +2,7 @@
 
 interface Env {
   DB: D1Database;
-  IMAGENES: R2Bucket;
+  IMAGENES?: R2Bucket;
   ASSETS: Fetcher;
   /** Clave secreta para la API de agentes (Authorization: Bearer <API_TOKEN>) */
   API_TOKEN?: string;
