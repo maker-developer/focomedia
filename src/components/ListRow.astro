@@ -23,7 +23,7 @@ const d = noticia.data;
 <style>
   a {
     display: grid;
-    grid-template-columns: 280px 1fr;
+    grid-template-columns: 280px minmax(0, 1fr);
     gap: 24px;
     align-items: start;
   }
@@ -31,6 +31,7 @@ const d = noticia.data;
     display: flex;
     flex-direction: column;
     gap: 8px;
+    min-width: 0;
   }
   h3 {
     font-size: 24px;
@@ -44,11 +45,11 @@ const d = noticia.data;
   }
   @media (max-width: 640px) {
     a {
-      grid-template-columns: 1fr 110px;
+      grid-template-columns: minmax(0, 1fr) 110px;
       gap: 14px;
     }
     .noimg a {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .noimg a :global(.media) {
       display: none;

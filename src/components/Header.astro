@@ -176,7 +176,7 @@ const hasNewsletter = !!NEWSLETTER.action;
 
   .masthead {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
     padding-block: 18px;
     gap: 12px;
@@ -576,7 +576,7 @@ const hasNewsletter = !!NEWSLETTER.action;
     }
     .masthead,
     .big .masthead {
-      grid-template-columns: 44px 1fr auto;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
       padding-block: 8px;
       padding-top: max(8px, env(safe-area-inset-top));
       gap: 6px;

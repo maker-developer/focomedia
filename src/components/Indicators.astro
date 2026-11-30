@@ -60,7 +60,7 @@ const fecha = data ? new Date(data.actualizado) : null;
   }
   li {
     display: grid;
-    grid-template-columns: 44px 1fr auto 56px;
+    grid-template-columns: 44px minmax(0, 1fr) auto 56px;
     align-items: center;
     gap: 8px;
     padding: 9px 0;

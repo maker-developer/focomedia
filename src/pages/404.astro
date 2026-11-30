@@ -62,13 +62,13 @@ try {
     margin-top: 48px;
     text-align: left;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 28px;
     width: 100%;
   }
   @media (max-width: 760px) {
     .latest {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

@@ -157,11 +157,11 @@ const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
   @media (max-width: 980px) {
     .top,
     .l-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .t-side {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     .sticky {
       display: none;
@@ -172,7 +172,7 @@ const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
       padding-top: 26px;
     }
     .t-side {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .pg {
       display: none;

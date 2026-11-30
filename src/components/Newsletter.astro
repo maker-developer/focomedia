@@ -50,7 +50,7 @@ const { variant = 'band' } = Astro.props;
     position: relative;
     z-index: 1;
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     gap: 32px;
     align-items: center;
   }
@@ -128,7 +128,7 @@ const { variant = 'band' } = Astro.props;
     color: var(--ink);
   }
   .box .nl-in {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .box h2 {
@@ -149,7 +149,7 @@ const { variant = 'band' } = Astro.props;
   }
   @media (max-width: 760px) {
     .nl-in {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

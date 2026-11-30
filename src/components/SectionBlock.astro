@@ -65,12 +65,12 @@ const [first, ...rest] = items;
   }
   .feature-grid {
     display: grid;
-    grid-template-columns: 1.6fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 28px;
   }
   /* Sin piezas para la tercera columna: dos columnas, sin hueco vacío */
   .feature-grid.sin-lista {
-    grid-template-columns: 1.6fr 1fr;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   }
   .sin-lista .f-list {
     display: none;
@@ -94,7 +94,7 @@ const [first, ...rest] = items;
   }
   .grid3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 28px;
   }
   .list,
@@ -110,7 +110,7 @@ const [first, ...rest] = items;
   }
   @media (max-width: 1080px) {
     .feature-grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
     .f-main {
       grid-column: 1 / -1;
@@ -125,7 +125,7 @@ const [first, ...rest] = items;
     }
     .feature-grid,
     .grid3 {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 16px;
     }
     .f-mid {

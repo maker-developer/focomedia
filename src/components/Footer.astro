@@ -60,7 +60,7 @@ const year = new Date().getFullYear();
   }
   .top {
     display: grid;
-    grid-template-columns: 1.1fr 1.6fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr);
     gap: 48px;
     padding-bottom: 40px;
     border-bottom: 1px solid rgb(255 255 255 / 0.1);
@@ -93,7 +93,7 @@ const year = new Date().getFullYear();
   }
   .cols {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
   }
   h3 {
@@ -127,7 +127,7 @@ const year = new Date().getFullYear();
   }
   @media (max-width: 860px) {
     .top {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 760px) {
@@ -140,7 +140,7 @@ const year = new Date().getFullYear();
     }
     /* En móvil las secciones ya están en la barra de secciones y en el menú */
     .cols {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .cols > div:nth-child(-n + 2) {
       display: none;

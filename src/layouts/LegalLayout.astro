@@ -269,7 +269,7 @@ const path = Astro.url.pathname;
 
   @media (max-width: 960px) {
     .lg {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
     .side {
@@ -345,7 +345,7 @@ const path = Astro.url.pathname;
       display: none !important;
     }
     .lg {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
