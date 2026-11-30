@@ -10,7 +10,6 @@ interface Props {
 }
 const { current, big = false } = Astro.props;
 const today = formatDate(new Date());
-const path = Astro.url.pathname;
 const socials = [
   { href: SITE.social.x, label: 'X', icon: 'x', size: 15 },
   { href: SITE.social.telegram, label: 'Telegram', icon: 'telegram', size: 17 },
@@ -18,12 +17,6 @@ const socials = [
   { href: SITE.social.facebook, label: 'Facebook', icon: 'facebook', size: 17 },
   { href: SITE.social.instagram, label: 'Instagram', icon: 'instagram', size: 17 },
   { href: SITE.social.youtube, label: 'YouTube', icon: 'youtube', size: 18 },
-] as const;
-const tabs = [
-  { href: '/', label: 'Portada', icon: 'home', on: path === '/' },
-  { href: '#secciones', label: 'Secciones', icon: 'grid', menu: true, on: !!current },
-  { href: '/ultimas', label: 'Lo último', icon: 'bolt', on: path.startsWith('/ultimas') },
-  { href: '/buscar', label: 'Buscar', icon: 'search', on: path.startsWith('/buscar') },
 ] as const;
 ---
 <header class:list={['site-header', { big }]}>
@@ -80,26 +73,10 @@ const tabs = [
   </nav>
 </header>
 
-<!-- Barra inferior tipo app (solo móvil) -->
-<nav class="tabbar" aria-label="Navegación principal">
-  {tabs.map((t) =>
-    'menu' in t ? (
-      <button type="button" class:list={['tab', { on: t.on }]} data-menu-open aria-controls="menu" aria-expanded="false">
-        <Icon name={t.icon} size={22} /><span>{t.label}</span>
-      </button>
-    ) : (
-      <a href={t.href} class:list={['tab', { on: t.on }]} aria-current={t.on ? 'page' : undefined}>
-        <Icon name={t.icon} size={22} /><span>{t.label}</span>
-      </a>
-    ),
-  )}
-</nav>
-
-<!-- Panel de secciones: hoja inferior en móvil, panel centrado en escritorio -->
+<!-- Menú: panel lateral en móvil, panel centrado en escritorio -->
 <div class="sheet" id="menu" hidden>
   <div class="sheet-backdrop" data-menu-close></div>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Secciones">
-    <div class="grab" data-grab aria-hidden="true"><span></span></div>
     <div class="sheet-head">
       <Logo size="sm" />
       <button class="icon-btn" data-menu-close aria-label="Cerrar"><Icon name="close" size={22} /></button>
@@ -339,11 +316,6 @@ const tabs = [
     transform: scaleX(1);
   }
 
-  /* ---------- Barra inferior (móvil) ---------- */
-  .tabbar {
-    display: none;
-  }
-
   /* ---------- Panel de secciones ---------- */
   .sheet {
     position: fixed;
@@ -373,9 +345,6 @@ const tabs = [
     padding: 18px 24px 22px;
     box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
     animation: pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .grab {
-    display: none;
   }
   .sheet-head {
     display: flex;
@@ -567,27 +536,30 @@ const tabs = [
     }
   }
 
-  /* ---------- Móvil: experiencia tipo app ---------- */
+  /* ---------- Móvil: menú lateral ---------- */
+  @keyframes slide {
+    from {
+      transform: translateX(-100%);
+    }
+  }
   @media (max-width: 760px) {
     .topbar {
       display: none;
     }
     .masthead,
     .big .masthead {
-      grid-template-columns: 1fr auto;
-      padding-block: 10px;
-      padding-top: max(10px, env(safe-area-inset-top));
+      grid-template-columns: 44px 1fr auto;
+      padding-block: 8px;
+      padding-top: max(8px, env(safe-area-inset-top));
+      gap: 6px;
     }
-    .mh-left,
+    .mh-left a.icon-btn,
     .tagline,
     .sub {
       display: none;
     }
-    .mh-logo {
-      align-items: flex-start;
-    }
     .mh-logo :global(.logo) {
-      font-size: 25px;
+      font-size: 24px;
     }
     .only-m {
       display: grid;
@@ -603,89 +575,43 @@ const tabs = [
       display: none;
     }
 
-    .tabbar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 70;
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      background: color-mix(in srgb, var(--paper) 92%, transparent);
-      backdrop-filter: saturate(1.5) blur(14px);
-      -webkit-backdrop-filter: saturate(1.5) blur(14px);
-      border-top: 1px solid var(--rule);
-    }
-    .tab {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      height: 52px;
-      border: 0;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      border-radius: 12px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .tab.on {
-      color: var(--red);
-    }
-    .tab:active {
-      background: var(--paper-2);
-    }
-
     .sheet {
-      place-items: end stretch;
+      place-items: stretch start;
       padding-top: 0;
     }
     .sheet-panel {
-      width: 100%;
-      max-height: 88dvh;
-      border-radius: 20px 20px 0 0;
-      padding: 6px 18px calc(20px + env(safe-area-inset-bottom));
-      animation: up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      width: min(360px, 88vw);
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0 18px 18px 0;
+      padding: max(14px, env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+      animation: slide 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
       touch-action: pan-y;
     }
-    .grab {
-      display: flex;
-      justify-content: center;
-      padding: 6px 0 10px;
-      cursor: grab;
-    }
-    .grab span {
-      width: 40px;
-      height: 5px;
-      border-radius: 3px;
-      background: var(--rule);
-    }
     .sheet-head {
-      display: none;
+      margin-bottom: 12px;
     }
     .sec-list {
-      column-gap: 16px;
+      grid-template-columns: 1fr;
     }
     .sec-list a {
-      padding: 12px 2px;
-      gap: 10px;
+      padding: 11px 2px;
+      gap: 12px;
     }
     .n {
-      font-size: 17px;
+      font-size: 19px;
     }
     .d {
-      display: none;
+      font-size: 12px;
     }
-    .num {
-      width: 16px;
+    .quick {
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
     }
     .quick a {
-      font-size: 13px;
+      font-size: 12.5px;
+      gap: 6px;
+      height: 42px;
     }
   }
 </style>
@@ -731,18 +657,17 @@ const tabs = [
   sheet?.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', close));
   document.addEventListener('keydown', (e) => e.key === 'Escape' && close());
 
-  // Deslizar hacia abajo para cerrar (móvil)
+  // Deslizar hacia la izquierda para cerrar (móvil)
   if (panel) {
-    let y0 = 0;
-    let dy = 0;
+    let x0 = 0;
+    let dx = 0;
     let dragging = false;
     panel.addEventListener(
       'touchstart',
       (e) => {
-        if (panel.scrollTop > 0) return;
         dragging = true;
-        y0 = e.touches[0].clientY;
-        dy = 0;
+        x0 = e.touches[0].clientX;
+        dx = 0;
         panel.style.transition = 'none';
       },
       { passive: true },
@@ -751,8 +676,8 @@ const tabs = [
       'touchmove',
       (e) => {
         if (!dragging) return;
-        dy = Math.max(0, e.touches[0].clientY - y0);
-        panel.style.transform = `translateY(${dy}px)`;
+        dx = Math.min(0, e.touches[0].clientX - x0);
+        if (dx < -8) panel.style.transform = `translateX(${dx}px)`;
       },
       { passive: true },
     );
@@ -760,7 +685,7 @@ const tabs = [
       if (!dragging) return;
       dragging = false;
       panel.style.transition = 'transform 0.2s ease';
-      if (dy > 110) close();
+      if (dx < -90) close();
       else panel.style.transform = '';
     });
   }

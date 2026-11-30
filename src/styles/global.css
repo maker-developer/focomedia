@@ -413,9 +413,6 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 @media (max-width: 760px) {
-  body {
-    padding-bottom: calc(66px + env(safe-area-inset-bottom));
-  }
   .block-head {
     margin-bottom: 14px;
   }
