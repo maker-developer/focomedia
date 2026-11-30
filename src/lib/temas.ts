@@ -165,6 +165,9 @@ export interface Tendencia {
   z: number;
   noticias24: number;
   enAlza: boolean;
+  /** Sección donde más aparece (para la etiqueta «Tendencia en …») */
+  seccion: SectionId;
+  noticias: number;
 }
 
 let memoTend: { t: number; datos: Tendencia[] } | null = null;
@@ -181,7 +184,7 @@ export async function temasDelMomento(db: D1Database, limit = 10): Promise<Tende
   const [etq, act, pubs, busq, alias] = await db.batch<Record<string, unknown>>([
     // Etiquetas de las noticias publicadas (con su nº de etiquetas para repartir el mérito)
     db.prepare(
-      `SELECT e.noticia_id AS id, e.slug, COALESCE(t.nombre, e.nombre) AS nombre,
+      `SELECT e.noticia_id AS id, e.slug, COALESCE(t.nombre, e.nombre) AS nombre, n.seccion,
               (SELECT COUNT(*) FROM noticia_etiquetas x WHERE x.noticia_id = e.noticia_id) AS ntags
        FROM noticia_etiquetas e JOIN noticias n ON n.id = e.noticia_id AND ${PUB} LEFT JOIN temas t ON t.slug = e.slug`,
     ).bind(ahora()),
@@ -201,12 +204,13 @@ export async function temasDelMomento(db: D1Database, limit = 10): Promise<Tende
     db.prepare(`SELECT alias, slug FROM tema_alias`),
   ]);
 
-  type Acc = { slug: string; nombre: string; a: number; b: number; n24: number; ids: Set<number> };
+  type Acc = { slug: string; nombre: string; a: number; b: number; n24: number; ids: Set<number>; secs: Map<string, number> };
   const temas = new Map<string, Acc>();
   const porNoticia = new Map<number, { slug: string; peso: number }[]>();
-  for (const r of etq.results as { id: number; slug: string; nombre: string; ntags: number }[]) {
-    const x = temas.get(r.slug) ?? { slug: r.slug, nombre: r.nombre, a: 0, b: 0, n24: 0, ids: new Set<number>() };
+  for (const r of etq.results as { id: number; slug: string; nombre: string; ntags: number; seccion: string }[]) {
+    const x = temas.get(r.slug) ?? { slug: r.slug, nombre: r.nombre, a: 0, b: 0, n24: 0, ids: new Set<number>(), secs: new Map<string, number>() };
     x.ids.add(r.id);
+    x.secs.set(r.seccion, (x.secs.get(r.seccion) ?? 0) + 1);
     temas.set(r.slug, x);
     porNoticia.set(r.id, [...(porNoticia.get(r.id) ?? []), { slug: r.slug, peso: 1 / Math.sqrt(Math.max(1, r.ntags)) }]);
   }
@@ -276,6 +280,8 @@ export async function temasDelMomento(db: D1Database, limit = 10): Promise<Tende
     z: Math.round(x.z * 100) / 100,
     noticias24: x.n24,
     enAlza: x.z >= 2 && x.a >= 15,
+    seccion: [...x.secs.entries()].sort((a, b) => b[1] - a[1])[0][0] as SectionId,
+    noticias: x.ids.size,
   }));
   memoTend = { t: ahoraMs, datos };
   return datos.slice(0, limit);
@@ -321,4 +327,15 @@ export async function noticiasDeTema(
   ]);
   const t = Number(total.results[0]?.c ?? 0);
   return { items: filas.results.map((r) => rowToNoticia(r as never)), total: t, pagina, paginas: Math.max(1, Math.ceil(t / o.porPagina)) };
+}
+
+/** Lo más buscado en las últimas 24 h (solo búsquedas con resultados) */
+export async function masBuscado(db: D1Database, limit = 6) {
+  const desde = new Date(Date.now() - 24 * 3600_000).toISOString().slice(0, 10);
+  const { results } = await db
+    .prepare(`SELECT q, SUM(n) AS n FROM busquedas WHERE dia >= ? AND resultados > 0 GROUP BY q HAVING SUM(n) >= 2 ORDER BY n DESC LIMIT ?`)
+    .bind(desde, limit)
+    .all<{ q: string; n: number }>()
+    .catch(() => ({ results: [] as { q: string; n: number }[] }));
+  return results;
 }

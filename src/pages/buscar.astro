@@ -6,7 +6,7 @@ import TimeAgo from '../components/TimeAgo.astro';
 import { SECTIONS, getSection, type SectionId } from '../config/site';
 import { getDB, articleUrl, TIPO_LABEL } from '../lib/news';
 import { buscarAvanzado, quisisteDecir, anotarBusqueda, type Desde } from '../lib/busqueda';
-import { buscarTemas, temasDelMomento, resolverTema, temaSlug } from '../lib/temas';
+import { buscarTemas, temasDelMomento, resolverTema, temaSlug, masBuscado } from '../lib/temas';
 
 const db = getDB(Astro.locals);
 const sp = Astro.url.searchParams;
@@ -24,10 +24,11 @@ if (/^#\S/.test(q) && !q.includes(' ')) {
 }
 
 const res = q ? await buscarAvanzado(db, { q, seccion: seccion || undefined, tipo: tipo || undefined, desde, orden, pagina }) : null;
-const [temas, momento, sugerencia] = await Promise.all([
+const [temas, momento, sugerencia, buscado] = await Promise.all([
   q ? buscarTemas(db, q.replace(/^#/, ''), 6) : Promise.resolve([]),
-  temasDelMomento(db, 12),
+  temasDelMomento(db, 10),
   res && res.total === 0 ? quisisteDecir(db, q) : Promise.resolve(null),
+  !q ? masBuscado(db, 6) : Promise.resolve([]),
 ]);
 
 // Lo que busca la gente (agregado, sin datos personales), solo la primera página y sin filtros
@@ -146,9 +147,31 @@ const hayFiltros = !!(seccion || tipo || desde);
 
     {(!res || res.total === 0) && momento.length > 0 && (
       <section class="trend">
-        <h2>Temas del momento</h2>
-        <div class="tchips">{momento.map((t) => <a href={`/etiqueta/${t.slug}`}>#{t.nombre}</a>)}</div>
+        <h2>Tendencias</h2>
+        <ol class="tlist">
+          {momento.map((t, i) => (
+            <li>
+              <a href={`/etiqueta/${t.slug}`}>
+                <span class="tn">{i + 1}</span>
+                <span class="tb">
+                  <span class="tc">{getSection(t.seccion).name}{t.enAlza && <b class="up"> · ▲ En alza</b>}</span>
+                  <strong>#{t.nombre}</strong>
+                  <span class="tc">{t.noticias} {t.noticias === 1 ? 'noticia' : 'noticias'}{t.noticias24 > 0 && ` · ${t.noticias24} hoy`}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
         <a class="all" href="/temas">Todos los temas <Icon name="arrow" size={14} /></a>
+      </section>
+    )}
+
+    {!res && buscado.length > 0 && (
+      <section class="trend">
+        <h2>Lo más buscado hoy</h2>
+        <div class="tchips plain">
+          {buscado.map((b) => <a href={`/buscar?q=${encodeURIComponent(b.q)}`}><Icon name="search" size={14} /> {b.q}</a>)}
+        </div>
       </section>
     )}
 
@@ -503,6 +526,57 @@ const hayFiltros = !!(seccion || tipo || desde);
     }
     .sort {
       margin-left: 0;
+    }
+  }
+  .tlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .tlist li {
+    border-bottom: 1px solid var(--rule);
+  }
+  .tlist a {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 4px;
+  }
+  .tn {
+    flex: none;
+    width: 22px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    padding-top: 1px;
+  }
+  .tb {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .tb strong {
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+  }
+  .tc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tc .up {
+    color: #b42318;
+    font-weight: 700;
+  }
+  @media (hover: hover) {
+    .tlist a:hover strong {
+      color: var(--accent);
+    }
+    .tlist a:hover {
+      background: var(--paper-2);
     }
   }
 </style>
