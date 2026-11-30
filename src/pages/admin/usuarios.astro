@@ -4,11 +4,15 @@ import { getDB, formatDateTime } from '../../lib/news';
 import { nuevaInvitacion, INVITACION_DIAS } from '../../lib/auth';
 import { registrar } from '../../lib/registro';
 import { ROLES, type Rol } from '../../lib/permisos';
+import { enviarCorreo, correoAcceso, correoDisponible } from '../../lib/correo';
 
 const db = getDB(Astro.locals);
 let msg = '';
 let err = '';
 let enlace: { nombre: string; email: string; rol: Rol; url: string; nueva: boolean } | null = null;
+let envio: { ok: boolean; motivo?: string } | null = null;
+const env = Astro.locals.cf.env;
+const hayCorreo = correoDisponible(env);
 const ROLES_EQUIPO: Rol[] = ['editor_jefe', 'editor', 'redactor'];
 const SIN_CLAVE = '!'; // no coincide con ninguna contraseña: solo se entra tras usar el enlace
 
@@ -55,6 +59,13 @@ if (Astro.request.method === 'POST') {
     err = String((e as Error).message).includes('UNIQUE') ? 'Ya existe una cuenta con ese correo.' : (e as Error).message;
   }
 }
+if (enlace) {
+  envio = await enviarCorreo(env, {
+    to: enlace.email,
+    ...correoAcceso({ ...enlace, rol: ROLES[enlace.rol], dias: INVITACION_DIAS, panel: `${Astro.url.host}/admin`, email: enlace.email }),
+  });
+  if (envio.ok) await registrar(db, { entidad: 'usuario', entidad_id: enlace.email, accion: 'editar', actor: 'propietario', resumen: 'Enlace enviado por correo' });
+}
 const { results: usuarios } = await db
   .prepare('SELECT id, email, nombre, rol, activo, invitacion, invitacion_expira, ultimo_acceso FROM usuarios ORDER BY activo DESC, nombre')
   .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; invitacion: string | null; invitacion_expira: string | null; ultimo_acceso: string | null }>();
@@ -79,7 +90,9 @@ const texto = enlace
   {enlace && (
     <div class="panel temp">
       <h2>{enlace.nueva ? `Invitación para ${enlace.nombre}` : `Nuevo enlace para ${enlace.nombre}`}</h2>
-      <p>Envíaselo solo a esa persona. Sirve <b>una vez</b> y caduca en {INVITACION_DIAS} días. Este enlace no se vuelve a mostrar; si se pierde, genera otro.</p>
+      {envio?.ok && <p class="enviado">✓ Enviado por correo a <b>{enlace.email}</b>. Si no le llega en unos minutos (revisar spam), usa los botones.</p>}
+      {envio && !envio.ok && envio.motivo !== 'sin-config' && <p class="noenv">No se pudo enviar el correo ({envio.motivo}). Envíaselo con los botones.</p>}
+      <p>{envio?.ok ? 'También puedes enviarlo tú.' : 'Envíaselo solo a esa persona.'} Sirve <b>una vez</b> y caduca en {INVITACION_DIAS} días. Este enlace no se vuelve a mostrar; si se pierde, genera otro.</p>
       <div class="link"><input readonly value={enlace.url} aria-label="Enlace de invitación" onfocus="this.select()" /></div>
       <div class="share" data-texto={texto} data-url={enlace.url}>
         <button type="button" class="btn" data-copiar>Copiar enlace</button>
@@ -99,7 +112,7 @@ const texto = enlace
     <label>Rol
       <select name="rol">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === 'redactor'}>{ROLES[r]}</option>)}</select>
     </label>
-    <button class="btn" type="submit">Crear invitación</button>
+    <button class="btn" type="submit">{hayCorreo ? 'Crear y enviar por correo' : 'Crear invitación'}</button>
   </form>
 
   <div class="panel list">
@@ -180,6 +193,8 @@ const texto = enlace
   .temp h2 { font-size: 17px; }
   .temp p { color: var(--ink-2); font-size: 14px; }
   .link input { width: 100%; height: 42px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font: 13px ui-monospace, Menlo, monospace; background: var(--paper-2); color: var(--ink); }
+  .enviado { color: #1e6b3a !important; font-weight: 600; }
+  .noenv { color: var(--red-ink) !important; font-weight: 600; }
   .share { display: flex; flex-wrap: wrap; gap: 8px; }
   .nuevo { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px; margin-bottom: 14px; }
   .nuevo h2 { width: 100%; font-size: 15px; }
