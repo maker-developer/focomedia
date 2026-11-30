@@ -1,15 +1,16 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDB, formatDateTime } from '../../lib/news';
-import { hashClave, claveTemporal } from '../../lib/auth';
+import { nuevaInvitacion, INVITACION_DIAS } from '../../lib/auth';
 import { registrar } from '../../lib/registro';
 import { ROLES, type Rol } from '../../lib/permisos';
 
 const db = getDB(Astro.locals);
 let msg = '';
 let err = '';
-let temporal: { nombre: string; email: string; clave: string } | null = null;
+let enlace: { nombre: string; email: string; rol: Rol; url: string; nueva: boolean } | null = null;
 const ROLES_EQUIPO: Rol[] = ['editor_jefe', 'editor', 'redactor'];
+const SIN_CLAVE = '!'; // no coincide con ninguna contraseña: solo se entra tras usar el enlace
 
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
@@ -21,10 +22,13 @@ if (Astro.request.method === 'POST') {
       const email = String(f.get('email') ?? '').trim().toLowerCase().slice(0, 120);
       const rol = String(f.get('rol') ?? '') as Rol;
       if (nombre.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !ROLES_EQUIPO.includes(rol)) throw new Error('Revisa el nombre, el correo y el rol.');
-      const clave = claveTemporal();
-      await db.prepare('INSERT INTO usuarios (email, nombre, rol, clave) VALUES (?, ?, ?, ?)').bind(email, nombre, rol, await hashClave(clave)).run();
-      temporal = { nombre, email, clave };
-      await registrar(db, { entidad: 'usuario', entidad_id: email, accion: 'crear', actor: 'propietario', resumen: `Cuenta creada: ${nombre} (${ROLES[rol]})` });
+      const inv = await nuevaInvitacion();
+      await db
+        .prepare('INSERT INTO usuarios (email, nombre, rol, clave, cambiar_clave, invitacion, invitacion_expira) VALUES (?, ?, ?, ?, 0, ?, ?)')
+        .bind(email, nombre, rol, SIN_CLAVE, inv.hash, inv.expira)
+        .run();
+      enlace = { nombre, email, rol, url: new URL('/admin/alta?t=' + inv.token, Astro.url).toString(), nueva: true };
+      await registrar(db, { entidad: 'usuario', entidad_id: email, accion: 'crear', actor: 'propietario', resumen: `Invitación enviada a ${nombre} (${ROLES[rol]})` });
     } else if (accion === 'rol') {
       const rol = String(f.get('rol') ?? '') as Rol;
       if (!ROLES_EQUIPO.includes(rol)) throw new Error('Rol no válido');
@@ -35,25 +39,35 @@ if (Astro.request.method === 'POST') {
       await db.prepare('UPDATE usuarios SET activo = ?, sesion_ver = sesion_ver + 1 WHERE id = ?').bind(accion === 'activar' ? 1 : 0, id).run();
       await registrar(db, { entidad: 'usuario', entidad_id: id, accion, actor: 'propietario' });
       msg = accion === 'desactivar' ? 'Cuenta desactivada: ya no puede entrar y sus sesiones se cerraron.' : 'Cuenta reactivada.';
-    } else if (accion === 'reiniciar') {
-      const u = await db.prepare('SELECT nombre, email FROM usuarios WHERE id = ?').bind(id).first<{ nombre: string; email: string }>();
+    } else if (accion === 'enlace') {
+      // Nuevo enlace (invitación caducada o contraseña olvidada): anula la contraseña y cierra sus sesiones
+      const u = await db.prepare('SELECT nombre, email, rol FROM usuarios WHERE id = ?').bind(id).first<{ nombre: string; email: string; rol: Rol }>();
       if (!u) throw new Error('No existe');
-      const clave = claveTemporal();
-      await db.prepare('UPDATE usuarios SET clave = ?, cambiar_clave = 1, sesion_ver = sesion_ver + 1 WHERE id = ?').bind(await hashClave(clave), id).run();
-      temporal = { ...u, clave };
-      await registrar(db, { entidad: 'usuario', entidad_id: id, accion: 'editar', actor: 'propietario', resumen: 'Contraseña restablecida' });
+      const inv = await nuevaInvitacion();
+      await db
+        .prepare('UPDATE usuarios SET clave = ?, invitacion = ?, invitacion_expira = ?, sesion_ver = sesion_ver + 1 WHERE id = ?')
+        .bind(SIN_CLAVE, inv.hash, inv.expira, id)
+        .run();
+      enlace = { ...u, url: new URL('/admin/alta?t=' + inv.token, Astro.url).toString(), nueva: false };
+      await registrar(db, { entidad: 'usuario', entidad_id: id, accion: 'editar', actor: 'propietario', resumen: 'Nuevo enlace de acceso (contraseña anterior anulada)' });
     }
   } catch (e) {
     err = String((e as Error).message).includes('UNIQUE') ? 'Ya existe una cuenta con ese correo.' : (e as Error).message;
   }
 }
 const { results: usuarios } = await db
-  .prepare('SELECT id, email, nombre, rol, activo, cambiar_clave, creado, ultimo_acceso FROM usuarios ORDER BY activo DESC, nombre')
-  .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; cambiar_clave: number; creado: string; ultimo_acceso: string | null }>();
+  .prepare('SELECT id, email, nombre, rol, activo, invitacion, invitacion_expira, ultimo_acceso FROM usuarios ORDER BY activo DESC, nombre')
+  .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; invitacion: string | null; invitacion_expira: string | null; ultimo_acceso: string | null }>();
+const ahora = new Date().toISOString();
+const texto = enlace
+  ? enlace.nueva
+    ? `Hola ${enlace.nombre}: te doy acceso al panel de Al Blanco News como ${ROLES[enlace.rol].toLowerCase()}. Crea tu contraseña aquí (un solo uso, caduca en ${INVITACION_DIAS} días): ${enlace.url}`
+    : `Hola ${enlace.nombre}: este es tu enlace para crear una nueva contraseña del panel de Al Blanco News (un solo uso, caduca en ${INVITACION_DIAS} días): ${enlace.url}`
+  : '';
 ---
 <AdminLayout title="Equipo" wide>
   <h1 class="h">Equipo</h1>
-  <p class="sub">Cada persona entra con su correo y su contraseña. Todo lo que hace queda en el Registro con su nombre.</p>
+  <p class="sub">Invita con un enlace: la persona crea su propia contraseña y entra con su correo en <code>{Astro.url.host}/admin</code>. Todo lo que hace queda en el Registro con su nombre.</p>
   <ul class="roles">
     <li><b>Editor jefe</b> — todo lo editorial, incluido borrar definitivamente y editar el manual interno.</li>
     <li><b>Editor</b> — publica, edita cualquier noticia, retira, gestiona temas, datos, tasas y denuncias.</li>
@@ -62,25 +76,30 @@ const { results: usuarios } = await db
 
   {msg && <p class="flash ok">{msg}</p>}
   {err && <p class="flash err">{err}</p>}
-  {temporal && (
+  {enlace && (
     <div class="panel temp">
-      <h2>Contraseña temporal de {temporal.nombre}</h2>
-      <p>Entrégasela por un canal seguro. Solo se muestra esta vez; al entrar tendrá que cambiarla.</p>
-      <p class="cred"><span>Correo</span><code>{temporal.email}</code></p>
-      <p class="cred"><span>Contraseña</span><code>{temporal.clave}</code></p>
-      <p class="cred"><span>Entrar en</span><code>{new URL('/admin/login', Astro.url).toString()}</code></p>
+      <h2>{enlace.nueva ? `Invitación para ${enlace.nombre}` : `Nuevo enlace para ${enlace.nombre}`}</h2>
+      <p>Envíaselo solo a esa persona. Sirve <b>una vez</b> y caduca en {INVITACION_DIAS} días. Este enlace no se vuelve a mostrar; si se pierde, genera otro.</p>
+      <div class="link"><input readonly value={enlace.url} aria-label="Enlace de invitación" onfocus="this.select()" /></div>
+      <div class="share" data-texto={texto} data-url={enlace.url}>
+        <button type="button" class="btn" data-copiar>Copiar enlace</button>
+        <a class="btn ghost" target="_blank" rel="noopener" href={'https://wa.me/?text=' + encodeURIComponent(texto)}>WhatsApp</a>
+        <a class="btn ghost" target="_blank" rel="noopener" href={'https://t.me/share/url?url=' + encodeURIComponent(enlace.url) + '&text=' + encodeURIComponent(texto.replace(': ' + enlace.url, ''))}>Telegram</a>
+        <a class="btn ghost" href={`mailto:${enlace.email}?subject=${encodeURIComponent('Acceso al panel de Al Blanco News')}&body=${encodeURIComponent(texto)}`}>Correo</a>
+        <button type="button" class="btn ghost" data-compartir hidden>Compartir…</button>
+      </div>
     </div>
   )}
 
   <form method="post" class="panel nuevo">
-    <h2>Añadir persona</h2>
+    <h2>Invitar a una persona</h2>
     <input type="hidden" name="accion" value="crear" />
-    <label>Nombre<input name="nombre" required maxlength="80" /></label>
-    <label>Correo<input name="email" type="email" required maxlength="120" /></label>
+    <label>Nombre<input name="nombre" required maxlength="80" autocomplete="off" /></label>
+    <label>Correo<input name="email" type="email" required maxlength="120" autocomplete="off" /></label>
     <label>Rol
       <select name="rol">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === 'redactor'}>{ROLES[r]}</option>)}</select>
     </label>
-    <button class="btn" type="submit">Crear cuenta</button>
+    <button class="btn" type="submit">Crear invitación</button>
   </form>
 
   <div class="panel list">
@@ -89,25 +108,67 @@ const { results: usuarios } = await db
       <tbody>
         {usuarios.map((u) => (
           <tr class:list={{ off: !u.activo }}>
-            <td><strong>{u.nombre}</strong><br /><span class="mute">{u.email}</span>{!u.activo && <span class="tag">Desactivada</span>}{u.cambiar_clave ? <span class="tag">Contraseña temporal</span> : null}</td>
+            <td>
+              <strong>{u.nombre}</strong><br /><span class="mute">{u.email}</span>
+              {!u.activo && <span class="tag">Desactivada</span>}
+              {u.activo && u.invitacion ? (u.invitacion_expira! > ahora
+                ? <span class="tag pend">Invitación pendiente · caduca {formatDateTime(new Date(u.invitacion_expira!))}</span>
+                : <span class="tag">Invitación caducada</span>) : null}
+            </td>
             <td>
               <form method="post" class="inline">
                 <input type="hidden" name="accion" value="rol" /><input type="hidden" name="id" value={u.id} />
-                <select name="rol" onchange="this.form.requestSubmit()">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === u.rol}>{ROLES[r]}</option>)}</select>
+                <select name="rol" aria-label={`Rol de ${u.nombre}`} onchange="this.form.requestSubmit()">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === u.rol}>{ROLES[r]}</option>)}</select>
               </form>
             </td>
             <td class="nw">{u.ultimo_acceso ? formatDateTime(new Date(u.ultimo_acceso)) : '—'}</td>
-            <td class="acc">
-              <form method="post"><input type="hidden" name="accion" value="reiniciar" /><input type="hidden" name="id" value={u.id} /><button class="btn ghost sm">Nueva contraseña</button></form>
-              <form method="post"><input type="hidden" name="accion" value={u.activo ? 'desactivar' : 'activar'} /><input type="hidden" name="id" value={u.id} /><button class:list={['btn sm', u.activo ? 'danger' : 'ghost']}>{u.activo ? 'Desactivar' : 'Reactivar'}</button></form>
-            </td>
+            <td><div class="acc">
+              {u.activo ? (
+                <form method="post" data-confirmar={u.invitacion ? '' : `¿Generar un enlace nuevo para ${u.nombre}? Su contraseña actual dejará de funcionar.`}>
+                  <input type="hidden" name="accion" value="enlace" /><input type="hidden" name="id" value={u.id} />
+                  <button class="btn ghost sm">{u.invitacion ? 'Nuevo enlace' : 'Restablecer contraseña'}</button>
+                </form>
+              ) : null}
+              <form method="post" data-confirmar={u.activo ? `¿Desactivar a ${u.nombre}? Saldrá del panel al momento.` : ''}>
+                <input type="hidden" name="accion" value={u.activo ? 'desactivar' : 'activar'} /><input type="hidden" name="id" value={u.id} />
+                <button class:list={['btn sm', u.activo ? 'danger' : 'ghost']}>{u.activo ? 'Desactivar' : 'Reactivar'}</button>
+              </form>
+            </div></td>
           </tr>
         ))}
-        {usuarios.length === 0 && <tr><td colspan="4" class="empty">Aún no hay cuentas. Mientras tanto, solo entra el propietario.</td></tr>}
+        {usuarios.length === 0 && <tr><td colspan="4" class="empty">Aún no hay nadie en el equipo.</td></tr>}
       </tbody>
     </table>
   </div>
 </AdminLayout>
+<script>
+  export {};
+  const share = document.querySelector<HTMLElement>('.share');
+  if (share) {
+    const { texto = '', url = '' } = share.dataset;
+    const copiar = share.querySelector<HTMLButtonElement>('[data-copiar]')!;
+    copiar.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(url);
+        copiar.textContent = '¡Copiado!';
+        setTimeout(() => (copiar.textContent = 'Copiar enlace'), 2000);
+      } catch {
+        prompt('Copia este enlace:', url);
+      }
+    });
+    const comp = share.querySelector<HTMLButtonElement>('[data-compartir]')!;
+    if ('share' in navigator) {
+      comp.hidden = false;
+      comp.addEventListener('click', () => navigator.share({ text: texto }).catch(() => {}));
+    }
+  }
+  document.querySelectorAll<HTMLFormElement>('form[data-confirmar]').forEach((f) =>
+    f.addEventListener('submit', (e) => {
+      const m = f.dataset.confirmar;
+      if (m && !confirm(m)) e.preventDefault();
+    }),
+  );
+</script>
 <style>
   .h { margin-bottom: 6px; }
   .sub { color: var(--muted); margin-bottom: 10px; max-width: 90ch; }
@@ -115,12 +176,11 @@ const { results: usuarios } = await db
   .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; }
   .flash.ok { background: #e6f6ec; color: #1e6b3a; }
   .flash.err { background: var(--red-soft); color: var(--red-ink); }
-  .temp { padding: 16px 18px; margin-bottom: 14px; border: 2px solid var(--accent); }
-  .temp h2 { font-size: 17px; margin-bottom: 4px; }
+  .temp { padding: 16px 18px; margin-bottom: 14px; border: 2px solid var(--accent); display: flex; flex-direction: column; gap: 10px; }
+  .temp h2 { font-size: 17px; }
   .temp p { color: var(--ink-2); font-size: 14px; }
-  .cred { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
-  .cred span { width: 90px; color: var(--muted); font-size: 13px; }
-  .cred code { font-size: 15px; background: var(--paper-2); padding: 4px 8px; border-radius: 6px; user-select: all; }
+  .link input { width: 100%; height: 42px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font: 13px ui-monospace, Menlo, monospace; background: var(--paper-2); color: var(--ink); }
+  .share { display: flex; flex-wrap: wrap; gap: 8px; }
   .nuevo { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px; margin-bottom: 14px; }
   .nuevo h2 { width: 100%; font-size: 15px; }
   .nuevo label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
@@ -131,9 +191,10 @@ const { results: usuarios } = await db
   td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
   tr.off { opacity: 0.6; }
   .mute { color: var(--muted); font-size: 13px; }
-  .tag { margin-left: 6px; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
+  .tag { display: inline-block; margin: 4px 6px 0 0; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
+  .tag.pend { background: var(--accent-soft); color: var(--accent-ink); }
   .nw { white-space: nowrap; }
-  .acc { display: flex; gap: 6px; }
-  .btn.sm { padding: 5px 10px; font-size: 12.5px; min-height: 0; }
+  .acc { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn.sm { padding: 5px 10px; font-size: 12.5px; min-height: 0; height: auto; }
   .empty { text-align: center; color: var(--muted); padding: 30px; }
 </style>

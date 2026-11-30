@@ -125,7 +125,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     }
     ctx.locals.admin = !!usuario;
     ctx.locals.usuario = usuario;
-    if (!usuario && pathname !== '/admin/login') {
+    // Páginas sin sesión: entrar y crear contraseña desde una invitación
+    if (!usuario && pathname !== '/admin/login' && pathname !== '/admin/alta') {
       return blindar(ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search)), PANEL);
     }
     if (usuario) {

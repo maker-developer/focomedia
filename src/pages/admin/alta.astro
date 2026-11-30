@@ -1,0 +1,76 @@
+---
+/**
+ * Alta del equipo: la persona invitada abre /admin/alta?t=<token>, crea su contraseña y entra.
+ * El enlace sirve una sola vez y caduca a los 7 días.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB } from '../../lib/news';
+import { hashInvitacion, hashClave, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
+import { registrar } from '../../lib/registro';
+import { ROLES, type Rol } from '../../lib/permisos';
+
+const db = getDB(Astro.locals);
+const token = Astro.url.searchParams.get('t') ?? '';
+type Fila = { id: number; nombre: string; email: string; rol: Rol; sesion_ver: number };
+const u = token.length >= 40
+  ? await db
+      .prepare(`SELECT id, nombre, email, rol, sesion_ver FROM usuarios WHERE invitacion = ? AND invitacion_expira > ? AND activo = 1`)
+      .bind(await hashInvitacion(token), new Date().toISOString())
+      .first<Fila>()
+      .catch(() => null)
+  : null;
+let err = '';
+
+if (u && Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const nueva = String(f.get('nueva') ?? '');
+  const repite = String(f.get('repite') ?? '');
+  if (nueva.length < 12) err = 'La contraseña debe tener al menos 12 caracteres.';
+  else if (nueva !== repite) err = 'Las dos contraseñas no coinciden.';
+  else if (nueva.toLowerCase().includes(u.email.split('@')[0].toLowerCase())) err = 'La contraseña no puede contener tu correo.';
+  else {
+    const ver = u.sesion_ver + 1;
+    await db
+      .prepare(`UPDATE usuarios SET clave = ?, invitacion = NULL, invitacion_expira = NULL, cambiar_clave = 0, sesion_ver = ?, ultimo_acceso = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`)
+      .bind(await hashClave(nueva), ver, u.id)
+      .run();
+    await registrar(db, { entidad: 'usuario', entidad_id: u.id, accion: 'activar', actor: `${u.nombre} <${u.email}>`, resumen: 'Creó su contraseña desde la invitación' });
+    Astro.cookies.set(COOKIE, await createSession(Astro.locals.cf.env, u.id, ver), { path: '/admin', httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'strict', maxAge: sessionMaxAge });
+    return Astro.redirect('/admin?ok=' + encodeURIComponent(`Bienvenido, ${u.nombre}.`));
+  }
+}
+---
+<AdminLayout title="Crear contraseña">
+  <div class="box panel">
+    {u ? (
+      <>
+        <h1>Hola, {u.nombre}</h1>
+        <p class="sub">Panel de Al Blanco News · {ROLES[u.rol]}<br />Crea tu contraseña para entrar. Después entrarás con <b>{u.email}</b> en <code>{new URL('/admin', Astro.url).host}/admin</code>.</p>
+        {err && <p class="flash err">{err}</p>}
+        <form method="post">
+          <input type="email" name="usuario" value={u.email} autocomplete="username" hidden readonly />
+          <label>Contraseña <small>(mínimo 12 caracteres)</small><input type="password" name="nueva" required minlength="12" autocomplete="new-password" autofocus /></label>
+          <label>Repítela<input type="password" name="repite" required minlength="12" autocomplete="new-password" /></label>
+          <button class="btn" type="submit">Crear contraseña y entrar</button>
+        </form>
+      </>
+    ) : (
+      <>
+        <h1>Enlace no válido</h1>
+        <p class="sub">El enlace ya se usó o caducó. Pide uno nuevo a quien te invitó.</p>
+        <a class="btn ghost" href="/admin/login">Ir a entrar</a>
+      </>
+    )}
+  </div>
+</AdminLayout>
+<style>
+  .box { max-width: 440px; margin: 8vh auto 0; padding: 28px; display: flex; flex-direction: column; gap: 12px; }
+  h1 { font-size: 24px; }
+  .sub { color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+  form { display: flex; flex-direction: column; gap: 12px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  input { height: 44px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
+  .btn { align-self: flex-start; }
+  .flash { padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+  .flash.err { background: var(--red-soft); color: var(--red-ink); }
+</style>

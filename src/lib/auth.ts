@@ -132,3 +132,13 @@ export async function vistaValida(env: Env, slug: string, token: string | null) 
   const esperado = await tokenVista(env, slug);
   return !!esperado && timingSafeEqual(token, esperado);
 }
+
+/* ---------- Invitaciones del equipo (enlace de un solo uso, 7 días) ---------- */
+export const INVITACION_DIAS = 7;
+/** Devuelve el token (va en el enlace) y su hash (se guarda en la base de datos) */
+export async function nuevaInvitacion() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return { token, hash: await sha256('inv:' + token), expira: new Date(Date.now() + INVITACION_DIAS * 86400_000).toISOString() };
+}
+export const hashInvitacion = (token: string) => sha256('inv:' + token);

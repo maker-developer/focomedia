@@ -75,6 +75,7 @@ if (Astro.request.method === 'POST') {
             <input type="password" name="password" required autofocus autocomplete="current-password" />
           </label>
           <button class="btn" type="submit">Entrar</button>
+          <p class="olvido">¿Olvidaste la contraseña? Pide un enlace nuevo a la dirección del medio.</p>
         </form>
       )}
     </div>
@@ -101,4 +102,5 @@ if (Astro.request.method === 'POST') {
     flex-direction: column;
     gap: 16px;
   }
+  .olvido { font-size: 13px; color: var(--muted); margin-top: 4px; }
 </style>

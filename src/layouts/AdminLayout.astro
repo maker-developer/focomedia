@@ -17,7 +17,7 @@ const todo = [
   { href: '/admin/temas', label: 'Temas' },
   { href: '/admin/datos', label: 'Datos' },
   { href: '/admin/busquedas', label: 'Búsquedas' },
-  { href: '/admin/indicadores', label: 'Tasas de cambio' },
+  { href: '/admin/indicadores', label: 'Tasas' },
   { href: '/admin/manual', label: 'Manual' },
   { href: '/admin/usuarios', label: 'Equipo' },
   { href: '/admin/claves', label: 'Claves API' },
@@ -52,13 +52,14 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
             ))}
           </nav>
           <div class="right">
-            {u && <a href="/admin/cuenta" class="ghost yo" title="Mi cuenta">{u.nombre} · {ROLES[u.rol]}</a>}
+            {u && <a href="/admin/cuenta" class="ghost yo" title={`Mi cuenta · ${ROLES[u.rol]}`}>{u.id === 0 ? 'Propietario' : u.nombre}</a>}
             <a href="/" target="_blank" class="ghost">Ver sitio ↗</a>
             <form method="post" action="/admin/salir"><button class="ghost">Salir</button></form>
           </div>
         </div>
       </header>
     )}
+    <script is:inline>document.querySelector('.ah nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });</script>
     <main class:list={['am', { wide }]}>
       <slot />
     </main>
@@ -107,11 +108,18 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
   }
   .ah nav {
     display: flex;
-    gap: 4px;
+    gap: 2px;
     flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent);
   }
+  .ah nav::-webkit-scrollbar { display: none; }
   .ah nav a {
-    padding: 8px 12px;
+    white-space: nowrap;
+    font-size: 13.5px;
+    padding: 7px 10px;
     border-radius: 6px;
     font-weight: 600;
     color: var(--ink-2);
@@ -124,11 +132,13 @@ const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
     color: var(--paper);
   }
   .ah .right {
+    flex: none;
     display: flex;
     gap: 8px;
     align-items: center;
   }
-  .ah .yo { font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ah .ghost { white-space: nowrap; }
+  .ah .yo { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ah .ghost {
     border: 1px solid var(--rule);
     background: transparent;
