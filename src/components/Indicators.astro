@@ -51,7 +51,7 @@ const fecha = data ? new Date(data.actualizado) : null;
     })}
   </ul>
   <p class="src">
-    {data.ejemplo ? 'Datos de ejemplo. ' : data.fuente ? `${data.fuente}. ` : ''}Actualizado: {formatDateTime(fecha)}
+    {data.ejemplo ? 'Datos de ejemplo. ' : 'Mercado informal, tasa de referencia. '}Actualizado: {formatDateTime(fecha)}
   </p>
   {!data.ejemplo && <a class="ver" href="/tasas">Ver gráficos: 24 h, semana, mes y año →</a>}
 </section>
