@@ -19,6 +19,7 @@ declare namespace App {
     /** Acceso a los servicios de Cloudflare (lo rellena el middleware) */
     cf: { env: Env; ctx: ExecutionContext };
     admin?: boolean;
+    usuario?: import('./lib/permisos').Usuario;
     /** Nombre del agente autenticado en la API */
     agente?: string;
   }

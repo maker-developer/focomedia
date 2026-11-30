@@ -32,6 +32,7 @@ const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
 
   {items.length === 0 && <p class="empty">{emptyText ?? 'Todavía no hay noticias aquí. Vuelve pronto.'}</p>}
 
+  <h2 class="sr-only">Noticias</h2>
   {top.length > 0 && (
     <section class="top">
       <div class="t-lead"><ArticleCard noticia={top[0]} variant="lead" eager /></div>
@@ -57,11 +58,11 @@ const mostRead = await getMasLeidas(getDB(Astro.locals), 5);
         </nav>
       )}
     </div>
-    <aside class="l-side">
+    <div class="l-side" role="region" aria-label="Lo más leído">
       <slot name="side" />
       <MostRead items={mostRead} />
       <div class="sticky"><AdSlot placement="sidebar" /></div>
-    </aside>
+    </div>
   </div>
 
   <div class="nl"><Newsletter /></div>

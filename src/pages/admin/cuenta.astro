@@ -1,0 +1,61 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB } from '../../lib/news';
+import { hashClave, verificarClave, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
+import { registrar } from '../../lib/registro';
+import { ROLES } from '../../lib/permisos';
+
+const u = Astro.locals.usuario!;
+const db = getDB(Astro.locals);
+const primera = Astro.url.searchParams.has('primera');
+let msg = '';
+let err = '';
+
+if (Astro.request.method === 'POST' && u.id > 0) {
+  const f = await Astro.request.formData();
+  const actual = String(f.get('actual') ?? '');
+  const nueva = String(f.get('nueva') ?? '');
+  const repite = String(f.get('repite') ?? '');
+  const fila = await db.prepare('SELECT clave, sesion_ver FROM usuarios WHERE id = ?').bind(u.id).first<{ clave: string; sesion_ver: number }>();
+  if (!fila || !(await verificarClave(actual, fila.clave))) err = 'La contraseña actual no es correcta.';
+  else if (nueva.length < 12) err = 'La nueva contraseña debe tener al menos 12 caracteres.';
+  else if (nueva !== repite) err = 'Las dos contraseñas nuevas no coinciden.';
+  else if (nueva === actual) err = 'La nueva contraseña debe ser distinta de la actual.';
+  else {
+    const ver = fila.sesion_ver + 1;
+    await db.prepare('UPDATE usuarios SET clave = ?, cambiar_clave = 0, sesion_ver = ? WHERE id = ?').bind(await hashClave(nueva), ver, u.id).run();
+    await registrar(db, { entidad: 'usuario', entidad_id: u.id, accion: 'editar', actor: `${u.nombre} <${u.email}>`, resumen: 'Cambió su contraseña' });
+    // Las demás sesiones se cierran; esta sigue abierta con la nueva versión
+    Astro.cookies.set(COOKIE, await createSession(Astro.locals.cf.env, u.id, ver), { path: '/admin', httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'strict', maxAge: sessionMaxAge });
+    return Astro.redirect('/admin?ok=' + encodeURIComponent('Contraseña cambiada.'));
+  }
+}
+---
+<AdminLayout title="Mi cuenta">
+  <h1 class="h">Mi cuenta</h1>
+  <p class="sub"><strong>{u.nombre}</strong>{u.email && <> · {u.email}</>} · {ROLES[u.rol]}</p>
+  {u.id === 0 ? (
+    <p class="panel nota">Entras como propietario con la contraseña maestra. Se cambia en Cloudflare (secreto <code>ADMIN_PASSWORD</code>).</p>
+  ) : (
+    <form method="post" class="panel form">
+      {primera && <p class="flash ok">Bienvenido. Antes de empezar, cambia la contraseña temporal por una tuya.</p>}
+      {err && <p class="flash err">{err}</p>}
+      {msg && <p class="flash ok">{msg}</p>}
+      <label>Contraseña actual<input type="password" name="actual" required autocomplete="current-password" /></label>
+      <label>Nueva contraseña <small>(mínimo 12 caracteres)</small><input type="password" name="nueva" required minlength="12" autocomplete="new-password" /></label>
+      <label>Repite la nueva<input type="password" name="repite" required minlength="12" autocomplete="new-password" /></label>
+      <button class="btn" type="submit">Cambiar contraseña</button>
+    </form>
+  )}
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--ink-2); margin-bottom: 16px; }
+  .form, .nota { max-width: 460px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .form input { height: 42px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
+  .form .btn { align-self: flex-start; }
+  .flash { padding: 10px 14px; border-radius: 8px; font-weight: 600; }
+  .flash.ok { background: #e6f6ec; color: #1e6b3a; }
+  .flash.err { background: var(--red-soft); color: var(--red-ink); }
+</style>

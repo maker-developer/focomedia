@@ -6,20 +6,24 @@ import { NoticiaInput, crearNoticia, formatZodError, EditorError } from '../../l
 import { importarImagen, importarCuerpo } from '../../lib/imagenes';
 import { formToNoticia } from '../../lib/adminForm';
 import { purge, pathsFor } from '../../lib/cache';
+import { actor, puede } from '../../lib/permisos';
 
 const db = getDB(Astro.locals);
+const u = Astro.locals.usuario!;
+const publica = puede(u, 'publicar');
 let errores: { campo: string; error: string }[] = [];
 let valores: Record<string, unknown> | null = null;
 
 if (Astro.request.method === 'POST') {
   try {
     valores = await formToNoticia(await Astro.request.formData(), Astro.locals.cf.env.IMAGENES);
+    if (!publica) valores.estado = 'borrador'; // los redactores solo crean borradores
     const parsed = NoticiaInput.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
       parsed.data.imagen = (await importarImagen(Astro.locals.cf.env.IMAGENES, parsed.data.imagen)) ?? undefined;
       parsed.data.cuerpo = (await importarCuerpo(Astro.locals.cf.env.IMAGENES, parsed.data.cuerpo)) ?? parsed.data.cuerpo;
-      const n = await crearNoticia(db, parsed.data);
+      const n = await crearNoticia(db, parsed.data, actor(u));
       Astro.locals.cf.ctx.waitUntil(purge(Astro.site, pathsFor(n)));
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Noticia creada')}`);
     }
@@ -37,7 +41,7 @@ const autores = await listAutores(db);
       <ul>{errores.map((e) => <li><b>{e.campo}</b> {e.error}</li>)}</ul>
     </div>
   )}
-  <NoticiaForm autores={autores} valores={valores} />
+  <NoticiaForm autores={autores} valores={valores} usuario={u} />
 </AdminLayout>
 <style>
   .h { margin-bottom: 18px; }

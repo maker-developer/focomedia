@@ -21,19 +21,19 @@ const year = new Date().getFullYear();
       </div>
       <nav class="cols" aria-label="Pie de página">
         <div>
-          <h3>Secciones</h3>
+          <h2>Secciones</h2>
           <ul>
             {SECTIONS.slice(0, 5).map((s) => <li><a href={`/${s.id}`}>{s.name}</a></li>)}
           </ul>
         </div>
         <div>
-          <h3>Más</h3>
+          <h2>Más</h2>
           <ul>
             {SECTIONS.slice(5).map((s) => <li><a href={`/${s.id}`}>{s.name}</a></li>)}
           </ul>
         </div>
         <div>
-          <h3>Al Blanco News</h3>
+          <h2>Al Blanco News</h2>
           <ul>
             {FOOTER_LINKS.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
           </ul>
@@ -96,7 +96,7 @@ const year = new Date().getFullYear();
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
   }
-  h3 {
+  h2 {
     font-family: var(--font-sans);
     font-size: 12px;
     letter-spacing: 0.14em;

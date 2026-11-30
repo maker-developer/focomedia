@@ -10,9 +10,9 @@ const items = await ultimos(getDB(Astro.locals), { entidad }, POR + 1, (pagina -
 const hayMas = items.length > POR;
 const ACCION: Record<string, string> = {
   crear: 'Creó', editar: 'Editó', publicar: 'Publicó', retirar: 'Retiró', restaurar: 'Restauró', borrar: 'Borró',
-  recibir: 'Recibida', estado: 'Cambió estado', entrar: 'Entró', fallo: 'Intento fallido', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', eliminar: 'Eliminó',
+  recibir: 'Recibida', estado: 'Cambió estado', entrar: 'Entró', fallo: 'Intento fallido', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', desactivar: 'Desactivó', eliminar: 'Eliminó', reindexar: 'Reindexó',
 };
-const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', acceso: 'Accesos al panel', indicadores: 'Tasas', autor: 'Autor', clave: 'Clave API' };
+const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', acceso: 'Accesos al panel', indicadores: 'Tasas', autor: 'Autor', clave: 'Clave API', usuario: 'Equipo', manual: 'Manual', tema: 'Tema', dato: 'Datos' };
 const link = (e: (typeof items)[number]) => (e.entidad === 'denuncia' ? `/admin/denuncias/${e.entidad_id}` : null);
 ---
 <AdminLayout title="Registro" wide>

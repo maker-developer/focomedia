@@ -9,11 +9,16 @@ import { purge, pathsFor } from '../../../lib/cache';
 import { historial } from '../../../lib/registro';
 import { tokenVista } from '../../../lib/auth';
 import { formatDateTime } from '../../../lib/news';
+import { actor, puede, puedeEditarNoticia } from '../../../lib/permisos';
 
 const db = getDB(Astro.locals);
 const slug = Astro.params.slug ?? '';
 let noticia = await getNoticia(db, slug, true);
 if (!noticia) return Astro.redirect('/admin?ok=' + encodeURIComponent('Esa noticia no existe'));
+const u = Astro.locals.usuario!;
+const quien = actor(u);
+const editable = puedeEditarNoticia(u, noticia);
+const NO = (m: string) => Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent(m)}`);
 
 let errores: { campo: string; error: string }[] = [];
 let valores: Record<string, unknown> | null = null;
@@ -23,18 +28,22 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   const accion = String(form.get('accion') ?? 'guardar');
   const purgar = (paths: string[]) => Astro.locals.cf.ctx.waitUntil(purge(Astro.site, paths));
+  // Permisos por rol (el formulario ya oculta lo que no toca; aquí se impone)
+  if (!editable) return NO('Solo puedes editar tus propios borradores.');
+  if (['retirar', 'restaurar', 'deshacer'].includes(accion) && !puede(u, 'retirar')) return NO('Tu rol no permite esa acción.');
+  if (accion === 'borrar' && !puede(u, 'borrar')) return NO('Borrar definitivamente requiere editor jefe.');
   try {
     if (accion === 'retirar') {
-      await eliminarNoticia(db, slug, false);
+      await eliminarNoticia(db, slug, false, quien);
       purgar(pathsFor(noticia));
       return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Noticia retirada del sitio')}`);
     }
     if (accion === 'restaurar') {
-      await actualizarNoticia(db, slug, { estado: 'borrador' });
+      await actualizarNoticia(db, slug, { estado: 'borrador' }, quien);
       return Astro.redirect(`/admin/editar/${slug}?ok=${encodeURIComponent('Restaurada como borrador. Cambia el estado a «Publicada» para volver a mostrarla.')}`);
     }
     if (accion === 'borrar') {
-      await eliminarNoticia(db, slug, true);
+      await eliminarNoticia(db, slug, true, quien);
       purgar(pathsFor(noticia));
       return Astro.redirect('/admin?ok=' + encodeURIComponent('Noticia borrada definitivamente'));
     }
@@ -47,17 +56,18 @@ if (Astro.request.method === 'POST') {
       delete antes.slug;
       const parsed = NoticiaPatchSchema.safeParse(antes);
       if (!parsed.success) throw new EditorError('No se pudo restaurar esa versión');
-      const n = await actualizarNoticia(db, slug, parsed.data);
+      const n = await actualizarNoticia(db, slug, parsed.data, quien);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambio deshecho: se restauró la versión anterior')}`);
     }
     valores = await formToNoticia(form, Astro.locals.cf.env.IMAGENES);
+    if (!puede(u, 'publicar')) valores.estado = 'borrador';
     const parsed = NoticiaPatchSchema.safeParse(valores);
     if (!parsed.success) errores = formatZodError(parsed.error);
     else {
       if (parsed.data.imagen) parsed.data.imagen = (await importarImagen(Astro.locals.cf.env.IMAGENES, parsed.data.imagen)) ?? undefined;
       if (parsed.data.cuerpo) parsed.data.cuerpo = (await importarCuerpo(Astro.locals.cf.env.IMAGENES, parsed.data.cuerpo)) ?? parsed.data.cuerpo;
-      const n = await actualizarNoticia(db, slug, parsed.data);
+      const n = await actualizarNoticia(db, slug, parsed.data, quien);
       purgar([...pathsFor(n), ...pathsFor(noticia)]);
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Cambios guardados')}`);
     }
@@ -88,7 +98,8 @@ const vistaUrl = `/${noticia.data.seccion}/${noticia.id}?vista=${await tokenVist
       <ul>{errores.map((e) => <li><b>{e.campo}</b> {e.error}</li>)}</ul>
     </div>
   )}
-  <NoticiaForm noticia={noticia} autores={autores} valores={valores} />
+  {!editable && <p class="flash err">Solo lectura: tu rol solo permite editar tus propios borradores.</p>}
+  <NoticiaForm noticia={noticia} autores={autores} valores={valores} usuario={u} soloLectura={!editable} />
 
   <section class="hist panel">
     <h2>Historial de cambios</h2>
@@ -104,7 +115,7 @@ const vistaUrl = `/${noticia.data.seccion}/${noticia.id}?vista=${await tokenVist
               <pre>{JSON.stringify(JSON.parse(e.antes), null, 2)}</pre>
             </details>
           )}
-          {e.antes && e.accion === 'editar' && (
+          {e.antes && e.accion === 'editar' && puede(u, 'retirar') && (
             <form method="post" class="undo">
               <input type="hidden" name="accion" value="deshacer" />
               <input type="hidden" name="rid" value={e.id} />

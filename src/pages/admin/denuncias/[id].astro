@@ -1,11 +1,13 @@
 ---
 import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { actor } from '../../../lib/permisos';
 import { getDB, formatDateTime } from '../../../lib/news';
 import { crearNoticia, EditorError } from '../../../lib/editor';
 import { guardarImagen } from '../../../lib/imagenes';
 import { getDenuncia, actualizarDenuncia, borrarDenuncia, ESTADOS, esImagen, esVideo, tamano, type EstadoDenuncia } from '../../../lib/denuncias';
 
 const db = getDB(Astro.locals);
+const quien = actor(Astro.locals.usuario);
 const bucket = Astro.locals.cf.env.IMAGENES;
 const id = Number(Astro.params.id);
 let d = Number.isFinite(id) ? await getDenuncia(db, id) : null;
@@ -18,7 +20,7 @@ if (Astro.request.method === 'POST') {
   const nota = String(f.get('nota') ?? '').trim() || null;
   try {
     if (accion === 'borrar') {
-      await borrarDenuncia(db, bucket, d);
+      await borrarDenuncia(db, bucket, d, quien);
       return Astro.redirect('/admin/denuncias?ok=' + encodeURIComponent(`Denuncia #${d.id} borrada`));
     }
     if (accion === 'borrador') {
@@ -53,13 +55,13 @@ if (Astro.request.method === 'POST') {
           estado: 'borrador',
           cuerpo: `${d.texto}\n\n---\n\n*Denuncia ciudadana recibida el ${formatDateTime(new Date(d.creada))}${lugar ? ' desde ' + lugar : ''}. Pendiente de verificación.*`,
         },
-        'panel',
+        quien,
       );
-      await actualizarDenuncia(db, d.id, { estado: 'en-redaccion', noticia_slug: n.id, nota });
+      await actualizarDenuncia(db, d.id, { estado: 'en-redaccion', noticia_slug: n.id, nota }, quien);
       return Astro.redirect(`/admin/editar/${n.id}?ok=${encodeURIComponent('Borrador creado desde la denuncia #' + d.id + '. Revísalo y verifica antes de publicar.')}`);
     }
     if (accion in ESTADOS) {
-      await actualizarDenuncia(db, d.id, { estado: accion as EstadoDenuncia, nota });
+      await actualizarDenuncia(db, d.id, { estado: accion as EstadoDenuncia, nota }, quien);
       return Astro.redirect(`/admin/denuncias/${d.id}?ok=${encodeURIComponent('Guardado')}`);
     }
   } catch (e) {

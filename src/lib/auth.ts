@@ -69,16 +69,51 @@ export function checkPassword(env: Env, password: string) {
   return adminEnabled(env) && timingSafeEqual(password, env.ADMIN_PASSWORD!);
 }
 
-export async function createSession(env: Env) {
+/** Sesión firmada: <usuario>.<versión>.<caduca>.<firma>  (usuario 0 = propietario) */
+export async function createSession(env: Env, uid = 0, ver = 1) {
   const exp = Date.now() + SESSION_HOURS * 3600_000;
-  return `${exp}.${await hmac(env.ADMIN_PASSWORD!, String(exp))}`;
+  const base = `${uid}.${ver}.${exp}`;
+  return `${base}.${await hmac(env.ADMIN_PASSWORD!, base)}`;
 }
 
-export async function verifySession(env: Env, value: string | undefined) {
-  if (!value || !adminEnabled(env)) return false;
-  const [exp, sig] = value.split('.');
-  if (!exp || !sig || Number(exp) < Date.now()) return false;
-  return timingSafeEqual(sig, await hmac(env.ADMIN_PASSWORD!, exp));
+/** Devuelve { uid, ver } si la cookie es válida (el formato antiguo cuenta como propietario) */
+export async function verifySession(env: Env, value: string | undefined): Promise<{ uid: number; ver: number } | null> {
+  if (!value || !adminEnabled(env)) return null;
+  const partes = value.split('.');
+  if (partes.length === 2) {
+    const [exp, sig] = partes;
+    if (!exp || !sig || Number(exp) < Date.now()) return null;
+    return timingSafeEqual(sig, await hmac(env.ADMIN_PASSWORD!, exp)) ? { uid: 0, ver: 1 } : null;
+  }
+  if (partes.length !== 4) return null;
+  const [uid, ver, exp, sig] = partes;
+  if (Number(exp) < Date.now()) return null;
+  return timingSafeEqual(sig, await hmac(env.ADMIN_PASSWORD!, `${uid}.${ver}.${exp}`)) ? { uid: Number(uid), ver: Number(ver) } : null;
+}
+
+/* ---------- Contraseñas del equipo (PBKDF2-SHA256, 100 000 iteraciones) ---------- */
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+const desdeB64 = (s: string) => new Uint8Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)));
+const ITER = 100_000;
+
+async function derivar(clave: string, sal: Uint8Array<ArrayBuffer>, iter: number) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(clave), 'PBKDF2', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: iter }, k, 256));
+}
+export async function hashClave(clave: string) {
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${ITER}$${b64(sal)}$${b64(await derivar(clave, sal, ITER))}`;
+}
+export async function verificarClave(clave: string, guardada: string) {
+  const [alg, iter, sal, hash] = guardada.split('$');
+  if (alg !== 'pbkdf2' || !iter || !sal || !hash) return false;
+  return timingSafeEqual(b64(await derivar(clave, desdeB64(sal), Number(iter))), hash);
+}
+/** Contraseña temporal de 16 caracteres sin letras ambiguas, en grupos de 4 */
+export function claveTemporal() {
+  const abc = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const r = crypto.getRandomValues(new Uint8Array(16));
+  return [...r].map((x) => abc[x % abc.length]).join('').replace(/(.{4})(?=.)/g, '$1-');
 }
 
 export const sessionMaxAge = SESSION_HOURS * 3600;

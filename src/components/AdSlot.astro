@@ -24,7 +24,7 @@ const s = sizes[placement];
 const format = placement === 'inArticle' ? 'fluid' : 'auto';
 ---
 {ADS.client ? (
-  <aside class:list={['ad', placement, cls]} aria-label="Publicidad">
+  <aside class:list={['ad', placement, cls]} aria-label={`Publicidad (${placement})`}>
     <span class="ad-label">Publicidad</span>
     <ins
       class="adsbygoogle"

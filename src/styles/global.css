@@ -9,6 +9,8 @@
    AL BLANCO NEWS — Sistema visual
    ========================================================= */
 :root {
+  --sube: #b42318;
+  --baja: #1e7a3c;
   --paper: #ffffff;
   --paper-2: #f4f5f6;
   --card: #ffffff;
@@ -52,6 +54,8 @@
     --rule: #252b36;
     --rule-strong: #eef0f3;
     --red: #ff4d55;
+    --sube: #ff8a80;
+    --baja: #5fd38a;
     --red-ink: #ff6b72;
     --red-soft: #2b1214;
     --blue: #548aff;
@@ -73,6 +77,8 @@
   --rule: #252b36;
   --rule-strong: #eef0f3;
   --red: #ff4d55;
+  --sube: #ff8a80;
+  --baja: #5fd38a;
   --red-ink: #ff6b72;
   --red-soft: #2b1214;
   --blue: #548aff;
@@ -957,7 +963,7 @@ html {
   font-size: 14px;
   font-weight: 800;
   color: #fff;
-  background: var(--red);
+  background: #c1121f;
   border-radius: 4px;
   padding: 2px 7px;
   font-variant-numeric: tabular-nums;
@@ -1040,7 +1046,7 @@ html {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: #fff;
-  background: var(--red);
+  background: #c1121f;
   border-radius: 4px;
   padding: 3px 8px;
 }

@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Logo from '../../components/Logo.astro';
-import { adminEnabled, checkPassword, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
+import { adminEnabled, checkPassword, createSession, verificarClave, COOKIE, sessionMaxAge } from '../../lib/auth';
 import { getDB } from '../../lib/news';
 import { ipHashLogin, loginBloqueado, anotarIntento, LOGIN } from '../../lib/seguridad';
 
@@ -18,9 +18,28 @@ if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   if (await loginBloqueado(db, hash)) {
     error = `Demasiados intentos fallidos. Por seguridad, el acceso está bloqueado durante ${LOGIN.minutos} minutos.`;
-  } else if (checkPassword(env, String(form.get('password') ?? ''))) {
-    await anotarIntento(db, hash, true, Astro.request);
-    Astro.cookies.set(COOKIE, await createSession(env), {
+  } else {
+    const email = String(form.get('email') ?? '').trim().toLowerCase();
+    const clave = String(form.get('password') ?? '');
+    let sesion: string | null = null;
+    let quien = 'propietario';
+    if (!email && checkPassword(env, clave)) sesion = await createSession(env, 0, 1);
+    else if (email) {
+      // Cuenta personal del equipo
+      const u = await db
+        .prepare('SELECT id, nombre, email, clave, sesion_ver, activo FROM usuarios WHERE email = ?')
+        .bind(email)
+        .first<{ id: number; nombre: string; email: string; clave: string; sesion_ver: number; activo: number }>()
+        .catch(() => null);
+      if (u && u.activo && (await verificarClave(clave, u.clave))) {
+        sesion = await createSession(env, u.id, u.sesion_ver);
+        await db.prepare(`UPDATE usuarios SET ultimo_acceso = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`).bind(u.id).run();
+        quien = `${u.nombre} <${u.email}>`;
+      }
+    }
+    if (sesion) {
+    await anotarIntento(db, hash, true, Astro.request, quien);
+    Astro.cookies.set(COOKIE, sesion, {
       path: '/admin',
       httpOnly: true,
       secure: Astro.url.protocol === 'https:',
@@ -28,11 +47,12 @@ if (Astro.request.method === 'POST') {
       maxAge: sessionMaxAge,
     });
     return Astro.redirect(volver);
+    }
   }
   if (!error) {
     await anotarIntento(db, hash, false, Astro.request);
     await new Promise((r) => setTimeout(r, 800));
-    error = 'Contraseña incorrecta';
+    error = 'Correo o contraseña incorrectos';
   }
 }
 ---
@@ -46,6 +66,10 @@ if (Astro.request.method === 'POST') {
       ) : (
         <form method="post">
           {error && <p class="flash err">{error}</p>}
+          <label class="field">
+            <span>Correo <small>(cuentas del equipo; el propietario lo deja vacío)</small></span>
+            <input type="email" name="email" autocomplete="username" />
+          </label>
           <label class="field">
             <span>Contraseña</span>
             <input type="password" name="password" required autofocus autocomplete="current-password" />

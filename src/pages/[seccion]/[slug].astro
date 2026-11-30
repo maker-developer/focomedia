@@ -232,7 +232,7 @@ const ld = [
         <p class="correction">¿Encontraste un error? {SITE.email ? <a href={`mailto:${SITE.email}?subject=${encodeURIComponent('Corrección: ' + d.titulo)}`}>Escríbenos</a> : <a href={SITE.social.x} target="_blank" rel="noopener">Escríbenos en X</a>} y lo corregiremos.</p>
       </div>
 
-      <aside class="a-side">
+      <div class="a-side" role="region" aria-label="Más información">
         {related.length > 0 && (
           <section class="related">
             <h2 class="side-h">Relacionadas</h2>
@@ -242,7 +242,7 @@ const ld = [
         <div class="side-sticky">
           <AdSlot placement="sidebar" />
         </div>
-      </aside>
+      </div>
     </div>
   </article>
 

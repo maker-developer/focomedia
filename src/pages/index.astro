@@ -89,16 +89,18 @@ const homeLd = {
     </div>
   )}
   {lead && <>
+  <h1 class="sr-only">Al Blanco News: noticias de Cuba y el mundo</h1>
   <div class="container">
     <!-- ============ PORTADA ============ -->
     <section class="hero">
+      <h2 class="sr-only">Principales noticias</h2>
       <div class="hero-lead">
         <ArticleCard noticia={lead} variant="lead" eager />
       </div>
       <div class="hero-second">
         {secondary.map((n) => <ArticleCard noticia={n} />)}
       </div>
-      <aside class="hero-latest" aria-label="Lo último">
+      <section class="hero-latest" aria-label="Lo último">
         <h2 class="latest-h"><span class="pulse"></span>Lo último</h2>
         <ol class="timeline">
           {latest.map((n) => (
@@ -117,7 +119,7 @@ const homeLd = {
           ))}
         </ol>
         <a class="all-latest" href="/ultimas">Todas las noticias <Icon name="arrow" size={14} /></a>
-      </aside>
+      </section>
     </section>
 
     <div class="ad-row"><AdSlot placement="leaderboard" /></div>
@@ -162,13 +164,13 @@ const homeLd = {
         <AdSlot placement="inFeed" />
         <SectionBlock section="economia" items={economia} layout="grid" />
       </div>
-      <aside class="side-col">
+      <div class="side-col" role="region" aria-label="Lo más leído y tasas">
         <MostRead items={mostRead} />
         <Indicators data={indicadores} minis={minisTasas} ayer={ayerTasas} />
         <div class="sticky">
           <AdSlot placement="sidebar" />
         </div>
-      </aside>
+      </div>
     </div>
 
     <!-- ============ OPINIÓN ============ -->

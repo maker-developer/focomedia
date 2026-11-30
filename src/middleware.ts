@@ -1,6 +1,7 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env as cfEnv } from 'cloudflare:workers';
 import { checkApiToken, verifySession, COOKIE } from './lib/auth';
+import { rutaPermitida, type Usuario } from './lib/permisos';
 import { edgeCache, EDGE_TTL } from './lib/cache';
 
 const json = (status: number, body: unknown) =>
@@ -110,9 +111,31 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       const origin = ctx.request.headers.get('origin');
       if (origin !== ctx.url.origin) return blindar(new Response('Origen no permitido', { status: 403 }), PANEL);
     }
-    ctx.locals.admin = await verifySession(env, ctx.cookies.get(COOKIE)?.value);
-    if (!ctx.locals.admin && pathname !== '/admin/login') {
+    // Quién ha entrado: propietario (contraseña maestra) o una cuenta personal activa
+    const ses = await verifySession(env, ctx.cookies.get(COOKIE)?.value);
+    let usuario: Usuario | undefined;
+    if (ses?.uid === 0) usuario = { id: 0, nombre: 'Propietario', rol: 'propietario' };
+    else if (ses) {
+      const u = await env.DB.prepare('SELECT id, nombre, email, rol, sesion_ver, activo, cambiar_clave FROM usuarios WHERE id = ?')
+        .bind(ses.uid)
+        .first<{ id: number; nombre: string; email: string; rol: Usuario['rol']; sesion_ver: number; activo: number; cambiar_clave: number }>()
+        .catch(() => null);
+      // Desactivada o con la contraseña cambiada: la sesión deja de valer
+      if (u && u.activo && u.sesion_ver === ses.ver) usuario = { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, cambiarClave: !!u.cambiar_clave };
+    }
+    ctx.locals.admin = !!usuario;
+    ctx.locals.usuario = usuario;
+    if (!usuario && pathname !== '/admin/login') {
       return blindar(ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search)), PANEL);
+    }
+    if (usuario) {
+      // Contraseña temporal: primero hay que cambiarla
+      if (usuario.cambiarClave && !['/admin/cuenta', '/admin/salir', '/admin/login'].includes(pathname)) {
+        return blindar(ctx.redirect('/admin/cuenta?primera=1'), PANEL);
+      }
+      if (!rutaPermitida(usuario, pathname)) {
+        return blindar(ctx.redirect('/admin?ok=' + encodeURIComponent('Tu rol no tiene acceso a esa sección.')), PANEL);
+      }
     }
     return blindar(await next(), PANEL);
   }

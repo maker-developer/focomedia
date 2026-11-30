@@ -1,0 +1,139 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../lib/news';
+import { hashClave, claveTemporal } from '../../lib/auth';
+import { registrar } from '../../lib/registro';
+import { ROLES, type Rol } from '../../lib/permisos';
+
+const db = getDB(Astro.locals);
+let msg = '';
+let err = '';
+let temporal: { nombre: string; email: string; clave: string } | null = null;
+const ROLES_EQUIPO: Rol[] = ['editor_jefe', 'editor', 'redactor'];
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion') ?? '');
+  const id = Number(f.get('id'));
+  try {
+    if (accion === 'crear') {
+      const nombre = String(f.get('nombre') ?? '').trim().slice(0, 80);
+      const email = String(f.get('email') ?? '').trim().toLowerCase().slice(0, 120);
+      const rol = String(f.get('rol') ?? '') as Rol;
+      if (nombre.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !ROLES_EQUIPO.includes(rol)) throw new Error('Revisa el nombre, el correo y el rol.');
+      const clave = claveTemporal();
+      await db.prepare('INSERT INTO usuarios (email, nombre, rol, clave) VALUES (?, ?, ?, ?)').bind(email, nombre, rol, await hashClave(clave)).run();
+      temporal = { nombre, email, clave };
+      await registrar(db, { entidad: 'usuario', entidad_id: email, accion: 'crear', actor: 'propietario', resumen: `Cuenta creada: ${nombre} (${ROLES[rol]})` });
+    } else if (accion === 'rol') {
+      const rol = String(f.get('rol') ?? '') as Rol;
+      if (!ROLES_EQUIPO.includes(rol)) throw new Error('Rol no válido');
+      await db.prepare('UPDATE usuarios SET rol = ?, sesion_ver = sesion_ver + 1 WHERE id = ?').bind(rol, id).run();
+      await registrar(db, { entidad: 'usuario', entidad_id: id, accion: 'editar', actor: 'propietario', resumen: `Rol cambiado a ${ROLES[rol]}` });
+      msg = 'Rol cambiado. La persona tendrá que volver a entrar.';
+    } else if (accion === 'activar' || accion === 'desactivar') {
+      await db.prepare('UPDATE usuarios SET activo = ?, sesion_ver = sesion_ver + 1 WHERE id = ?').bind(accion === 'activar' ? 1 : 0, id).run();
+      await registrar(db, { entidad: 'usuario', entidad_id: id, accion, actor: 'propietario' });
+      msg = accion === 'desactivar' ? 'Cuenta desactivada: ya no puede entrar y sus sesiones se cerraron.' : 'Cuenta reactivada.';
+    } else if (accion === 'reiniciar') {
+      const u = await db.prepare('SELECT nombre, email FROM usuarios WHERE id = ?').bind(id).first<{ nombre: string; email: string }>();
+      if (!u) throw new Error('No existe');
+      const clave = claveTemporal();
+      await db.prepare('UPDATE usuarios SET clave = ?, cambiar_clave = 1, sesion_ver = sesion_ver + 1 WHERE id = ?').bind(await hashClave(clave), id).run();
+      temporal = { ...u, clave };
+      await registrar(db, { entidad: 'usuario', entidad_id: id, accion: 'editar', actor: 'propietario', resumen: 'Contraseña restablecida' });
+    }
+  } catch (e) {
+    err = String((e as Error).message).includes('UNIQUE') ? 'Ya existe una cuenta con ese correo.' : (e as Error).message;
+  }
+}
+const { results: usuarios } = await db
+  .prepare('SELECT id, email, nombre, rol, activo, cambiar_clave, creado, ultimo_acceso FROM usuarios ORDER BY activo DESC, nombre')
+  .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; cambiar_clave: number; creado: string; ultimo_acceso: string | null }>();
+---
+<AdminLayout title="Equipo" wide>
+  <h1 class="h">Equipo</h1>
+  <p class="sub">Cada persona entra con su correo y su contraseña. Todo lo que hace queda en el Registro con su nombre.</p>
+  <ul class="roles">
+    <li><b>Editor jefe</b> — todo lo editorial, incluido borrar definitivamente y editar el manual interno.</li>
+    <li><b>Editor</b> — publica, edita cualquier noticia, retira, gestiona temas, datos, tasas y denuncias.</li>
+    <li><b>Redactor</b> — escribe y edita sus propios borradores. No publica, no retira, no borra.</li>
+  </ul>
+
+  {msg && <p class="flash ok">{msg}</p>}
+  {err && <p class="flash err">{err}</p>}
+  {temporal && (
+    <div class="panel temp">
+      <h2>Contraseña temporal de {temporal.nombre}</h2>
+      <p>Entrégasela por un canal seguro. Solo se muestra esta vez; al entrar tendrá que cambiarla.</p>
+      <p class="cred"><span>Correo</span><code>{temporal.email}</code></p>
+      <p class="cred"><span>Contraseña</span><code>{temporal.clave}</code></p>
+      <p class="cred"><span>Entrar en</span><code>{new URL('/admin/login', Astro.url).toString()}</code></p>
+    </div>
+  )}
+
+  <form method="post" class="panel nuevo">
+    <h2>Añadir persona</h2>
+    <input type="hidden" name="accion" value="crear" />
+    <label>Nombre<input name="nombre" required maxlength="80" /></label>
+    <label>Correo<input name="email" type="email" required maxlength="120" /></label>
+    <label>Rol
+      <select name="rol">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === 'redactor'}>{ROLES[r]}</option>)}</select>
+    </label>
+    <button class="btn" type="submit">Crear cuenta</button>
+  </form>
+
+  <div class="panel list">
+    <table>
+      <thead><tr><th>Persona</th><th>Rol</th><th>Último acceso</th><th></th></tr></thead>
+      <tbody>
+        {usuarios.map((u) => (
+          <tr class:list={{ off: !u.activo }}>
+            <td><strong>{u.nombre}</strong><br /><span class="mute">{u.email}</span>{!u.activo && <span class="tag">Desactivada</span>}{u.cambiar_clave ? <span class="tag">Contraseña temporal</span> : null}</td>
+            <td>
+              <form method="post" class="inline">
+                <input type="hidden" name="accion" value="rol" /><input type="hidden" name="id" value={u.id} />
+                <select name="rol" onchange="this.form.requestSubmit()">{ROLES_EQUIPO.map((r) => <option value={r} selected={r === u.rol}>{ROLES[r]}</option>)}</select>
+              </form>
+            </td>
+            <td class="nw">{u.ultimo_acceso ? formatDateTime(new Date(u.ultimo_acceso)) : '—'}</td>
+            <td class="acc">
+              <form method="post"><input type="hidden" name="accion" value="reiniciar" /><input type="hidden" name="id" value={u.id} /><button class="btn ghost sm">Nueva contraseña</button></form>
+              <form method="post"><input type="hidden" name="accion" value={u.activo ? 'desactivar' : 'activar'} /><input type="hidden" name="id" value={u.id} /><button class:list={['btn sm', u.activo ? 'danger' : 'ghost']}>{u.activo ? 'Desactivar' : 'Reactivar'}</button></form>
+            </td>
+          </tr>
+        ))}
+        {usuarios.length === 0 && <tr><td colspan="4" class="empty">Aún no hay cuentas. Mientras tanto, solo entra el propietario.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 10px; max-width: 90ch; }
+  .roles { margin: 0 0 16px; padding-left: 18px; font-size: 14px; color: var(--ink-2); display: grid; gap: 4px; }
+  .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; }
+  .flash.ok { background: #e6f6ec; color: #1e6b3a; }
+  .flash.err { background: var(--red-soft); color: var(--red-ink); }
+  .temp { padding: 16px 18px; margin-bottom: 14px; border: 2px solid var(--accent); }
+  .temp h2 { font-size: 17px; margin-bottom: 4px; }
+  .temp p { color: var(--ink-2); font-size: 14px; }
+  .cred { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+  .cred span { width: 90px; color: var(--muted); font-size: 13px; }
+  .cred code { font-size: 15px; background: var(--paper-2); padding: 4px 8px; border-radius: 6px; user-select: all; }
+  .nuevo { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 16px; margin-bottom: 14px; }
+  .nuevo h2 { width: 100%; font-size: 15px; }
+  .nuevo label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .nuevo input, .nuevo select, .inline select { height: 40px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; background: var(--card); color: var(--ink); }
+  .list { padding: 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+  tr.off { opacity: 0.6; }
+  .mute { color: var(--muted); font-size: 13px; }
+  .tag { margin-left: 6px; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
+  .nw { white-space: nowrap; }
+  .acc { display: flex; gap: 6px; }
+  .btn.sm { padding: 5px 10px; font-size: 12.5px; min-height: 0; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+</style>

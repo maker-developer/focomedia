@@ -1,13 +1,15 @@
 ---
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
+import { rutaPermitida, ROLES } from '../lib/permisos';
 interface Props {
   title: string;
   wide?: boolean;
 }
 const { title, wide = false } = Astro.props;
 const path = Astro.url.pathname;
-const nav = [
+const u = Astro.locals.usuario;
+const todo = [
   { href: '/admin', label: 'Noticias' },
   { href: '/admin/nueva', label: 'Nueva noticia' },
   { href: '/admin/denuncias', label: 'Denuncias' },
@@ -16,9 +18,12 @@ const nav = [
   { href: '/admin/datos', label: 'Datos' },
   { href: '/admin/busquedas', label: 'Búsquedas' },
   { href: '/admin/indicadores', label: 'Tasas de cambio' },
+  { href: '/admin/manual', label: 'Manual' },
+  { href: '/admin/usuarios', label: 'Equipo' },
   { href: '/admin/claves', label: 'Claves API' },
   { href: '/admin/registro', label: 'Registro' },
 ];
+const nav = u ? todo.filter((n) => rutaPermitida(u, n.href)) : [];
 ---
 <!doctype html>
 <html lang="es">
@@ -47,6 +52,7 @@ const nav = [
             ))}
           </nav>
           <div class="right">
+            {u && <a href="/admin/cuenta" class="ghost yo" title="Mi cuenta">{u.nombre} · {ROLES[u.rol]}</a>}
             <a href="/" target="_blank" class="ghost">Ver sitio ↗</a>
             <form method="post" action="/admin/salir"><button class="ghost">Salir</button></form>
           </div>
@@ -122,6 +128,7 @@ const nav = [
     gap: 8px;
     align-items: center;
   }
+  .ah .yo { font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ah .ghost {
     border: 1px solid var(--rule);
     background: transparent;

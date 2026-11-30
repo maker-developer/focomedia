@@ -1,10 +1,12 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { actor } from '../../lib/permisos';
 import { getDB, formatDateTime } from '../../lib/news';
 import { generarClave, sha256 } from '../../lib/auth';
 import { registrar } from '../../lib/registro';
 
 const db = getDB(Astro.locals);
+const quien = actor(Astro.locals.usuario);
 let nueva: { nombre: string; clave: string } | null = null;
 let msg = '';
 let err = '';
@@ -22,17 +24,17 @@ if (Astro.request.method === 'POST') {
         .bind(nombre, await sha256(clave), clave.slice(0, 10))
         .run();
       nueva = { nombre, clave };
-      await registrar(db, { entidad: 'clave', entidad_id: nombre, accion: 'crear', actor: 'panel', resumen: `Clave de API creada para ${nombre} (${clave.slice(0, 10)}…)` });
+      await registrar(db, { entidad: 'clave', entidad_id: nombre, accion: 'crear', actor: quien, resumen: `Clave de API creada para ${nombre} (${clave.slice(0, 10)}…)` });
     }
   } else if (accion === 'revocar' || accion === 'activar') {
     const id = Number(f.get('id'));
     await db.prepare('UPDATE claves_api SET activa = ? WHERE id = ?').bind(accion === 'activar' ? 1 : 0, id).run();
     msg = accion === 'revocar' ? 'Clave revocada: ese agente ya no puede usar la API.' : 'Clave reactivada.';
-    await registrar(db, { entidad: 'clave', entidad_id: String(id), accion, actor: 'panel' });
+    await registrar(db, { entidad: 'clave', entidad_id: String(id), accion, actor: quien });
   } else if (accion === 'borrar') {
     await db.prepare('DELETE FROM claves_api WHERE id = ? AND activa = 0').bind(Number(f.get('id'))).run();
     msg = 'Clave eliminada.';
-    await registrar(db, { entidad: 'clave', entidad_id: String(f.get('id')), accion: 'eliminar', actor: 'panel' });
+    await registrar(db, { entidad: 'clave', entidad_id: String(f.get('id')), accion: 'eliminar', actor: quien });
   }
 }
 

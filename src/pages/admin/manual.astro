@@ -1,0 +1,116 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../lib/news';
+import { renderMarkdown } from '../../lib/markdown';
+import { registrar } from '../../lib/registro';
+import { actor, puede } from '../../lib/permisos';
+import { MANUAL_BASE, MANUAL_VERSION_BASE } from '../../lib/manual';
+
+const db = getDB(Astro.locals);
+const u = Astro.locals.usuario!;
+const editaManual = puede(u, 'manual');
+const editando = editaManual && Astro.url.searchParams.has('editar');
+let msg = '';
+
+type Guardado = { texto: string; fecha: string; por: string };
+const leer = async () => {
+  const r = await db.prepare(`SELECT valor FROM ajustes WHERE clave = 'manual'`).first<{ valor: string }>().catch(() => null);
+  try {
+    return r ? (JSON.parse(r.valor) as Guardado) : null;
+  } catch {
+    return null;
+  }
+};
+let antes = await leer();
+
+if (Astro.request.method === 'POST' && editaManual) {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion') ?? 'guardar');
+  if (accion === 'base') {
+    await db.prepare(`DELETE FROM ajustes WHERE clave = 'manual'`).run();
+    await registrar(db, { entidad: 'manual', entidad_id: 'manual', accion: 'editar', actor: actor(u), resumen: 'Restaurada la versión base', antes: antes?.texto });
+    return Astro.redirect('/admin/manual?ok=' + encodeURIComponent('Versión base restaurada.'));
+  }
+  const texto = String(f.get('texto') ?? '').replace(/\r\n/g, '\n').trim();
+  if (texto.length < 200) msg = 'El manual no puede quedar casi vacío.';
+  else {
+    const g: Guardado = { texto, fecha: new Date().toISOString(), por: actor(u) };
+    await db.prepare(`INSERT INTO ajustes (clave, valor) VALUES ('manual', ?) ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor`).bind(JSON.stringify(g)).run();
+    await registrar(db, { entidad: 'manual', entidad_id: 'manual', accion: 'editar', actor: actor(u), resumen: 'Manual editado', antes: antes?.texto ?? MANUAL_BASE });
+    return Astro.redirect('/admin/manual?ok=' + encodeURIComponent('Manual guardado.'));
+  }
+}
+const texto = antes?.texto ?? MANUAL_BASE;
+const html = renderMarkdown(texto);
+const ok = Astro.url.searchParams.get('ok');
+const indice = [...texto.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+---
+<AdminLayout title="Manual editorial" wide>
+  <div class="top">
+    <div>
+      <h1 class="h">Manual editorial</h1>
+      <p class="meta">Interno · {antes ? `editado ${formatDateTime(new Date(antes.fecha))} por ${antes.por}` : `versión ${MANUAL_VERSION_BASE}`}</p>
+    </div>
+    <div class="acc">
+      {!editando && <button type="button" class="btn ghost" onclick="print()">Imprimir</button>}
+      {editaManual && !editando && <a class="btn" href="/admin/manual?editar">Editar</a>}
+    </div>
+  </div>
+  {ok && <p class="flash ok">{ok}</p>}
+  {msg && <p class="flash err">{msg}</p>}
+
+  {editando ? (
+    <form method="post" class="panel ed">
+      <textarea name="texto" rows="40" spellcheck="true">{texto}</textarea>
+      <div class="acc">
+        <button class="btn" type="submit" name="accion" value="guardar">Guardar</button>
+        <a class="btn ghost" href="/admin/manual">Cancelar</a>
+        {antes && <button class="btn ghost" type="submit" name="accion" value="base" formnovalidate onclick="return confirm('¿Sustituir el manual por la versión base?')">Restaurar versión base</button>}
+      </div>
+      <small>Markdown. Cada cambio queda en el Registro con la versión anterior.</small>
+    </form>
+  ) : (
+    <div class="wrap">
+      <nav class="toc panel" aria-label="Índice del manual">
+        <ol>{indice.map((t) => <li><a href={'#' + t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}>{t.replace(/^\d+\.\s*/, '')}</a></li>)}</ol>
+      </nav>
+      <article class="panel prose doc" set:html={html} />
+    </div>
+  )}
+</AdminLayout>
+<script>
+  // Anclas del índice: ids en los subtítulos
+  document.querySelectorAll<HTMLHeadingElement>('.doc h2').forEach((h) => {
+    if (!h.id) h.id = (h.textContent ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  });
+</script>
+<style>
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .h { margin-bottom: 2px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-weight: 600; }
+  .flash.ok { background: #e6f6ec; color: #1e6b3a; }
+  .flash.err { background: var(--red-soft); color: var(--red-ink); }
+  .wrap { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .toc { position: sticky; top: 76px; padding: 14px 16px; font-size: 13.5px; }
+  .toc ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+  .toc a { color: var(--ink-2); }
+  .toc a:hover { color: var(--accent); }
+  .doc { padding: 24px 30px; max-width: 820px; }
+  .doc :global(h2) { scroll-margin-top: 80px; }
+  .doc :global(table) { font-size: 14px; }
+  .ed { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .ed textarea { width: 100%; font: 13.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--rule); border-radius: 8px; padding: 12px; background: var(--card); color: var(--ink); }
+  .ed small { color: var(--muted); }
+  @media (max-width: 860px) {
+    .wrap { grid-template-columns: 1fr; }
+    .toc { position: static; }
+    .doc { padding: 18px; }
+  }
+  @media print {
+    :global(.ah), .toc, .acc { display: none !important; }
+    .wrap { display: block; }
+    .doc { box-shadow: none; border: 0; max-width: none; padding: 0; }
+  }
+</style>

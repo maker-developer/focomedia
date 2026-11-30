@@ -1,17 +1,19 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { actor } from '../../lib/permisos';
 import { getDB, formatDateTime } from '../../lib/news';
 import { listarDatos } from '../../lib/datos';
 import { registrar } from '../../lib/registro';
 
 const db = getDB(Astro.locals);
+const quien = actor(Astro.locals.usuario);
 let msg = '';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
   const slug = String(f.get('slug') ?? '');
   if (f.get('accion') === 'borrar' && slug) {
     await db.batch([db.prepare('DELETE FROM datos_puntos WHERE dato = ?').bind(slug), db.prepare('DELETE FROM datos WHERE slug = ?').bind(slug)]);
-    await registrar(db, { entidad: 'dato', entidad_id: slug, accion: 'borrar', actor: 'panel' });
+    await registrar(db, { entidad: 'dato', entidad_id: slug, accion: 'borrar', actor: quien });
     msg = 'Conjunto borrado.';
   } else if (f.get('accion') === 'directo' && slug) {
     await db.prepare('UPDATE datos SET en_directo = 1 - en_directo WHERE slug = ?').bind(slug).run();

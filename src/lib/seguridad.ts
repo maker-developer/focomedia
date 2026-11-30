@@ -29,7 +29,7 @@ export async function loginBloqueado(db: D1Database, hash: string) {
   return (ip.results[0]?.c ?? 0) >= LOGIN.porIp || (total.results[0]?.c ?? 0) >= LOGIN.global;
 }
 
-export async function anotarIntento(db: D1Database, hash: string, ok: boolean, request: Request) {
+export async function anotarIntento(db: D1Database, hash: string, ok: boolean, request: Request, quien = 'panel') {
   const pais = request.headers.get('cf-ipcountry') ?? '?';
   await db.batch([
     db.prepare('INSERT INTO intentos_login (ip_hash, ok) VALUES (?, ?)').bind(hash, +ok),
@@ -40,7 +40,7 @@ export async function anotarIntento(db: D1Database, hash: string, ok: boolean, r
     entidad: 'acceso',
     entidad_id: hash.slice(0, 8),
     accion: ok ? 'entrar' : 'fallo',
-    actor: 'panel',
+    actor: quien,
     resumen: ok ? `Inicio de sesión en el panel (país: ${pais})` : `Contraseña incorrecta (país: ${pais})`,
   });
 }

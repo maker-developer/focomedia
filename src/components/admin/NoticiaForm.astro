@@ -2,14 +2,21 @@
 import { SECTIONS } from '../../config/site';
 import { TIPO_LABEL, type Autor, type Noticia } from '../../lib/news';
 import { isoToHabana } from '../../lib/tiempo';
+import { puede, type Usuario } from '../../lib/permisos';
 
 interface Props {
   noticia?: Noticia | null;
   /** valores enviados (para no perderlos si hay errores) */
   valores?: Record<string, unknown> | null;
   autores: Autor[];
+  usuario?: Usuario;
+  /** sin permiso para guardar: el formulario se muestra deshabilitado */
+  soloLectura?: boolean;
 }
-const { noticia, valores, autores } = Astro.props;
+const { noticia, valores, autores, usuario, soloLectura = false } = Astro.props;
+const publica = !usuario || puede(usuario, 'publicar');
+const retira = !usuario || puede(usuario, 'retirar');
+const borra = !usuario || puede(usuario, 'borrar');
 const d = noticia?.data;
 const v = (valores ?? {}) as Record<string, any>;
 const val = <T,>(k: string, fallback: T): T => (k in v && v[k] !== undefined && v[k] !== null ? (v[k] as T) : fallback);
@@ -21,6 +28,7 @@ const fuentesTxt = (val<{ nombre: string; url?: string }[]>('fuentes', d?.fuente
 const estadoActual = d?.estado;
 ---
 <form method="post" enctype="multipart/form-data" class="ed" id="editor">
+<fieldset class="fs" disabled={soloLectura}>
   <div class="main">
     <label class="field">
       <span>Antetítulo <small>(opcional, máx. 40)</small></span>
@@ -84,10 +92,14 @@ const estadoActual = d?.estado;
       <h3>Publicación</h3>
       <label class="field">
         <span>Estado</span>
-        <select name="estado">
-          <option value="publicado" selected={val('estado', estadoActual ?? 'publicado') === 'publicado'}>Publicada</option>
-          <option value="borrador" selected={val('estado', estadoActual) === 'borrador'}>Borrador</option>
-        </select>
+        {publica ? (
+          <select name="estado">
+            <option value="publicado" selected={val('estado', estadoActual ?? 'publicado') === 'publicado'}>Publicada</option>
+            <option value="borrador" selected={val('estado', estadoActual) === 'borrador'}>Borrador</option>
+          </select>
+        ) : (
+          <><input type="hidden" name="estado" value="borrador" /><b class="solo-borr">Borrador · lo publica un editor</b></>
+        )}
       </label>
       <label class="field">
         <span>Fecha y hora (La Habana)</span>
@@ -185,7 +197,7 @@ const estadoActual = d?.estado;
       </div>
     )}
 
-    {noticia && (
+    {noticia && retira && (
       <div class="panel box danger-zone">
         <h3>Zona delicada</h3>
         {estadoActual === 'eliminado' ? (
@@ -193,11 +205,12 @@ const estadoActual = d?.estado;
         ) : (
           <button class="btn danger" type="submit" name="accion" value="retirar" formnovalidate data-confirm="¿Retirar esta noticia del sitio? Se podrá restaurar.">Retirar del sitio</button>
         )}
-        <button class="btn danger" type="submit" name="accion" value="borrar" formnovalidate data-confirm="¿Borrar DEFINITIVAMENTE? No se puede deshacer.">Borrar definitivamente</button>
+        {borra && <button class="btn danger" type="submit" name="accion" value="borrar" formnovalidate data-confirm="¿Borrar DEFINITIVAMENTE? No se puede deshacer.">Borrar definitivamente</button>}
         <small>«Retirar» la oculta (la URL muestra «contenido retirado») y se puede restaurar. «Borrar» la elimina para siempre.</small>
       </div>
     )}
   </aside>
+</fieldset>
 </form>
 
 <style>
@@ -286,6 +299,8 @@ const estadoActual = d?.estado;
     color: var(--accent);
     font-weight: 600;
   }
+  .fs { display: contents; border: 0; margin: 0; padding: 0; min-width: 0; }
+  .solo-borr { display: block; font-size: 14px; padding: 8px 0; color: var(--ink-2); }
   .restaurar {
     margin-top: 6px;
     padding: 8px 12px;

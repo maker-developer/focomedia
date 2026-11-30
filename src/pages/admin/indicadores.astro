@@ -1,5 +1,6 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
+import { actor } from '../../lib/permisos';
 import { getDB, getIndicadores } from '../../lib/news';
 import { IndicadoresSchema } from '../api/v1/indicadores';
 import { formatZodError } from '../../lib/editor';
@@ -8,6 +9,7 @@ import { purge } from '../../lib/cache';
 import { registrar } from '../../lib/registro';
 
 const db = getDB(Astro.locals);
+const quien = actor(Astro.locals.usuario);
 let msg = '';
 let err = '';
 if (Astro.request.method === 'POST') {
@@ -33,7 +35,7 @@ if (Astro.request.method === 'POST') {
       .prepare(`INSERT INTO ajustes (clave, valor) VALUES ('indicadores', ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`)
       .bind(JSON.stringify(parsed.data))
       .run();
-    await registrar(db, { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: 'panel', despues: parsed.data });
+    await registrar(db, { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: quien, despues: parsed.data });
     Astro.locals.cf.ctx.waitUntil(purge(Astro.site, ['/']));
     msg = 'Tasas actualizadas';
   }
