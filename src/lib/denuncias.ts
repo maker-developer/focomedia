@@ -2,6 +2,7 @@ import { z } from 'astro/zod';
 import { sha256 } from './auth';
 import { EditorError } from './editor';
 import { registrar } from './registro';
+import { firmaValida } from './seguridad';
 
 export const PROVINCIAS = [
   'Pinar del Río', 'Artemisa', 'La Habana', 'Mayabeque', 'Matanzas', 'Cienfuegos', 'Villa Clara',
@@ -120,7 +121,9 @@ export async function guardarArchivos(bucket: R2Bucket | undefined, files: File[
     if (!ext) throw new EditorError(`Formato no admitido: ${f.name}. Usa fotos (JPG, PNG, HEIC) o videos (MP4, MOV).`);
     if (f.size > LIMITES.bytesArchivo) throw new EditorError(`«${f.name}» supera 25 MB`);
     const key = `denuncias/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
-    await bucket.put(key, await f.arrayBuffer(), { httpMetadata: { contentType: f.type } });
+    const data = await f.arrayBuffer();
+    if (!firmaValida(data, f.type)) throw new EditorError(`«${f.name}» no es una foto o video válido.`);
+    await bucket.put(key, data, { httpMetadata: { contentType: f.type } });
     out.push({ key, tipo: f.type, nombre: f.name.slice(0, 120), bytes: f.size });
   }
   return out;

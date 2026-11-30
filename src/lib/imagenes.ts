@@ -1,4 +1,5 @@
 import { EditorError } from './editor';
+import { firmaValida } from './seguridad';
 
 const TIPOS: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -16,6 +17,7 @@ export async function guardarImagen(bucket: R2Bucket | undefined, data: ArrayBuf
   if (!ext) throw new EditorError(`Formato no permitido (${tipo}). Usa JPG, PNG, WebP, AVIF o GIF.`, 415);
   if (data.byteLength > MAX_BYTES) throw new EditorError('La imagen supera 10 MB', 413);
   if (data.byteLength < 100) throw new EditorError('Imagen vacía', 400);
+  if (!firmaValida(data, tipo)) throw new EditorError('El archivo no es una imagen válida del tipo indicado', 415);
   const base = nombre
     .toLowerCase()
     .normalize('NFD')

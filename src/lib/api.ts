@@ -24,7 +24,8 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
   } catch (e) {
     if (e instanceof z.ZodError) return json(422, { error: 'Datos inválidos', detalles: formatZodError(e) });
     if (e instanceof EditorError) return json(e.status, { error: e.message });
-    console.error(e);
-    return json(500, { error: 'Error interno', mensaje: e instanceof Error ? e.message : String(e) });
+    const ref = crypto.randomUUID().slice(0, 8);
+    console.error('API error', ref, e);
+    return json(500, { error: 'Error interno', referencia: ref });
   }
 }

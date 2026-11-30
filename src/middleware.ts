@@ -5,6 +5,75 @@ import { edgeCache, EDGE_TTL } from './lib/cache';
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 
+/* =========================================================
+   Cabeceras de seguridad
+   ========================================================= */
+
+/** Comunes a todo el sitio */
+const BASE: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Permissions-Policy':
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=()',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+};
+
+/** Parte pública: compatible con Google AdSense (no restringe sus scripts ni marcos) */
+const PUBLICO: Record<string, string> = {
+  'Content-Security-Policy': "upgrade-insecure-requests; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'",
+  'X-Frame-Options': 'SAMEORIGIN',
+};
+
+/** Panel editorial: política estricta, sin recursos de terceros */
+const PANEL: Record<string, string> = {
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "media-src 'self'",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Cache-Control': 'no-store',
+};
+
+/** API: sin caché ni posibilidad de interpretarse como página */
+const API: Record<string, string> = {
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Cache-Control': 'no-store',
+};
+
+function blindar(res: Response, ...grupos: Record<string, string>[]) {
+  const r = new Response(res.body, res); // copia con cabeceras modificables
+  const aislado = r.headers.get('Content-Security-Policy')?.includes('sandbox');
+  for (const g of [BASE, ...grupos]) {
+    for (const [k, v] of Object.entries(g)) {
+      // Los archivos subidos conservan su política aislada (sandbox)
+      if (aislado && (k === 'Content-Security-Policy' || k === 'X-Frame-Options')) continue;
+      r.headers.set(k, v);
+    }
+  }
+  r.headers.delete('X-Powered-By');
+  return r;
+}
+
+/* =========================================================
+   Middleware
+   ========================================================= */
+
 export const onRequest = defineMiddleware(async (ctx, next) => {
   const { pathname } = ctx.url;
   const env = ctx.locals.runtime?.env;
@@ -16,19 +85,18 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     return Response.redirect(u.toString(), 301);
   }
 
-  // Páginas prerenderizadas (legales) e imágenes (ya llevan su propia caché) pasan directo
-  if (ctx.isPrerendered || !env || pathname.startsWith('/img/')) return next();
+  // Archivos subidos: llevan sus propias cabeceras aisladas (sandbox)
+  if (pathname.startsWith('/img/')) return blindar(await next());
+  if (ctx.isPrerendered || !env) return blindar(await next(), PUBLICO);
 
   // ---------- API de agentes ----------
   if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
     const agente = await checkApiToken(ctx.request, env, (p) => ctx.locals.runtime.ctx.waitUntil(p));
     if (!agente) {
-      return json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <tu clave de API>.' });
+      return blindar(json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <tu clave de API>.' }), API);
     }
     ctx.locals.agente = agente;
-    const res = await next();
-    res.headers.set('Cache-Control', 'no-store');
-    return res;
+    return blindar(await next(), API);
   }
 
   // ---------- Panel de administración ----------
@@ -36,17 +104,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     // Protección CSRF: los envíos de formularios del panel deben venir del propio sitio
     if (ctx.request.method !== 'GET' && ctx.request.method !== 'HEAD') {
       const origin = ctx.request.headers.get('origin');
-      if (origin !== ctx.url.origin) return new Response('Origen no permitido', { status: 403 });
+      if (origin !== ctx.url.origin) return blindar(new Response('Origen no permitido', { status: 403 }), PANEL);
     }
     ctx.locals.admin = await verifySession(env, ctx.cookies.get(COOKIE)?.value);
     if (!ctx.locals.admin && pathname !== '/admin/login') {
-      return ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search));
+      return blindar(ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search)), PANEL);
     }
-    const res = await next();
-    res.headers.set('Cache-Control', 'no-store');
-    res.headers.set('X-Robots-Tag', 'noindex');
-    res.headers.set('X-Frame-Options', 'DENY');
-    return res;
+    return blindar(await next(), PANEL);
   }
 
   // ---------- Páginas públicas: caché en el borde ----------
@@ -55,28 +119,23 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const keyUrl = new URL(ctx.url);
   keyUrl.searchParams.set('__v', __BUILD_ID__);
   const key = cache ? new Request(keyUrl.toString()) : null;
-  // El navegador siempre revalida el HTML (evita páginas viejas que piden CSS que ya no existe)
+  // El navegador siempre revalida el HTML
   const BROWSER = 'no-cache';
   if (cache && key) {
     const hit = await cache.match(key);
     if (hit) {
-      const r = new Response(hit.body, hit);
+      const r = blindar(hit, PUBLICO);
       r.headers.set('Cache-Control', BROWSER);
-      r.headers.set('X-AB-Cache', 'HIT');
       return r;
     }
   }
 
-  const res = await next();
-  res.headers.set('X-Content-Type-Options', 'nosniff');
-  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-
+  const res = blindar(await next(), PUBLICO);
   if (cache && key && res.status === 200 && !res.headers.has('Set-Cookie')) {
     const copy = res.clone();
     const stored = new Response(copy.body, copy);
     stored.headers.set('Cache-Control', `public, s-maxage=${EDGE_TTL}`);
     ctx.locals.runtime.ctx.waitUntil(cache.put(key, stored));
-    res.headers.set('X-AB-Cache', 'MISS');
   }
   if ((res.headers.get('Content-Type') ?? '').includes('text/html')) res.headers.set('Cache-Control', BROWSER);
   return res;

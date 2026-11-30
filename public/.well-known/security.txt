@@ -1,0 +1,8 @@
+# Al Blanco News — política de divulgación responsable de vulnerabilidades
+# Si encuentras un fallo de seguridad, avísanos de forma privada antes de publicarlo.
+Contact: https://x.com/messages/compose?recipient_id=alblanconews
+Contact: https://x.com/alblanconews
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://alblanconews.com/.well-known/security.txt
+Policy: https://alblanconews.com/terminos

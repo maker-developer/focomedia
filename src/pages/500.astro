@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Error temporal" noindex>
+  <div class="container err">
+    <span class="kicker">Aviso</span>
+    <h1>Algo no salió como esperábamos</h1>
+    <p class="dek">Estamos trabajando para solucionarlo. Vuelve a intentarlo en unos minutos.</p>
+    <a class="btn" href="/">Ir a la portada</a>
+  </div>
+</BaseLayout>
+<style>
+  .err { max-width: 680px; padding-block: 72px 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+  h1 { font-size: clamp(30px, 5vw, 48px); }
+  .dek { font-size: 18px; }
+</style>

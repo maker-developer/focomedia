@@ -2,6 +2,8 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Logo from '../../components/Logo.astro';
 import { adminEnabled, checkPassword, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
+import { getDB } from '../../lib/news';
+import { ipHashLogin, loginBloqueado, anotarIntento, LOGIN } from '../../lib/seguridad';
 
 const env = Astro.locals.runtime.env;
 const volverRaw = Astro.url.searchParams.get('volver') ?? '/admin';
@@ -11,10 +13,15 @@ let error = '';
 if (Astro.locals.admin) return Astro.redirect(volver);
 
 if (Astro.request.method === 'POST') {
+  const db = getDB(Astro.locals);
+  const hash = await ipHashLogin(Astro.request);
   const form = await Astro.request.formData();
-  if (checkPassword(env, String(form.get('password') ?? ''))) {
+  if (await loginBloqueado(db, hash)) {
+    error = `Demasiados intentos fallidos. Por seguridad, el acceso está bloqueado durante ${LOGIN.minutos} minutos.`;
+  } else if (checkPassword(env, String(form.get('password') ?? ''))) {
+    await anotarIntento(db, hash, true, Astro.request);
     Astro.cookies.set(COOKIE, await createSession(env), {
-      path: '/',
+      path: '/admin',
       httpOnly: true,
       secure: Astro.url.protocol === 'https:',
       sameSite: 'strict',
@@ -22,8 +29,11 @@ if (Astro.request.method === 'POST') {
     });
     return Astro.redirect(volver);
   }
-  await new Promise((r) => setTimeout(r, 800));
-  error = 'Contraseña incorrecta';
+  if (!error) {
+    await anotarIntento(db, hash, false, Astro.request);
+    await new Promise((r) => setTimeout(r, 800));
+    error = 'Contraseña incorrecta';
+  }
 }
 ---
 <AdminLayout title="Entrar">

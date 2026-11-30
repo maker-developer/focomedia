@@ -3,6 +3,7 @@ import { z } from 'astro/zod';
 import { json, readJSON, handle } from '../../../../lib/api';
 import { getDB } from '../../../../lib/news';
 import { getDenuncia, actualizarDenuncia } from '../../../../lib/denuncias';
+import { cabecerasArchivo } from '../../../../lib/seguridad';
 
 /** GET /api/v1/denuncias/:id (o ?archivo=N para descargar un archivo) */
 export const GET: APIRoute = ({ locals, params, url }) =>
@@ -14,7 +15,7 @@ export const GET: APIRoute = ({ locals, params, url }) =>
       const a = d.archivos[Number(n)];
       const obj = a ? await locals.runtime.env.IMAGENES?.get(a.key) : null;
       if (!a || !obj || !('body' in obj)) return json(404, { error: 'Archivo no encontrado' });
-      return new Response(obj.body, { headers: { 'Content-Type': a.tipo } });
+      return new Response(obj.body, { headers: cabecerasArchivo(a.tipo) });
     }
     return json(200, { denuncia: d });
   });
