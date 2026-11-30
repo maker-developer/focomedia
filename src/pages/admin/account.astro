@@ -4,6 +4,8 @@ import { getDB } from '../../lib/news';
 import { hashClave, verificarClave, createSession, COOKIE, sessionMaxAge } from '../../lib/auth';
 import { registrar } from '../../lib/registro';
 import { ROLES } from '../../lib/permisos';
+import { DOCUMENTOS, PAQUETE, leerPerfil } from '../../lib/onboarding';
+import { formatDateTime } from '../../lib/news';
 
 const u = Astro.locals.usuario!;
 const db = getDB(Astro.locals);
@@ -30,6 +32,11 @@ if (Astro.request.method === 'POST' && u.id > 0) {
     return Astro.redirect('/admin?ok=' + encodeURIComponent('Contraseña cambiada.'));
   }
 }
+const exp = u.id > 0
+  ? await db.prepare('SELECT perfil, onboarding_version, onboarding_fecha FROM usuarios WHERE id = ?').bind(u.id).first<{ perfil: string | null; onboarding_version: string | null; onboarding_fecha: string | null }>()
+  : null;
+const perfil = leerPerfil(exp?.perfil);
+const okMsg = Astro.url.searchParams.get('ok');
 ---
 <AdminLayout title="Account">
   <h1 class="h">Account</h1>
@@ -47,6 +54,23 @@ if (Astro.request.method === 'POST' && u.id > 0) {
       <button class="btn" type="submit">Cambiar contraseña</button>
     </form>
   )}
+  {okMsg && <p class="flash ok top">{okMsg}</p>}
+  {u.id > 0 && (
+    <div class="cols">
+      <section class="panel blk">
+        <h2>Perfil profesional</h2>
+        {perfil ? (
+          <p class="pf"><b>{perfil.nombreLegal}</b> · byline «{perfil.firma}»<br />{perfil.cargo} · {perfil.ciudad}, {perfil.pais}<br />{perfil.telefono}</p>
+        ) : <p class="pf">Sin completar.</p>}
+        <a class="btn ghost sm" href="/admin/onboarding?paso=1">Editar perfil</a>
+      </section>
+      <section class="panel blk">
+        <h2>Expediente</h2>
+        <p class="pf">{exp?.onboarding_version === PAQUETE ? <>Documentación firmada el {formatDateTime(new Date(exp.onboarding_fecha!))}.</> : 'Firma pendiente.'}</p>
+        <ul class="dl">{DOCUMENTOS.map((d) => <li><a href={`/admin/documents/${d.id}`}>{d.titulo}</a> <small>v{d.version}</small></li>)}</ul>
+      </section>
+    </div>
+  )}
 </AdminLayout>
 <style>
   .h { margin-bottom: 6px; }
@@ -55,6 +79,14 @@ if (Astro.request.method === 'POST' && u.id > 0) {
   .form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .form input { height: 42px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font: inherit; font-size: 16px; background: var(--card); color: var(--ink); }
   .form .btn { align-self: flex-start; }
+  .top { margin-top: 14px; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 16px; }
+  .blk { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .blk h2 { font-size: 16px; }
+  .pf { color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+  .dl { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+  .dl small { color: var(--muted); }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
   .flash { padding: 10px 14px; border-radius: 8px; font-weight: 600; }
   .flash.ok { background: #e6f6ec; color: #1e6b3a; }
   .flash.err { background: var(--red-soft); color: var(--red-ink); }

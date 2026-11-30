@@ -10,7 +10,7 @@ const items = await ultimos(getDB(Astro.locals), { entidad }, POR + 1, (pagina -
 const hayMas = items.length > POR;
 const ACCION: Record<string, string> = {
   crear: 'Creó', editar: 'Editó', publicar: 'Publicó', retirar: 'Retiró', restaurar: 'Restauró', borrar: 'Borró',
-  recibir: 'Recibida', estado: 'Cambió estado', entrar: 'Entró', fallo: 'Intento fallido', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', desactivar: 'Desactivó', eliminar: 'Eliminó', reindexar: 'Reindexó',
+  recibir: 'Recibida', estado: 'Cambió estado', entrar: 'Entró', fallo: 'Intento fallido', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', desactivar: 'Desactivó', firmar: 'Firmó', eliminar: 'Eliminó', reindexar: 'Reindexó',
 };
 const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', acceso: 'Login', indicadores: 'Tasas', autor: 'Autor', clave: 'API key', usuario: 'Usuario', manual: 'Style guide', tema: 'Taxonomía', dato: 'Dataset' };
 const link = (e: (typeof items)[number]) => (e.entidad === 'denuncia' ? `/admin/tips/${e.entidad_id}` : null);

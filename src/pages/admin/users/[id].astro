@@ -1,0 +1,120 @@
+---
+/** Expediente de una persona del equipo (solo Owner): perfil, documentos firmados y evidencia */
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../../lib/news';
+import { ROLES, type Rol } from '../../../lib/permisos';
+import { SECTIONS } from '../../../config/site';
+import { PAQUETE, leerPerfil } from '../../../lib/onboarding';
+
+const db = getDB(Astro.locals);
+const id = Number(Astro.params.id);
+const u = await db
+  .prepare('SELECT id, email, nombre, rol, activo, creado, ultimo_acceso, perfil, onboarding_version, onboarding_fecha FROM usuarios WHERE id = ?')
+  .bind(id)
+  .first<{ id: number; email: string; nombre: string; rol: Rol; activo: number; creado: string; ultimo_acceso: string | null; perfil: string | null; onboarding_version: string | null; onboarding_fecha: string | null }>();
+if (!u) return Astro.redirect('/admin/users');
+const p = leerPerfil(u.perfil);
+const { results: firmas } = await db
+  .prepare('SELECT id, paquete, documentos, nombre, firma_png, conflictos, ip, pais, user_agent, fecha, evidencia FROM firmas WHERE usuario_id = ? ORDER BY fecha DESC')
+  .bind(id)
+  .all<{ id: number; paquete: string; documentos: string; nombre: string; firma_png: string; conflictos: string | null; ip: string | null; pais: string | null; user_agent: string | null; fecha: string; evidencia: string }>();
+const vigente = u.onboarding_version === PAQUETE;
+const sec = (s: string) => SECTIONS.find((x) => x.id === s)?.name ?? s;
+const estado = !u.activo ? 'Desactivada' : vigente ? 'Onboarding completo' : u.onboarding_version ? 'Re-firma pendiente' : 'Onboarding pendiente';
+---
+<AdminLayout title={`Expediente · ${u.nombre}`} wide>
+  <a href="/admin/users" class="back">← Usuarios y roles</a>
+  <div class="head">
+    <div>
+      <h1>{u.nombre}</h1>
+      <p class="meta">{u.email} · {ROLES[u.rol]} · alta {formatDateTime(new Date(u.creado))}{u.ultimo_acceso && <> · último acceso {formatDateTime(new Date(u.ultimo_acceso))}</>}</p>
+    </div>
+    <div class="acc">
+      <span class:list={['st', { ok: vigente && !!u.activo }]}>{estado}</span>
+      <button type="button" class="btn ghost" onclick="print()">Exportar PDF</button>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>Perfil profesional</h2>
+    {p ? (
+      <dl class="kv">
+        <div><dt>Nombre legal</dt><dd>{p.nombreLegal}</dd></div>
+        <div><dt>Byline</dt><dd>{p.firma}</dd></div>
+        <div><dt>Cargo</dt><dd>{p.cargo}</dd></div>
+        <div><dt>Teléfono</dt><dd>{p.telefono}</dd></div>
+        <div><dt>Signal</dt><dd>{p.signal || '—'}</dd></div>
+        <div><dt>Ubicación</dt><dd>{p.ciudad}, {p.pais}</dd></div>
+        <div><dt>Idiomas</dt><dd>{p.idiomas || '—'}</dd></div>
+        <div><dt>Cobertura</dt><dd>{p.secciones.map(sec).join(' · ')}</dd></div>
+        <div><dt>Emergencia</dt><dd>{p.emergenciaNombre ? `${p.emergenciaNombre} · ${p.emergenciaTelefono ?? ''}` : '—'}</dd></div>
+        <div class="w"><dt>Bio</dt><dd>{p.bio || '—'}</dd></div>
+        <div class="w"><dt>Enlaces</dt><dd class="pre">{p.enlaces || '—'}</dd></div>
+      </dl>
+    ) : <p class="empty">Aún no completó su perfil.</p>}
+  </section>
+
+  <section class="panel">
+    <h2>Documentos firmados</h2>
+    {firmas.length === 0 && <p class="empty">Sin firmas registradas.</p>}
+    {firmas.map((f, i) => {
+      const docs = JSON.parse(f.documentos) as { id: string; titulo: string; version: string; hash: string }[];
+      const c = f.conflictos ? (JSON.parse(f.conflictos) as { declara: boolean; detalle: string | null }) : null;
+      return (
+        <article class:list={['firma', { old: i > 0 || f.paquete !== PAQUETE }]}>
+          <header>
+            <b>{formatDateTime(new Date(f.fecha))}</b>
+            <span class="tag">{f.paquete === PAQUETE ? 'Paquete vigente' : 'Paquete anterior'}</span>
+          </header>
+          <table>
+            <thead><tr><th>Documento</th><th>Versión</th><th>SHA-256</th></tr></thead>
+            <tbody>{docs.map((d) => <tr><td><a href={`/admin/documents/${d.id}`}>{d.titulo}</a></td><td>v{d.version}</td><td><code>{d.hash.slice(0, 16)}…</code></td></tr>)}</tbody>
+          </table>
+          <div class="conf"><b>Conflictos de interés:</b> {c?.declara ? <span class="warn">Declara — {c.detalle}</span> : 'No declara.'}</div>
+          <div class="sig">
+            <img src={f.firma_png} alt={`Firma manuscrita de ${f.nombre}`} />
+            <dl class="ev">
+              <div><dt>Firmante</dt><dd>{f.nombre}</dd></div>
+              <div><dt>IP · país</dt><dd>{f.ip ?? '—'} · {f.pais ?? '—'}</dd></div>
+              <div><dt>Dispositivo</dt><dd>{f.user_agent ?? '—'}</dd></div>
+              <div><dt>Evidencia</dt><dd><code>{f.evidencia}</code></dd></div>
+            </dl>
+          </div>
+        </article>
+      );
+    })}
+  </section>
+</AdminLayout>
+<style>
+  .back { color: var(--muted); font-weight: 600; font-size: 13.5px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin: 8px 0 18px; }
+  .meta { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+  .acc { display: flex; gap: 8px; align-items: center; }
+  .st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #fff4d6; color: #8a5a00; }
+  .st.ok { background: #e6f6ec; color: #1e6b3a; }
+  section { margin-bottom: 16px; }
+  section h2 { font-size: 16px; margin-bottom: 12px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; margin: 0; }
+  .kv .w { grid-column: 1 / -1; }
+  .kv dt { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .kv dd { margin: 2px 0 0; font-size: 14px; }
+  .pre { white-space: pre-line; word-break: break-word; }
+  .empty { color: var(--muted); }
+  .firma { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .firma.old { opacity: 0.85; }
+  .firma header { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  code { font-size: 12px; word-break: break-all; }
+  .conf { margin: 12px 0; font-size: 14px; }
+  .warn { color: var(--sube); font-weight: 600; }
+  .sig { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .sig img { width: 100%; background: #fff; border: 1px solid var(--rule); border-radius: 8px; }
+  .ev { margin: 0; display: grid; gap: 6px; font-size: 13px; }
+  .ev dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .ev dd { margin: 0; word-break: break-word; }
+  @media (max-width: 700px) { .sig { grid-template-columns: 1fr; } }
+  @media print { :global(.sb), :global(.tb), .back, .acc .btn { display: none !important; } }
+</style>

@@ -1,0 +1,351 @@
+---
+/**
+ * Onboarding del staff: 1) perfil profesional · 2) documentación (lectura obligatoria) · 3) firma electrónica.
+ * El middleware envía aquí a toda cuenta cuyo paquete documental firmado no sea el vigente.
+ */
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB } from '../../lib/news';
+import { renderMarkdown } from '../../lib/markdown';
+import { registrar } from '../../lib/registro';
+import { sha256 } from '../../lib/auth';
+import { ROLES } from '../../lib/permisos';
+import { SECTIONS } from '../../config/site';
+import { DOCUMENTOS, PAQUETE, hashDocumento, perfilDesdeForm, leerPerfil, type Perfil } from '../../lib/onboarding';
+
+const u = Astro.locals.usuario!;
+if (u.id === 0) return Astro.redirect('/admin');
+const db = getDB(Astro.locals);
+const fila = await db
+  .prepare('SELECT email, perfil, onboarding_version FROM usuarios WHERE id = ?')
+  .bind(u.id)
+  .first<{ email: string; perfil: string | null; onboarding_version: string | null }>();
+let perfil: Perfil | null = leerPerfil(fila?.perfil);
+const completo = fila?.onboarding_version === PAQUETE;
+const resign = !completo && !!fila?.onboarding_version; // ya firmó una versión anterior
+let paso = Astro.url.searchParams.get('paso') === '1' || !perfil ? 1 : 2;
+if (completo && paso === 2) return Astro.redirect('/admin/account');
+let errores: string[] = [];
+let borrador: Partial<Perfil> = perfil ?? { firma: u.nombre };
+
+const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion') ?? '');
+  if (accion === 'perfil') {
+    const r = perfilDesdeForm(f);
+    borrador = r.perfil;
+    errores = r.errores;
+    if (!errores.length) {
+      await db.prepare('UPDATE usuarios SET perfil = ? WHERE id = ?').bind(JSON.stringify(r.perfil), u.id).run();
+      await registrar(db, { entidad: 'usuario', entidad_id: u.id, accion: 'editar', actor: `${u.nombre} <${u.email}>`, resumen: 'Perfil profesional actualizado' });
+      return Astro.redirect(completo ? '/admin/account?ok=' + encodeURIComponent('Perfil actualizado') : '/admin/onboarding');
+    }
+    paso = 1;
+  } else if (accion === 'firmar' && perfil) {
+    const aceptados = new Set(f.getAll('acepto').map(String));
+    const faltan = DOCUMENTOS.filter((d) => !aceptados.has(d.id));
+    const nombre = String(f.get('nombre') ?? '').trim().slice(0, 120);
+    const png = String(f.get('firma') ?? '');
+    const tieneConflictos = String(f.get('conflictos') ?? '');
+    const detalle = String(f.get('conflictos_detalle') ?? '').trim().slice(0, 2000);
+    if (faltan.length) errores.push(`Falta aceptar: ${faltan.map((d) => d.titulo).join(', ')}.`);
+    if (!['no', 'si'].includes(tieneConflictos)) errores.push('Responde la declaración de conflictos de interés.');
+    if (tieneConflictos === 'si' && detalle.length < 10) errores.push('Describe el conflicto de interés declarado.');
+    if (norm(nombre) !== norm(perfil.nombreLegal)) errores.push(`Escribe tu nombre legal exactamente como en el perfil: «${perfil.nombreLegal}».`);
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(png) || png.length < 1200 || png.length > 300_000) errores.push('Dibuja tu firma en el recuadro.');
+    if (!errores.length) {
+      const docs = await Promise.all(DOCUMENTOS.map(async (d) => ({ id: d.id, titulo: d.titulo, version: d.version, hash: await hashDocumento(d) })));
+      const fecha = new Date().toISOString();
+      const ip = Astro.request.headers.get('cf-connecting-ip') ?? Astro.clientAddress ?? null;
+      const pais = Astro.request.headers.get('cf-ipcountry');
+      const ua = (Astro.request.headers.get('user-agent') ?? '').slice(0, 300);
+      const conflictos = JSON.stringify({ declara: tieneConflictos === 'si', detalle: tieneConflictos === 'si' ? detalle : null });
+      const evidencia = await sha256(JSON.stringify({ usuario: u.id, email: fila?.email, paquete: PAQUETE, docs: docs.map((d) => d.hash), nombre, firma: await sha256(png), conflictos, fecha, ip }));
+      await db.batch([
+        db
+          .prepare('INSERT INTO firmas (usuario_id, paquete, documentos, nombre, firma_png, conflictos, ip, pais, user_agent, fecha, evidencia) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(u.id, PAQUETE, JSON.stringify(docs), nombre, png, conflictos, ip, pais, ua, fecha, evidencia),
+        db.prepare('UPDATE usuarios SET onboarding_version = ?, onboarding_fecha = ? WHERE id = ?').bind(PAQUETE, fecha, u.id),
+      ]);
+      await registrar(db, {
+        entidad: 'usuario',
+        entidad_id: u.id,
+        accion: 'firmar',
+        actor: `${u.nombre} <${u.email}>`,
+        resumen: `Firmó el paquete documental (${docs.length} documentos) · evidencia ${evidencia.slice(0, 12)}…`,
+      });
+      return Astro.redirect('/admin?ok=' + encodeURIComponent('Onboarding completado. Bienvenido al equipo.'));
+    }
+    paso = 2;
+  }
+}
+perfil = perfil ?? null;
+const docsHtml = DOCUMENTOS.map((d) => ({ ...d, html: renderMarkdown(d.texto) }));
+const PASOS = ['Perfil profesional', 'Documentación', 'Firma'];
+const v = (k: keyof Perfil) => (borrador[k] as string | undefined) ?? '';
+---
+<AdminLayout title="Onboarding" wide>
+  <header class="ob-h">
+    <p class="eyebrow">{resign ? 'Actualización documental' : 'Onboarding'} · {ROLES[u.rol]}</p>
+    <h1>{resign ? 'Hay documentos nuevos que firmar' : `Bienvenido, ${u.nombre.split(' ')[0]}`}</h1>
+    <p class="sub">
+      {resign
+        ? 'La Editorial actualizó su documentación. Revisa y firma la versión vigente para seguir usando el CMS.'
+        : 'Antes de empezar: completa tu perfil, lee la documentación de la Editorial y fírmala. Te lleva unos 10 minutos.'}
+    </p>
+    <ol class="steps" aria-label="Progreso">
+      {PASOS.map((p, i) => (
+        <li class:list={{ on: (paso === 1 && i === 0) || (paso === 2 && i > 0), done: paso === 2 && i === 0 }} aria-current={(paso === 1 && i === 0) || (paso === 2 && i === 1) ? 'step' : undefined}>
+          <span>{paso === 2 && i === 0 ? '✓' : i + 1}</span>{p}
+        </li>
+      ))}
+    </ol>
+  </header>
+
+  {errores.length > 0 && (
+    <div class="flash err" role="alert">
+      Revisa:
+      <ul>{errores.map((e) => <li>{e}</li>)}</ul>
+    </div>
+  )}
+
+  {paso === 1 ? (
+    <form method="post" class="panel form">
+      <input type="hidden" name="accion" value="perfil" />
+      <fieldset>
+        <legend>Identidad</legend>
+        <div class="grid">
+          <label class="field"><span>Nombre legal completo *</span><input name="nombreLegal" required value={v('nombreLegal')} autocomplete="name" /><small>Como en tu documento de identidad. Se usa en la firma.</small></label>
+          <label class="field"><span>Nombre de firma (byline) *</span><input name="firma" required value={v('firma')} /><small>Cómo aparecerás firmando piezas.</small></label>
+          <label class="field"><span>Cargo / función *</span><input name="cargo" required value={v('cargo')} placeholder="Reportero, Corresponsal en Holguín, Editora de datos…" /></label>
+          <label class="field"><span>Idiomas de trabajo</span><input name="idiomas" value={v('idiomas')} placeholder="Español, inglés" /></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Contacto</legend>
+        <div class="grid">
+          <label class="field"><span>Teléfono *</span><input name="telefono" type="tel" required value={v('telefono')} placeholder="+53 5…" autocomplete="tel" /></label>
+          <label class="field"><span>Signal <small>(contacto seguro)</small></span><input name="signal" value={v('signal')} placeholder="usuario.01 o teléfono" /></label>
+          <label class="field"><span>Ciudad *</span><input name="ciudad" required value={v('ciudad')} autocomplete="address-level2" /></label>
+          <label class="field"><span>País *</span><input name="pais" required value={v('pais')} autocomplete="country-name" /></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Cobertura y perfil público</legend>
+        <div class="chips" role="group" aria-label="Áreas de cobertura">
+          {SECTIONS.map((s) => (
+            <label class="chip"><input type="checkbox" name="secciones" value={s.id} checked={(borrador.secciones ?? []).includes(s.id)} /><span>{s.name}</span></label>
+          ))}
+        </div>
+        <label class="field"><span>Bio <small>(máx. 400)</small></span><textarea name="bio" rows="3" maxlength="400">{v('bio')}</textarea></label>
+        <label class="field"><span>Enlaces profesionales</span><textarea name="enlaces" rows="2" maxlength="400" placeholder="Portafolio, X, LinkedIn (uno por línea)">{v('enlaces')}</textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Contacto de emergencia <small>(opcional)</small></legend>
+        <div class="grid">
+          <label class="field"><span>Nombre</span><input name="emergenciaNombre" value={v('emergenciaNombre')} /></label>
+          <label class="field"><span>Teléfono</span><input name="emergenciaTelefono" type="tel" value={v('emergenciaTelefono')} /></label>
+        </div>
+      </fieldset>
+      <div class="actions">
+        <button class="btn" type="submit">{completo ? 'Guardar perfil' : 'Continuar · Documentación →'}</button>
+        <small>Datos tratados según el Aviso de privacidad para el equipo.</small>
+      </div>
+    </form>
+  ) : (
+    <form method="post" class="docs-form" id="firmar">
+      <input type="hidden" name="accion" value="firmar" />
+      <p class="hint">Abre y lee cada documento hasta el final para poder aceptarlo. <b data-cuenta>0</b> de {DOCUMENTOS.length} aceptados.</p>
+      <div class="docs">
+        {docsHtml.map((d, i) => (
+          <section class="doc panel" data-doc>
+            <details open={i === 0}>
+              <summary>
+                <span class="n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="tt"><b>{d.titulo}</b><small>{d.resumen}</small></span>
+                <span class="vv">v{d.version}</span>
+                <span class="st" data-st aria-hidden="true"></span>
+              </summary>
+              <div class="body prose" tabindex="0" data-body aria-label={`Texto de ${d.titulo}`} set:html={d.html} />
+              {d.id === 'conflictos' && (
+                <div class="decl" role="radiogroup" aria-label="Declaración de conflictos de interés">
+                  <p><b>Declaración</b></p>
+                  <label><input type="radio" name="conflictos" value="no" required /> No tengo conflictos de interés que declarar.</label>
+                  <label><input type="radio" name="conflictos" value="si" /> Declaro los siguientes conflictos:</label>
+                  <textarea name="conflictos_detalle" rows="3" maxlength="2000" placeholder="Relación, entidad, desde cuándo…" aria-label="Detalle de los conflictos de interés"></textarea>
+                </div>
+              )}
+              <label class="acepto"><input type="checkbox" name="acepto" value={d.id} data-acepto /> He leído y acepto «{d.titulo}» (v{d.version}).</label>
+            </details>
+          </section>
+        ))}
+      </div>
+
+      <section class="panel sign">
+        <h2>Firma electrónica</h2>
+        <p class="sub">Al firmar, aceptas todos los documentos anteriores. Se registra la fecha, la IP, el dispositivo y la huella SHA-256 de cada documento como evidencia.</p>
+        <label class="field"><span>Escribe tu nombre legal completo</span><input name="nombre" required autocomplete="off" placeholder={perfil?.nombreLegal} /></label>
+        <div class="pad-w">
+          <span class="lbl" id="pad-lbl">Firma manuscrita</span>
+          <canvas class="pad" width="640" height="200" data-pad aria-labelledby="pad-lbl" role="img"></canvas>
+          <div class="pad-a"><span>Firma con el dedo o el ratón</span><button type="button" class="btn ghost sm" data-limpiar>Borrar</button></div>
+          <input type="hidden" name="firma" data-firma />
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit" data-enviar>Firmar y completar</button>
+          <a class="btn ghost" href="/admin/onboarding?paso=1">← Editar perfil</a>
+        </div>
+      </section>
+    </form>
+  )}
+</AdminLayout>
+
+<script>
+  export {};
+  const form = document.querySelector<HTMLFormElement>('#firmar');
+  if (form) {
+    // Lectura obligatoria: el checkbox se activa al llegar al final del texto
+    const cuenta = form.querySelector<HTMLElement>('[data-cuenta]')!;
+    const actualizar = () => (cuenta.textContent = String(form.querySelectorAll('[data-acepto]:checked').length));
+    form.querySelectorAll<HTMLElement>('[data-doc]').forEach((doc) => {
+      const body = doc.querySelector<HTMLElement>('[data-body]')!;
+      const cb = doc.querySelector<HTMLInputElement>('[data-acepto]')!;
+      const leido = () => body.scrollTop + body.clientHeight >= body.scrollHeight - 8;
+      const habilitar = () => {
+        if (leido()) {
+          cb.disabled = false;
+          cb.parentElement!.classList.remove('locked');
+        }
+      };
+      cb.disabled = true;
+      cb.parentElement!.classList.add('locked');
+      body.addEventListener('scroll', habilitar, { passive: true });
+      doc.querySelector('details')!.addEventListener('toggle', () => requestAnimationFrame(habilitar));
+      requestAnimationFrame(habilitar);
+      cb.addEventListener('change', () => {
+        doc.classList.toggle('ok', cb.checked);
+        actualizar();
+        // abre el siguiente documento pendiente
+        if (cb.checked) {
+          const sig = [...form.querySelectorAll<HTMLElement>('[data-doc]')].find((x) => !x.classList.contains('ok'));
+          doc.querySelector('details')!.open = false;
+          if (sig) {
+            sig.querySelector('details')!.open = true;
+            sig.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+
+    // Firma manuscrita (pointer events: ratón, dedo, lápiz)
+    const pad = form.querySelector<HTMLCanvasElement>('[data-pad]')!;
+    const out = form.querySelector<HTMLInputElement>('[data-firma]')!;
+    const ctx = pad.getContext('2d')!;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const ajustar = () => {
+      const r = pad.getBoundingClientRect();
+      pad.width = r.width * dpr;
+      pad.height = r.height * dpr;
+      ctx.scale(dpr, dpr);
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0b1324';
+      out.value = '';
+    };
+    ajustar();
+    let trazo = false;
+    let puntos = 0;
+    let last: { x: number; y: number } | null = null;
+    const pos = (e: PointerEvent) => {
+      const r = pad.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    pad.addEventListener('pointerdown', (e) => {
+      trazo = true;
+      last = pos(e);
+      pad.setPointerCapture(e.pointerId);
+    });
+    pad.addEventListener('pointermove', (e) => {
+      if (!trazo || !last) return;
+      const p = pos(e);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      last = p;
+      puntos++;
+    });
+    const fin = () => {
+      if (!trazo) return;
+      trazo = false;
+      if (puntos > 12) out.value = pad.toDataURL('image/png');
+    };
+    pad.addEventListener('pointerup', fin);
+    pad.addEventListener('pointercancel', fin);
+    form.querySelector('[data-limpiar]')!.addEventListener('click', () => {
+      ctx.clearRect(0, 0, pad.width, pad.height);
+      puntos = 0;
+      out.value = '';
+    });
+    form.addEventListener('submit', (e) => {
+      if (!out.value) {
+        e.preventDefault();
+        pad.classList.add('need');
+        pad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+</script>
+
+<style>
+  .ob-h { margin-bottom: 20px; }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+  .sub { color: var(--ink-2); max-width: 70ch; margin-top: 6px; }
+  .steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; flex-wrap: wrap; }
+  .steps li { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .steps li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); font-size: 12px; font-weight: 800; }
+  .steps li.on { color: var(--ink); border-color: var(--ink-2); }
+  .steps li.on span { background: var(--ink); color: var(--paper); }
+  .steps li.done span { background: var(--baja); color: #fff; }
+  .flash ul { margin: 6px 0 0; padding-left: 18px; }
+  .form { display: flex; flex-direction: column; gap: 18px; padding: 22px; max-width: 920px; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+  legend { font-weight: 750; font-size: 15px; margin-bottom: 10px; }
+  legend small { font-weight: 500; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--rule); font-size: 13px; font-weight: 600; cursor: pointer; background: var(--card); }
+  .chip input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .actions small { color: var(--muted); }
+  .hint { color: var(--ink-2); margin-bottom: 12px; }
+  .docs { display: flex; flex-direction: column; gap: 10px; max-width: 920px; }
+  .doc { padding: 0; overflow: hidden; scroll-margin-top: 70px; }
+  .doc summary { list-style: none; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 24px; gap: 12px; align-items: center; padding: 14px 16px; cursor: pointer; }
+  .doc summary::-webkit-details-marker { display: none; }
+  .doc .n { font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .doc .tt { display: flex; flex-direction: column; min-width: 0; }
+  .doc .tt small { color: var(--muted); font-size: 12.5px; }
+  .doc .vv { font: 11.5px ui-monospace, Menlo, monospace; color: var(--muted); }
+  .doc .st { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--rule); }
+  .doc.ok .st { background: var(--baja); border-color: var(--baja); box-shadow: inset 0 0 0 4px var(--card); }
+  .doc .body { max-height: 340px; overflow-y: auto; padding: 4px 22px 18px; border-top: 1px solid var(--rule); font-size: 14.5px; background: var(--paper); }
+  .doc .body:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .decl { padding: 12px 22px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .acepto { display: flex; gap: 10px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--rule); font-weight: 600; font-size: 14px; background: var(--card); }
+  .acepto input { width: 18px; height: 18px; }
+  .acepto.locked { color: var(--muted); }
+  .sign { margin-top: 16px; max-width: 920px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  .sign h2 { font-size: 18px; }
+  .pad-w { display: flex; flex-direction: column; gap: 6px; }
+  .pad-w .lbl { font-weight: 700; font-size: 13px; }
+  .pad { width: 100%; max-width: 640px; height: 200px; background: #fff; border: 1.5px dashed var(--rule); border-radius: 10px; touch-action: none; cursor: crosshair; }
+  .pad.need { border-color: var(--sube); }
+  .pad-a { display: flex; justify-content: space-between; align-items: center; max-width: 640px; font-size: 12.5px; color: var(--muted); }
+  .btn.sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+</style>

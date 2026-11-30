@@ -49,7 +49,8 @@ const GRUPOS: { area: string; items: Item[] }[] = [
     items: [{ href: '/admin/style-guide', label: 'Style guide', icon: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11' }],
   },
 ];
-const grupos = u
+const enOnboarding = !!u && (u.onboarding || u.cambiarClave) && u.id !== 0;
+const grupos = u && !enOnboarding
   ? GRUPOS.map((g) => ({ ...g, items: g.items.filter((i) => rutaPermitida(u, i.href)) })).filter((g) => g.items.length)
   : [];
 const activo = (h: string) => (h === '/admin' ? path === '/admin' : path === h || path.startsWith(h + '/'));
@@ -73,7 +74,7 @@ const build = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__.slice(0, 7) : '';
       } catch (e) {}
     </script>
   </head>
-  <body class:list={['admin', { 'con-shell': !!u }]}>
+  <body class:list={['admin', { 'con-shell': !!u, 'ob': enOnboarding }]}>
     {u ? (
       <div class="shell">
         <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true" hidden />
@@ -112,7 +113,7 @@ const build = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__.slice(0, 7) : '';
               {actual ? <><span>{actual.area}</span><span class="sep">/</span><b>{actual.label}</b></> : <b>{title}</b>}
             </div>
             <div class="tb-r">
-              {path !== '/admin/new' && <a class="btn tb-cta" href="/admin/new"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Nueva pieza</span></a>}
+              {path !== '/admin/new' && !enOnboarding && <a class="btn tb-cta" href="/admin/new"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg><span>Nueva pieza</span></a>}
               <a class="tb-icon" href="/" target="_blank" rel="noopener" title="Abrir el sitio público (live)" aria-label="Abrir el sitio público">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
               </a>
@@ -436,6 +437,8 @@ const build = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__.slice(0, 7) : '';
     letter-spacing: -0.01em;
   }
 
+  body.ob .shell { grid-template-columns: minmax(0, 1fr); }
+  body.ob .sb, body.ob .tb-menu, body.ob .scrim { display: none !important; }
   @media (max-width: 1000px) {
     .shell { grid-template-columns: minmax(0, 1fr); }
     .sb {

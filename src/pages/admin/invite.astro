@@ -36,7 +36,7 @@ if (u && Astro.request.method === 'POST') {
       .run();
     await registrar(db, { entidad: 'usuario', entidad_id: u.id, accion: 'activar', actor: `${u.nombre} <${u.email}>`, resumen: 'Creó su contraseña desde la invitación' });
     Astro.cookies.set(COOKIE, await createSession(Astro.locals.cf.env, u.id, ver), { path: '/admin', httpOnly: true, secure: Astro.url.protocol === 'https:', sameSite: 'strict', maxAge: sessionMaxAge });
-    return Astro.redirect('/admin?ok=' + encodeURIComponent(`Bienvenido, ${u.nombre}.`));
+    return Astro.redirect('/admin/onboarding');
   }
 }
 ---
@@ -51,7 +51,7 @@ if (u && Astro.request.method === 'POST') {
           <input type="email" name="usuario" value={u.email} autocomplete="username" hidden readonly />
           <label>Contraseña <small>(mínimo 12 caracteres)</small><input type="password" name="nueva" required minlength="12" autocomplete="new-password" autofocus /></label>
           <label>Repítela<input type="password" name="repite" required minlength="12" autocomplete="new-password" /></label>
-          <button class="btn" type="submit">Crear contraseña y entrar</button>
+          <button class="btn" type="submit">Crear contraseña y continuar</button>
         </form>
       </>
     ) : (

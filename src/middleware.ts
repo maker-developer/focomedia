@@ -2,6 +2,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { env as cfEnv } from 'cloudflare:workers';
 import { checkApiToken, verifySession, COOKIE } from './lib/auth';
 import { rutaPermitida, type Usuario } from './lib/permisos';
+import { PAQUETE } from './lib/onboarding';
 import { edgeCache, EDGE_TTL } from './lib/cache';
 
 const RUTAS_LEGADO: Record<string, string> = {
@@ -129,12 +130,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     let usuario: Usuario | undefined;
     if (ses?.uid === 0) usuario = { id: 0, nombre: 'Propietario', rol: 'propietario' };
     else if (ses) {
-      const u = await env.DB.prepare('SELECT id, nombre, email, rol, sesion_ver, activo, cambiar_clave FROM usuarios WHERE id = ?')
+      const u = await env.DB.prepare('SELECT id, nombre, email, rol, sesion_ver, activo, cambiar_clave, onboarding_version FROM usuarios WHERE id = ?')
         .bind(ses.uid)
-        .first<{ id: number; nombre: string; email: string; rol: Usuario['rol']; sesion_ver: number; activo: number; cambiar_clave: number }>()
+        .first<{ id: number; nombre: string; email: string; rol: Usuario['rol']; sesion_ver: number; activo: number; cambiar_clave: number; onboarding_version: string | null }>()
         .catch(() => null);
       // Desactivada o con la contraseña cambiada: la sesión deja de valer
-      if (u && u.activo && u.sesion_ver === ses.ver) usuario = { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, cambiarClave: !!u.cambiar_clave };
+      if (u && u.activo && u.sesion_ver === ses.ver) usuario = { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, cambiarClave: !!u.cambiar_clave, onboarding: u.onboarding_version !== PAQUETE };
     }
     ctx.locals.admin = !!usuario;
     ctx.locals.usuario = usuario;
@@ -146,6 +147,10 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       // Contraseña temporal: primero hay que cambiarla
       if (usuario.cambiarClave && !['/admin/account', '/admin/logout', '/admin/login'].includes(pathname)) {
         return blindar(ctx.redirect('/admin/account?onboarding=1'), PANEL);
+      }
+      // Onboarding pendiente (o documentos nuevos que firmar): primero, completar el expediente
+      if (!usuario.cambiarClave && usuario.onboarding && !['/admin/onboarding', '/admin/logout', '/admin/login'].includes(pathname) && !pathname.startsWith('/admin/documents/')) {
+        return blindar(ctx.redirect('/admin/onboarding'), PANEL);
       }
       if (!rutaPermitida(usuario, pathname)) {
         return blindar(ctx.redirect('/admin?ok=' + encodeURIComponent('Tu rol no tiene acceso a esa sección.')), PANEL);

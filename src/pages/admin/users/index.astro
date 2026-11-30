@@ -1,10 +1,11 @@
 ---
-import AdminLayout from '../../layouts/AdminLayout.astro';
-import { getDB, formatDateTime } from '../../lib/news';
-import { nuevaInvitacion, INVITACION_DIAS } from '../../lib/auth';
-import { registrar } from '../../lib/registro';
-import { ROLES, ALCANCE, type Rol } from '../../lib/permisos';
-import { enviarCorreo, correoAcceso, correoDisponible } from '../../lib/correo';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../../lib/news';
+import { nuevaInvitacion, INVITACION_DIAS } from '../../../lib/auth';
+import { registrar } from '../../../lib/registro';
+import { ROLES, ALCANCE, type Rol } from '../../../lib/permisos';
+import { PAQUETE } from '../../../lib/onboarding';
+import { enviarCorreo, correoAcceso, correoDisponible } from '../../../lib/correo';
 
 const db = getDB(Astro.locals);
 let msg = '';
@@ -67,8 +68,8 @@ if (enlace) {
   if (envio.ok) await registrar(db, { entidad: 'usuario', entidad_id: enlace.email, accion: 'editar', actor: 'propietario', resumen: 'Enlace enviado por correo' });
 }
 const { results: usuarios } = await db
-  .prepare('SELECT id, email, nombre, rol, activo, invitacion, invitacion_expira, ultimo_acceso FROM usuarios ORDER BY activo DESC, nombre')
-  .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; invitacion: string | null; invitacion_expira: string | null; ultimo_acceso: string | null }>();
+  .prepare('SELECT id, email, nombre, rol, activo, invitacion, invitacion_expira, ultimo_acceso, onboarding_version FROM usuarios ORDER BY activo DESC, nombre')
+  .all<{ id: number; email: string; nombre: string; rol: Rol; activo: number; invitacion: string | null; invitacion_expira: string | null; ultimo_acceso: string | null; onboarding_version: string | null }>();
 const ahora = new Date().toISOString();
 const texto = enlace
   ? enlace.nueva
@@ -120,7 +121,8 @@ const texto = enlace
         {usuarios.map((u) => (
           <tr class:list={{ off: !u.activo }}>
             <td>
-              <strong>{u.nombre}</strong><br /><span class="mute">{u.email}</span>
+              <a href={`/admin/users/${u.id}`} class="nm"><strong>{u.nombre}</strong></a><br /><span class="mute">{u.email}</span>
+              {u.activo && !u.invitacion ? (u.onboarding_version === PAQUETE ? <span class="tag okk">Onboarding ✓</span> : <span class="tag pend">{u.onboarding_version ? 'Re-firma pendiente' : 'Onboarding pendiente'}</span>) : null}
               {!u.activo && <span class="tag">Desactivada</span>}
               {u.activo && u.invitacion ? (u.invitacion_expira! > ahora
                 ? <span class="tag pend">Invitación pendiente · caduca {formatDateTime(new Date(u.invitacion_expira!))}</span>
@@ -209,6 +211,8 @@ const texto = enlace
   tr.off strong { color: var(--ink-2); }
   .mute { color: var(--muted); font-size: 13px; }
   .tag { display: inline-block; margin: 4px 6px 0 0; font-size: 11.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); }
+  .nm:hover strong { text-decoration: underline; }
+  .tag.okk { background: #e6f6ec; color: #1e6b3a; }
   .tag.pend { background: var(--accent-soft); color: var(--accent-ink); }
   .nw { white-space: nowrap; }
   .acc { display: flex; gap: 6px; flex-wrap: wrap; }

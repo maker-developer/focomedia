@@ -22,6 +22,8 @@ export interface Usuario {
   email?: string;
   rol: Rol;
   cambiarClave?: boolean;
+  /** true si falta completar el onboarding o firmar una versión nueva de los documentos */
+  onboarding?: boolean;
 }
 
 export type Accion = 'publicar' | 'retirar' | 'borrar' | 'editar_ajenas' | 'gestionar' | 'analitica' | 'manual' | 'sistema' | 'usuarios' | 'claves';
