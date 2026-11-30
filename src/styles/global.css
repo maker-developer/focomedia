@@ -298,6 +298,10 @@ a:hover .hl-link,
   border-color: var(--accent);
   color: #fff;
 }
+:root[data-theme='dark'] .btn:hover,
+:root[data-theme='dark'] .btn:focus-visible {
+  color: #0b1324;
+}
 .btn.ghost {
   background: transparent;
   color: var(--ink);
