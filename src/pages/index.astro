@@ -21,7 +21,7 @@ import {
   TIPO_LABEL,
   type Noticia,
 } from '../lib/news';
-import { minis, variaciones24h } from '../lib/tasas';
+import { minis, variaciones24h, vigentes } from '../lib/tasas';
 import { contexto, elegir, ordenar, puntuacion } from '../lib/algoritmo';
 import { getSection, SECTIONS, SITE, type SectionId } from '../config/site';
 
@@ -66,7 +66,8 @@ const opinion = take(by('opinion'), 4);
 const bottomSections: SectionId[] = ['migracion', 'deportes', 'cultura', 'tecnologia'];
 const bottom = bottomSections.map((s) => ({ s, items: take(by(s), 4) }));
 
-const [mostRead, indicadores, minisTasas, ayerTasas] = await Promise.all([getMasLeidas(db, 5), getIndicadores(db), minis(db), variaciones24h(db)]);
+const [mostRead, indicadoresPub, minisTasas, ayerTasas] = await Promise.all([getMasLeidas(db, 5), getIndicadores(db), minis(db), variaciones24h(db)]);
+const indicadores = await vigentes(db, indicadoresPub);
 
 const homeLd = {
   '@context': 'https://schema.org',

@@ -102,3 +102,44 @@ export async function minis(db: D1Database) {
   for (const r of results) m.set(r.moneda, [...(m.get(r.moneda) ?? []), r.valor]);
   return m;
 }
+
+/** Último valor anterior al inicio del rango (referencia para la variación, como el cierre anterior) */
+export async function base(db: D1Database, moneda: string, rango: Rango) {
+  const r = RANGOS.find((x) => x.id === rango);
+  if (!r?.dias) return null;
+  const desde = new Date(Date.now() - r.dias * 86400_000).toISOString();
+  const f = await db
+    .prepare('SELECT valor FROM tasas_historial WHERE moneda = ? AND ts < ? ORDER BY ts DESC LIMIT 1')
+    .bind(moneda.toUpperCase(), desde)
+    .first<{ valor: number }>()
+    .catch(() => null);
+  return f?.valor ?? null;
+}
+
+/**
+ * Tasas vigentes: las publicadas en «indicadores», sustituidas por el punto más reciente
+ * del histórico cuando este es más nuevo (p. ej. si se cargó por /historial).
+ */
+export async function vigentes<T extends { actualizado: string; tasas: { moneda: string; valor: number }[] }>(db: D1Database, ind: T | null): Promise<T | null> {
+  if (!ind) return ind;
+  const { results } = await db
+    .prepare(
+      `SELECT moneda, ts, valor FROM (
+         SELECT moneda, ts, valor, ROW_NUMBER() OVER (PARTITION BY moneda ORDER BY ts DESC) AS rn FROM tasas_historial
+       ) WHERE rn = 1`,
+    )
+    .all<{ moneda: string; ts: string; valor: number }>()
+    .catch(() => ({ results: [] as { moneda: string; ts: string; valor: number }[] }));
+  const ult = new Map(results.map((r) => [r.moneda, r]));
+  const tPub = Date.parse(ind.actualizado);
+  let max = tPub;
+  const tasas = ind.tasas.map((t) => {
+    const h = ult.get(t.moneda.toUpperCase());
+    if (h && Date.parse(h.ts) > tPub) {
+      max = Math.max(max, Date.parse(h.ts));
+      return { ...t, valor: h.valor };
+    }
+    return t;
+  });
+  return { ...ind, tasas, actualizado: max > tPub ? new Date(max).toISOString() : ind.actualizado };
+}

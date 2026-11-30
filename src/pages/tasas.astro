@@ -2,15 +2,19 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GraficoTasas from '../components/GraficoTasas.astro';
 import { getDB, getIndicadores, formatDateTime } from '../lib/news';
-import { serie, variaciones24h } from '../lib/tasas';
+import { serie, base, variaciones24h, vigentes } from '../lib/tasas';
 
 const db = getDB(Astro.locals);
-const ind = await getIndicadores(db);
+const ind = await vigentes(db, await getIndicadores(db));
 const tasas = ind && !ind.ejemplo ? ind.tasas : [];
 const NOMBRES: Record<string, string> = { USD: 'Dólar estadounidense (USD)', EUR: 'Euro (EUR)', MLC: 'Moneda libremente convertible (MLC)' };
 const pedida = (Astro.url.searchParams.get('moneda') ?? '').toUpperCase();
 const principal = tasas.find((t) => t.moneda === pedida) ?? tasas[0];
-const [inicial, ayer] = await Promise.all([principal ? serie(db, principal.moneda, '1m') : Promise.resolve([]), variaciones24h(db)]);
+const [inicial, ref, ayer] = await Promise.all([
+  principal ? serie(db, principal.moneda, '1m') : Promise.resolve([]),
+  principal ? base(db, principal.moneda, '1m') : Promise.resolve(null),
+  variaciones24h(db),
+]);
 const fecha = ind ? new Date(ind.actualizado) : null;
 const desc = principal
   ? `Precio del dólar, el euro y el MLC en Cuba hoy en el mercado informal: ${tasas.map((t) => `${t.moneda} ${t.valor.toLocaleString('es-ES')} CUP`).join(' · ')}. Gráficos de 24 horas, semana, mes y año.`
@@ -44,7 +48,7 @@ const desc = principal
           })}
         </div>
 
-        <GraficoTasas id="g-tasas" moneda={principal.moneda} nombre={NOMBRES[principal.moneda] ?? principal.nombre} inicial={inicial.map((p) => [p.ts, p.valor] as [string, number])} />
+        <GraficoTasas id="g-tasas" moneda={principal.moneda} nombre={NOMBRES[principal.moneda] ?? principal.nombre} inicial={inicial.map((p) => [p.ts, p.valor] as [string, number])} base={ref} />
 
       </>
     )}

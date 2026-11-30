@@ -9,10 +9,11 @@ interface Props {
   nombre: string;
   rango?: Rango;
   inicial: [string, number][];
+  base?: number | null;
 }
-const { id, moneda, nombre, rango = '1m', inicial } = Astro.props;
+const { id, moneda, nombre, rango = '1m', inicial, base = null } = Astro.props;
 ---
-<div class="gt" id={id} data-grafico data-moneda={moneda} data-rango={rango} data-inicial={JSON.stringify(inicial)}>
+<div class="gt" id={id} data-grafico data-moneda={moneda} data-rango={rango} data-inicial={JSON.stringify(inicial)} data-base={base ?? ''}>
   <div class="gt-cab">
     <h2 data-titulo>{nombre}</h2>
     <div class="gt-rangos" role="group" aria-label="Periodo">
@@ -145,6 +146,11 @@ const { id, moneda, nombre, rango = '1m', inicial } = Astro.props;
     stroke-width: 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  .gt-dato {
+    fill: var(--card);
+    stroke: var(--accent);
+    stroke-width: 1.5;
   }
   .gt-ultimo {
     fill: var(--accent);

@@ -60,7 +60,8 @@ function montar(caja: HTMLElement) {
   let moneda = caja.dataset.moneda ?? 'USD';
   let rango = caja.dataset.rango ?? '1m';
   let puntos: P[] = JSON.parse(caja.dataset.inicial ?? '[]');
-  const cache = new Map<string, P[]>([[`${moneda}:${rango}`, puntos]]);
+  let ref: number | null = caja.dataset.base ? Number(caja.dataset.base) : null;
+  const cache = new Map<string, { puntos: P[]; base: number | null }>([[`${moneda}:${rango}`, { puntos, base: ref }]]);
   let foco = -1;
   let geom: { x: (t: number) => number; y: (v: number) => number; ts: number[] } | null = null;
 
@@ -71,6 +72,17 @@ function montar(caja: HTMLElement) {
       n.textContent = txt;
       if (cls !== undefined) n.className = cls;
     };
+    // Variación respecto al cierre anterior al periodo (como en los mercados); si no hay, respecto al primer punto
+    if (puntos.length >= 1 && ref !== null) {
+      const fin0 = puntos[puntos.length - 1][1];
+      const dif0 = fin0 - ref;
+      const pct0 = (dif0 / ref) * 100;
+      set('[data-cambio]', `${dif0 > 0 ? '▲ +' : dif0 < 0 ? '▼ ' : '■ '}${fmtValor(dif0)} (${pct0 > 0 ? '+' : ''}${pct0.toFixed(1).replace('.', ',')} %)`, dif0 > 0 ? 'up' : dif0 < 0 ? 'down' : 'flat');
+      const vals0 = puntos.map((p) => p[1]);
+      set('[data-min]', fmtValor(Math.min(...vals0)));
+      set('[data-max]', fmtValor(Math.max(...vals0)));
+      return;
+    }
     if (puntos.length < 2) {
       set('[data-cambio]', '—', 'flat');
       set('[data-min]', puntos.length ? fmtValor(puntos[0][1]) : '—');
@@ -162,6 +174,10 @@ function montar(caja: HTMLElement) {
     const d = puntos.map((p, i) => `${i ? 'L' : 'M'}${x(ts[i]).toFixed(1)},${y(p[1]).toFixed(1)}`).join('');
     if (ts.length > 1) add(svg, el('path', { d: `${d}L${x(t1).toFixed(1)},${H - m.b}L${x(t0).toFixed(1)},${H - m.b}Z`, fill: `url(#g-${moneda})` }));
     if (ts.length > 1) add(svg, el('path', { d, class: 'gt-linea' }));
+    // Datos espaciados: cada lectura real se marca con un punto
+    if (ts.length > 1 && ts.length <= 60) {
+      for (let i = 0; i < ts.length - 1; i++) add(svg, el('circle', { cx: x(ts[i]), cy: y(vals[i]), r: 2.5, class: 'gt-dato' }));
+    }
     // Último valor
     const ux = x(ts[ts.length - 1]);
     const uy = y(vals[vals.length - 1]);
@@ -224,9 +240,10 @@ function montar(caja: HTMLElement) {
     try {
       if (!cache.has(k)) {
         const r = await fetch(`/api/tasas?moneda=${encodeURIComponent(moneda)}&rango=${rango}`);
-        cache.set(k, ((await r.json()) as { puntos: P[] }).puntos);
+        const j = (await r.json()) as { puntos: P[]; base: number | null };
+        cache.set(k, { puntos: j.puntos, base: j.base ?? null });
       }
-      puntos = cache.get(k)!;
+      ({ puntos, base: ref } = cache.get(k)!);
       foco = -1;
       dibujar();
     } catch {
