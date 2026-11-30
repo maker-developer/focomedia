@@ -1,12 +1,18 @@
 ---
 export const prerender = true;
-import PageLayout from '../layouts/PageLayout.astro';
+import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import Titular from '../components/legal/Titular.astro';
 import { SITE, LEGAL } from '../config/site';
+const RESUMEN = [
+  'Puedes leer Al Blanco News <strong>sin registrarte</strong> y sin darnos datos personales.',
+  '<strong>No vendemos</strong> tus datos. Solo usamos lo necesario para que el sitio funcione, sea seguro y se financie con publicidad.',
+  'Si nos envías una denuncia, puedes hacerlo <strong>de forma anónima</strong>; protegemos a nuestras fuentes y no publicamos tu nombre sin permiso.',
+  'Google muestra anuncios y puede usar cookies; en Europa te pedimos permiso antes.',
+  'Puedes pedir acceso, corrección o borrado de tus datos cuando quieras.',
+];
 ---
-<PageLayout title="Política de privacidad" description="Qué datos tratamos, para qué, con qué base legal, durante cuánto tiempo y cuáles son tus derechos." eyebrow="Legal">
-  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+<LegalLayout title="Política de privacidad" description="Qué datos tratamos, para qué, con qué base legal, durante cuánto tiempo y cuáles son tus derechos." resumen={RESUMEN}>
   <p>Esta Política de privacidad explica cómo se tratan los datos personales de las personas que visitan <strong>alblanconews.com</strong> (el «Sitio») o se comunican con {SITE.name}. Se ha redactado teniendo en cuenta el Reglamento (UE) 2016/679 General de Protección de Datos («RGPD»), la normativa de protección de datos del Reino Unido, la Ley de Privacidad del Consumidor de California y su reforma («CCPA/CPRA») y otras normas aplicables. Te recomendamos leerla junto con nuestra <a href="/cookies">Política de cookies</a> y nuestros <a href="/terminos">Términos de uso</a>.</p>
 
   <h2>1. Responsable del tratamiento</h2>
@@ -94,14 +100,17 @@ import { SITE, LEGAL } from '../config/site';
   <p>El tratamiento de datos con fines periodísticos goza de excepciones legales destinadas a proteger la libertad de expresión e información. Puede que algunos derechos, como la supresión de información publicada de interés público, se ponderen con esa libertad.</p>
 
   <h2>8. Información adicional para residentes en California</h2>
-  <p>En los últimos 12 meses hemos tratado las categorías de información descritas en el apartado 3: identificadores (IP, identificadores de cookies), información de actividad en internet y, si nos la envías, la información incluida en una denuncia. <strong>No vendemos información personal</strong> a cambio de dinero. La publicidad personalizada de Google puede considerarse «compartir» información para publicidad conductual entre contextos según la CCPA/CPRA. Puedes optar por no participar desactivando la publicidad personalizada en la <a href="https://adssettings.google.com" target="_blank" rel="noopener">configuración de anuncios de Google</a>, a través de <a href="https://optout.aboutads.info" target="_blank" rel="noopener">optout.aboutads.info</a> o activando la señal Global Privacy Control en tu navegador. Tienes derecho a conocer, acceder, corregir y eliminar tu información, y a no ser discriminado por ejercer estos derechos. Puedes ejercerlos por la vía indicada en el apartado 7. No tratamos información personal sensible para inferir características sobre ti.</p>
+  <p>En los últimos 12 meses hemos tratado las categorías de información descritas en el apartado 3: identificadores (IP, identificadores de cookies), información de actividad en internet y, si nos la envías, la información incluida en una denuncia. <strong>No vendemos información personal</strong> a cambio de dinero. La publicidad personalizada de Google puede considerarse «compartir» información para publicidad conductual entre contextos según la CCPA/CPRA. Puedes optar por no participar desactivando la publicidad personalizada en la <a href="https://adssettings.google.com" target="_blank" rel="noopener">configuración de anuncios de Google</a> o a través de <a href="https://optout.aboutads.info" target="_blank" rel="noopener">optout.aboutads.info</a>. Tienes derecho a conocer, acceder, corregir y eliminar tu información, y a no ser discriminado por ejercer estos derechos. Puedes ejercerlos por la vía indicada en el apartado 7; responderemos en un plazo de 45 días, ampliable conforme a la ley. No tratamos información personal sensible para inferir características sobre ti.</p>
 
-  <h2>9. Menores de edad</h2>
+  <h2>9. Registro de actividad y prueba del consentimiento</h2>
+  <p>Para poder acreditar el cumplimiento de la ley y de nuestras obligaciones editoriales, mantenemos un registro interno e inalterable de la actividad del Sitio: creación, edición, corrección, retirada y borrado de publicaciones, y gestión de denuncias, con su fecha y el usuario editorial que la realizó. Cuando envías una denuncia, registramos además la fecha y la versión de los Términos de uso y de esta Política que aceptaste. Este registro no incluye tu nombre ni tus datos de contacto y se conserva mientras sea necesario para atender posibles reclamaciones.</p>
+
+  <h2>10. Menores de edad</h2>
   <p>El Sitio está dirigido a un público general adulto. No recopilamos a sabiendas datos de menores de 16 años (13 años en Estados Unidos). Si eres menor, no nos envíes datos personales ni denuncias sin la participación de tu madre, padre o tutor. Si detectamos que hemos recibido datos de un menor, los eliminaremos.</p>
 
-  <h2>10. Seguridad</h2>
+  <h2>11. Seguridad</h2>
   <p>Aplicamos medidas técnicas y organizativas razonables para proteger los datos: conexión cifrada (HTTPS), acceso restringido al panel editorial, almacenamiento privado de los archivos enviados y minimización de los datos recogidos. Ningún sistema es infalible. Si detectamos una violación de seguridad que suponga un riesgo para tus derechos, actuaremos conforme a la ley aplicable.</p>
 
-  <h2>11. Cambios en esta política</h2>
+  <h2>12. Cambios en esta política</h2>
   <p>Podemos actualizar esta Política para reflejar cambios legales, técnicos o del servicio. Publicaremos la nueva versión en esta página indicando su fecha. Si los cambios son sustanciales, lo anunciaremos de forma visible en el Sitio.</p>
-</PageLayout>
+</LegalLayout>

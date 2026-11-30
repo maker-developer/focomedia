@@ -1,16 +1,60 @@
 ---
 export const prerender = true;
-import PageLayout from '../layouts/PageLayout.astro';
+import LegalLayout from '../layouts/LegalLayout.astro';
+import Contacto from '../components/legal/Contacto.astro';
+import { SITE } from '../config/site';
+const RESUMEN = [
+  'Publicamos solo información <strong>contrastada</strong> y decimos de dónde viene.',
+  'Antes de publicar acusaciones contra alguien, <strong>le pedimos su versión</strong>.',
+  'Protegemos a nuestras fuentes y solo usamos el anonimato cuando está justificado.',
+  'Cuando nos equivocamos, <strong>lo corregimos a la vista</strong>, con fecha.',
+  'La opinión va separada de la información y la publicidad no decide lo que publicamos.',
+];
 ---
-<PageLayout title="Principios editoriales" description="Las reglas que guían cada noticia que publicamos.">
-  <h2>1. Verificación</h2>
-  <p>Publicamos información contrastada. Cuando un dato no puede confirmarse, lo decimos. Citamos nuestras fuentes al final de cada artículo siempre que es posible.</p>
-  <h2>2. Separación entre información y opinión</h2>
-  <p>Las piezas de opinión y análisis están marcadas como tales. La opinión de los columnistas no representa necesariamente la de Al Blanco News.</p>
-  <h2>3. Correcciones</h2>
-  <p>Si cometemos un error, lo corregimos de forma rápida y transparente, indicando la fecha de actualización.</p>
-  <h2>4. Independencia</h2>
-  <p>La publicidad no influye en nuestras decisiones editoriales. Los contenidos patrocinados, si los hubiera, se identificarán claramente.</p>
-  <h2>5. Respeto</h2>
-  <p>Protegemos la identidad de fuentes en riesgo, evitamos el sensacionalismo y tratamos con especial cuidado a menores y víctimas.</p>
-</PageLayout>
+<LegalLayout title="Principios editoriales" description="Las normas con las que trabajamos cada información: verificación, fuentes, réplica, correcciones e independencia." eyebrow="Redacción" resumen={RESUMEN}>
+  <p>{SITE.name} es un medio independiente. Estos principios rigen el trabajo de todas las personas que publican en el Sitio y son el compromiso que asumimos con nuestros lectores y con las personas sobre las que informamos.</p>
+
+  <h2>1. Veracidad y verificación</h2>
+  <ul>
+    <li>Publicamos hechos que hemos comprobado con <strong>fuentes identificables, documentos o pruebas</strong>. Cuando un dato no puede confirmarse, lo indicamos expresamente.</li>
+    <li>Las informaciones especialmente sensibles (acusaciones de delitos, corrupción, abusos o daños a la reputación de personas concretas) requieren, como regla general, <strong>al menos dos fuentes independientes</strong> o un respaldo documental sólido.</li>
+    <li>Distinguimos con claridad entre hechos comprobados, declaraciones de terceros («según…», «afirma…») e interpretación.</li>
+    <li>Citamos las fuentes al final de cada pieza siempre que no exista un motivo de protección de la fuente.</li>
+  </ul>
+
+  <h2>2. Derecho de réplica</h2>
+  <p>Antes de publicar una información que atribuya a una persona o entidad identificable hechos que puedan dañar su reputación, <strong>intentamos contactar con ella para recabar su versión</strong> con un plazo razonable para responder. Si responde, incluimos su posición; si no responde o no es posible contactarla, lo indicamos en la pieza. Las personas afectadas pueden solicitar en todo momento que se publique su réplica.</p>
+
+  <h2>3. Fuentes y anonimato</h2>
+  <ul>
+    <li>Preferimos fuentes identificadas. Solo concedemos el anonimato cuando revelar la identidad pondría en riesgo a la fuente (represalias, pérdida de empleo, persecución) y la información es de interés público.</li>
+    <li>Cuando usamos fuentes anónimas, explicamos en lo posible su relación con los hechos y por qué no se identifican, y contrastamos lo que afirman.</li>
+    <li>Protegemos la identidad de nuestras fuentes conforme a nuestra <a href="/privacidad">Política de privacidad</a>.</li>
+  </ul>
+
+  <h2>4. Denuncias y material de los lectores</h2>
+  <p>Las denuncias y los materiales enviados por los lectores son un punto de partida, no una prueba. <strong>No publicamos su contenido como un hecho sin verificarlo</strong>, comprobamos en lo posible la autenticidad de fotos y videos (fecha, lugar, posibles manipulaciones) y no publicamos los datos de quien denuncia sin su autorización.</p>
+
+  <h2>5. Correcciones y actualizaciones</h2>
+  <ul>
+    <li>Cuando detectamos un error, o alguien nos lo señala con fundamento, lo <strong>corregimos con rapidez</strong> en la propia pieza y mostramos la fecha de actualización.</li>
+    <li>Los errores relevantes se explican en una nota de corrección al pie de la información. No borramos piezas para ocultar errores: si una información debe retirarse por motivos legales o de seguridad, lo indicamos.</li>
+    <li>Conservamos un registro interno e inalterable de todas las versiones y cambios de cada publicación.</li>
+    <li>Las solicitudes de rectificación se atienden por <Contacto asunto="Solicitud de rectificación" /> y se responden en un plazo máximo de diez días hábiles, como se detalla en los <a href="/terminos">Términos de uso</a>.</li>
+  </ul>
+
+  <h2>6. Información y opinión</h2>
+  <p>Las noticias se escriben con un tono neutral. Las piezas de opinión, análisis y editoriales están identificadas como tales y expresan el criterio de sus autores; no se presentan como información.</p>
+
+  <h2>7. Imágenes y derechos de terceros</h2>
+  <p>Solo publicamos fotografías, videos y gráficos propios, cedidos por sus autores, o utilizados con licencia (por ejemplo, Creative Commons) o al amparo del derecho de cita, siempre con su crédito. No manipulamos imágenes de forma que alteren su significado; las ilustraciones y montajes se identifican como tales.</p>
+
+  <h2>8. Menores, víctimas y personas vulnerables</h2>
+  <p>Evitamos identificar a menores de edad y a víctimas de delitos sexuales o violentos, salvo consentimiento informado y un interés público claro. Tratamos con especial cuidado las imágenes de personas en situación de vulnerabilidad, enfermedad o duelo.</p>
+
+  <h2>9. Independencia y conflictos de interés</h2>
+  <p>Ni la publicidad, ni los anunciantes, ni intereses políticos o económicos deciden lo que publicamos. Quienes trabajan en {SITE.name} deben declarar cualquier conflicto de interés y abstenerse de cubrir asuntos en los que lo tengan. Los contenidos patrocinados, si los hubiera, se identificarán claramente como tales.</p>
+
+  <h2>10. Interés público y respeto a la ley</h2>
+  <p>Publicamos información de interés público. Respetamos la intimidad, el honor y la propia imagen de las personas, y la presunción de inocencia: hablamos de «presunto» o «acusado» mientras no exista una resolución firme. Las informaciones de especial riesgo legal se revisan antes de su publicación.</p>
+</LegalLayout>

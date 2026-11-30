@@ -14,8 +14,13 @@ export default defineConfig({
   }),
   trailingSlash: 'never',
   // Identificador de cada publicación: la caché de páginas cambia con cada despliegue
-  vite: { define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) } },
-  build: { format: 'file' },
+  vite: {
+    define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
+    // Las fuentes siempre como archivos (no incrustadas en el CSS de cada página)
+    build: { assetsInlineLimit: 0 },
+  },
+  // El CSS va dentro de cada página: una copia antigua en caché nunca se queda sin estilos
+  build: { format: 'file', inlineStylesheets: 'always' },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   // La protección CSRF del panel se hace en src/middleware.ts (la API usa claves)
   security: { checkOrigin: false },

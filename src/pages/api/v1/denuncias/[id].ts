@@ -32,6 +32,6 @@ export const PATCH: APIRoute = ({ locals, params, request }) =>
     const db = getDB(locals);
     const id = Number(params.id);
     if (!(await getDenuncia(db, id))) return json(404, { error: 'Denuncia no encontrada' });
-    await actualizarDenuncia(db, id, body);
+    await actualizarDenuncia(db, id, body, locals.agente ?? 'api');
     return json(200, { ok: true, denuncia: await getDenuncia(db, id) });
   });

@@ -1,11 +1,16 @@
 ---
 export const prerender = true;
-import PageLayout from '../layouts/PageLayout.astro';
+import LegalLayout from '../layouts/LegalLayout.astro';
 import Contacto from '../components/legal/Contacto.astro';
 import { SITE, LEGAL } from '../config/site';
+const RESUMEN = [
+  'Usamos lo mínimo para que el sitio funcione: recordar el tema claro u oscuro y permitir la lectura sin conexión.',
+  'Las estadísticas de lectura son <strong>agregadas y sin cookies</strong>.',
+  'Google AdSense usa cookies para mostrar anuncios; en el EEE, Reino Unido y Suiza solo con tu consentimiento.',
+  'Puedes cambiar tu decisión o borrar las cookies en cualquier momento.',
+];
 ---
-<PageLayout title="Política de cookies" description="Qué cookies y tecnologías similares utiliza el Sitio, para qué sirven y cómo puedes gestionarlas." eyebrow="Legal">
-  <p><em>Versión vigente: {LEGAL.actualizado}.</em></p>
+<LegalLayout title="Política de cookies" description="Qué cookies y tecnologías similares utiliza el Sitio, para qué sirven y cómo puedes gestionarlas." resumen={RESUMEN}>
   <p>Las cookies son pequeños archivos que un sitio web guarda en tu navegador. Las «tecnologías similares» (almacenamiento local, caché de la aplicación, píxeles o scripts) cumplen funciones parecidas. Esta política explica cuáles utiliza <strong>{SITE.name}</strong> y cómo controlarlas. Complementa nuestra <a href="/privacidad">Política de privacidad</a>.</p>
 
   <h2>1. Tecnologías estrictamente necesarias (no requieren consentimiento)</h2>
@@ -48,4 +53,4 @@ import { SITE, LEGAL } from '../config/site';
 
   <h2>6. Contacto y cambios</h2>
   <p>Para cualquier duda sobre esta política, contáctanos mediante <Contacto asunto="Cookies" />. Actualizaremos esta página cuando cambien las tecnologías que utilizamos.</p>
-</PageLayout>
+</LegalLayout>

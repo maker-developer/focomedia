@@ -1,6 +1,7 @@
 import { z } from 'astro/zod';
 import { sha256 } from './auth';
 import { EditorError } from './editor';
+import { registrar } from './registro';
 
 export const PROVINCIAS = [
   'Pinar del Río', 'Artemisa', 'La Habana', 'Mayabeque', 'Matanzas', 'Cienfuegos', 'Villa Clara',
@@ -37,6 +38,8 @@ export interface Denuncia {
   estado: EstadoDenuncia;
   nota: string | null;
   noticia_slug: string | null;
+  acepto_version: string | null;
+  acepto_en: string | null;
 }
 
 export const LIMITES = {
@@ -87,6 +90,8 @@ const row = (r: Record<string, unknown>): Denuncia => ({
   estado: String(r.estado) as EstadoDenuncia,
   nota: (r.nota as string) ?? null,
   noticia_slug: (r.noticia_slug as string) ?? null,
+  acepto_version: (r.acepto_version as string) ?? null,
+  acepto_en: (r.acepto_en as string) ?? null,
 });
 
 export async function ipHash(request: Request) {
@@ -121,15 +126,41 @@ export async function guardarArchivos(bucket: R2Bucket | undefined, files: File[
   return out;
 }
 
-export async function crearDenuncia(db: D1Database, d: z.infer<typeof DenunciaInput>, archivos: Archivo[], hash: string) {
+export async function crearDenuncia(db: D1Database, d: z.infer<typeof DenunciaInput>, archivos: Archivo[], hash: string, versionTerminos: string) {
+  const ahora = new Date().toISOString();
   const r = await db
     .prepare(
-      `INSERT INTO denuncias (titulo, texto, provincia, lugar, nombre, contacto, anonimo, archivos, ip_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      `INSERT INTO denuncias (titulo, texto, provincia, lugar, nombre, contacto, anonimo, archivos, ip_hash, acepto_version, acepto_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
-    .bind(d.titulo, d.texto, d.provincia || null, d.lugar || null, d.nombre || null, d.contacto || null, +d.anonimo, JSON.stringify(archivos), hash)
+    .bind(d.titulo, d.texto, d.provincia || null, d.lugar || null, d.nombre || null, d.contacto || null, +d.anonimo, JSON.stringify(archivos), hash, versionTerminos, ahora)
     .first<{ id: number }>();
-  return r?.id ?? 0;
+  const id = r?.id ?? 0;
+  // En el registro no se guardan datos personales del denunciante
+  await registrar(db, {
+    entidad: 'denuncia',
+    entidad_id: id,
+    accion: 'recibir',
+    actor: 'lector',
+    resumen: `Denuncia recibida con ${archivos.length} archivo(s). Aceptó Términos y Privacidad versión ${versionTerminos} el ${ahora}. Anónima: ${d.anonimo ? 'sí' : 'no'}.`,
+  });
+  return id;
+}
+
+/** Conservación máxima de 24 meses (Política de privacidad): borra denuncias antiguas no usadas en noticias */
+export async function purgarAntiguas(db: D1Database, bucket: R2Bucket | undefined) {
+  const limite = new Date(Date.now() - 730 * 86400_000).toISOString();
+  const { results } = await db
+    .prepare(`SELECT * FROM denuncias WHERE creada < ? AND estado != 'en-redaccion' LIMIT 50`)
+    .bind(limite)
+    .all<Record<string, unknown>>();
+  for (const r of results) {
+    const d = row(r);
+    if (bucket && d.archivos.length) await bucket.delete(d.archivos.map((a) => a.key));
+    await db.prepare('DELETE FROM denuncias WHERE id = ?').bind(d.id).run();
+    await registrar(db, { entidad: 'denuncia', entidad_id: d.id, accion: 'borrar', actor: 'sistema', resumen: 'Borrada automáticamente al cumplir 24 meses (plazo de conservación)' });
+  }
+  return results.length;
 }
 
 export async function listarDenuncias(db: D1Database, estado?: string, limit = 50, offset = 0) {
@@ -148,7 +179,7 @@ export async function getDenuncia(db: D1Database, id: number) {
   return r ? row(r) : null;
 }
 
-export async function actualizarDenuncia(db: D1Database, id: number, cambios: { estado?: EstadoDenuncia; nota?: string | null; noticia_slug?: string | null }) {
+export async function actualizarDenuncia(db: D1Database, id: number, cambios: { estado?: EstadoDenuncia; nota?: string | null; noticia_slug?: string | null }, actor = 'panel') {
   const sets: string[] = [];
   const args: unknown[] = [];
   if (cambios.estado) (sets.push('estado = ?'), args.push(cambios.estado));
@@ -156,11 +187,21 @@ export async function actualizarDenuncia(db: D1Database, id: number, cambios: { 
   if (cambios.noticia_slug !== undefined) (sets.push('noticia_slug = ?'), args.push(cambios.noticia_slug));
   if (!sets.length) return;
   await db.prepare(`UPDATE denuncias SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
+  await registrar(db, {
+    entidad: 'denuncia',
+    entidad_id: id,
+    accion: cambios.estado ? 'estado' : 'editar',
+    actor,
+    resumen: [cambios.estado && `Estado: ${ESTADOS[cambios.estado]}`, cambios.noticia_slug && `Borrador de noticia: ${cambios.noticia_slug}`, cambios.nota !== undefined && 'Nota interna actualizada']
+      .filter(Boolean)
+      .join(' · '),
+  });
 }
 
-export async function borrarDenuncia(db: D1Database, bucket: R2Bucket | undefined, d: Denuncia) {
+export async function borrarDenuncia(db: D1Database, bucket: R2Bucket | undefined, d: Denuncia, actor = 'panel') {
   if (bucket && d.archivos.length) await bucket.delete(d.archivos.map((a) => a.key));
   await db.prepare('DELETE FROM denuncias WHERE id = ?').bind(d.id).run();
+  await registrar(db, { entidad: 'denuncia', entidad_id: d.id, accion: 'borrar', actor, resumen: `Borrada con ${d.archivos.length} archivo(s): «${d.titulo}»` });
 }
 
 export const esImagen = (a: Archivo) => a.tipo.startsWith('image/') && !/hei[cf]/.test(a.tipo);

@@ -41,8 +41,14 @@ export const LEGAL = {
   domicilio: '',
   /** País/estado cuya ley rige los términos, p. ej. «el Estado de Florida (Estados Unidos)» */
   jurisdiccion: '',
+  /** Identificador de la versión vigente (se registra al aceptar los términos) */
+  version: '2026-11-30',
   /** Fecha de la versión vigente de los textos legales */
   actualizado: '30 de noviembre de 2026',
+  /** Historial de versiones de los textos legales (la más reciente primero) */
+  historial: [
+    { version: '2026-11-30', resumen: 'Nueva Política de privacidad (RGPD y CCPA/CPRA), Política de cookies, Términos de uso, Aviso legal y Principios editoriales; registro de consentimiento en denuncias.' },
+  ],
 } as const;
 
 /** Redes con enlace configurado, en orden de aparición */

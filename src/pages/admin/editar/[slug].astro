@@ -5,6 +5,8 @@ import { getDB, getNoticia, listAutores, articleUrl } from '../../../lib/news';
 import { NoticiaPatchSchema, actualizarNoticia, eliminarNoticia, formatZodError, EditorError } from '../../../lib/editor';
 import { formToNoticia } from '../../../lib/adminForm';
 import { purge, pathsFor } from '../../../lib/cache';
+import { historial } from '../../../lib/registro';
+import { formatDateTime } from '../../../lib/news';
 
 const db = getDB(Astro.locals);
 const slug = Astro.params.slug ?? '';
@@ -48,6 +50,7 @@ if (Astro.request.method === 'POST') {
 }
 const autores = await listAutores(db);
 const programada = noticia.data.estado === 'publicado' && noticia.data.fecha.getTime() > Date.now();
+const hist = await historial(db, 'noticia', noticia.nid, 50);
 ---
 <AdminLayout title={`Editar: ${noticia.data.titulo}`} wide>
   <div class="top">
@@ -64,10 +67,41 @@ const programada = noticia.data.estado === 'publicado' && noticia.data.fecha.get
     </div>
   )}
   <NoticiaForm noticia={noticia} autores={autores} valores={valores} />
+
+  <section class="hist panel">
+    <h2>Historial de cambios</h2>
+    <p class="hs">Registro inalterable: quién cambió qué y cuándo, con la versión anterior.</p>
+    <ol>
+      {hist.map((e) => (
+        <li>
+          <div class="hl"><strong>{e.accion}</strong> · {formatDateTime(new Date(e.fecha))} · <span>{e.actor}</span></div>
+          {e.resumen && <p>{e.resumen}</p>}
+          {e.antes && (
+            <details>
+              <summary>Ver versión anterior</summary>
+              <pre>{JSON.stringify(JSON.parse(e.antes), null, 2)}</pre>
+            </details>
+          )}
+        </li>
+      ))}
+      {hist.length === 0 && <li class="none">Sin cambios registrados todavía (las noticias anteriores al registro no tienen historial previo).</li>}
+    </ol>
+  </section>
 </AdminLayout>
 <style>
   .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .back { color: var(--muted); font-weight: 600; }
   .back:hover { color: var(--accent); }
   .h { margin-bottom: 18px; }
+  .hist { margin-top: 22px; padding: 20px 22px; }
+  .hist h2 { font-size: 20px; }
+  .hs { color: var(--muted); font-size: 13px; margin: 4px 0 12px; }
+  .hist ol { list-style: none; margin: 0; padding: 0; }
+  .hist li { border-top: 1px solid var(--rule); padding: 10px 0; font-size: 14px; }
+  .hl span { color: var(--muted); }
+  .hl strong { text-transform: capitalize; }
+  .hist p { color: var(--ink-2); margin-top: 2px; }
+  .hist summary { cursor: pointer; color: var(--accent); font-weight: 600; margin-top: 4px; }
+  .hist pre { white-space: pre-wrap; word-break: break-word; background: var(--paper-2); padding: 10px; border-radius: 6px; font-size: 12px; max-height: 360px; overflow: auto; }
+  .none { color: var(--muted); }
 </style>

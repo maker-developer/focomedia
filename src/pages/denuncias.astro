@@ -4,7 +4,7 @@ import Icon from '../components/Icon.astro';
 import { getDB } from '../lib/news';
 import { formatZodError, EditorError } from '../lib/editor';
 import { DenunciaInput, PROVINCIAS, LIMITES, ipHash, recientesDeIp, guardarArchivos, crearDenuncia } from '../lib/denuncias';
-import { SITE } from '../config/site';
+import { SITE, LEGAL } from '../config/site';
 
 let enviada: number | null = null;
 let errores: string[] = [];
@@ -36,7 +36,7 @@ if (Astro.request.method === 'POST') {
         else {
           const files = form.getAll('archivos').filter((f): f is File => typeof f !== 'string');
           const archivos = await guardarArchivos(Astro.locals.runtime.env.IMAGENES, files);
-          enviada = await crearDenuncia(db, parsed.data, archivos, hash);
+          enviada = await crearDenuncia(db, parsed.data, archivos, hash, LEGAL.version);
         }
       }
     }

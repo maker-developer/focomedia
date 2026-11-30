@@ -5,6 +5,7 @@ import { IndicadoresSchema } from '../api/v1/indicadores';
 import { formatZodError } from '../../lib/editor';
 import { habanaToIso, isoToHabana } from '../../lib/tiempo';
 import { purge } from '../../lib/cache';
+import { registrar } from '../../lib/registro';
 
 const db = getDB(Astro.locals);
 let msg = '';
@@ -32,6 +33,7 @@ if (Astro.request.method === 'POST') {
       .prepare(`INSERT INTO ajustes (clave, valor) VALUES ('indicadores', ?) ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor`)
       .bind(JSON.stringify(parsed.data))
       .run();
+    await registrar(db, { entidad: 'indicadores', entidad_id: 'tasas', accion: 'editar', actor: 'panel', despues: parsed.data });
     Astro.locals.runtime.ctx.waitUntil(purge(Astro.site, ['/']));
     msg = 'Tasas actualizadas';
   }

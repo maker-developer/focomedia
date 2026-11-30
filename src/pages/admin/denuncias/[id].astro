@@ -102,6 +102,8 @@ const ok = Astro.url.searchParams.get('ok');
         <p><b>Nombre:</b> {d.nombre || '—'}</p>
         <p><b>Contacto:</b> {d.contacto || '—'}</p>
         <p><b>Publicar nombre:</b> {d.anonimo ? 'No (anónimo)' : 'Sí'}</p>
+        <p class="consent"><b>Consentimiento:</b> {d.acepto_version ? <>aceptó Términos y Privacidad (versión {d.acepto_version}) el {formatDateTime(new Date(d.acepto_en!))}</> : 'enviada antes del registro de consentimiento'}</p>
+        <a href={`/admin/registro?entidad=denuncia`} class="small">Ver registro de actividad</a>
       </div>
       <form method="post" class="panel box">
         <h3>Gestión</h3>
@@ -137,6 +139,8 @@ const ok = Astro.url.searchParams.get('ok');
   .box { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
   .box h3 { font-family: var(--font-sans); font-size: 11.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
   .box p { font-size: 14px; }
+  .consent { background: #e6f6ec; color: #1e6b3a; padding: 8px 10px; border-radius: 6px; }
+  .small { font-size: 12.5px; color: var(--accent); }
   .box .btn { width: 100%; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }

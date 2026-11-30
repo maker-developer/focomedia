@@ -1,0 +1,380 @@
+---
+/**
+ * Plantilla de documentos legales: resumen en lenguaje claro, índice automático,
+ * tablas legibles en móvil, versión vigente e historial de versiones.
+ */
+import BaseLayout from './BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { LEGAL } from '../config/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Puntos clave en lenguaje claro */
+  resumen?: string[];
+  eyebrow?: string;
+}
+const { title, description, resumen = [], eyebrow = 'Legal' } = Astro.props;
+
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+    .slice(0, 60);
+const strip = (s: string) => s.replace(/<[^>]+>/g, '').trim();
+
+let html = await Astro.slots.render('default');
+
+// 1) Títulos de apartado con ancla e índice
+const toc: { id: string; text: string }[] = [];
+html = html.replace(/<h2([^>]*)>([\s\S]*?)<\/h2>/g, (_m, attrs, inner) => {
+  const text = strip(inner);
+  const id = slug(text) || `apartado-${toc.length + 1}`;
+  toc.push({ id, text });
+  return `<h2${attrs} id="${id}">${inner}</h2>`;
+});
+
+// 2) Tablas: etiqueta de columna en cada celda (para mostrarlas como fichas en móvil)
+html = html.replace(/<table([^>]*)>([\s\S]*?)<\/table>/g, (_m, attrs, inner) => {
+  const heads = [...inner.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((x) => strip(x[1]).replace(/"/g, '&quot;'));
+  const body = inner.replace(/<tr([^>]*)>([\s\S]*?)<\/tr>/g, (_r: string, ra: string, cells: string) => {
+    let i = 0;
+    const c = cells.replace(/<td([^>]*)>/g, (_t: string, ta: string) => `<td${ta} data-label="${heads[i++] ?? ''}">`);
+    return `<tr${ra}>${c}</tr>`;
+  });
+  return `<div class="tabla"><table${attrs}>${body}</table></div>`;
+});
+
+const docs = [
+  { href: '/aviso-legal', label: 'Aviso legal' },
+  { href: '/terminos', label: 'Términos de uso' },
+  { href: '/privacidad', label: 'Política de privacidad' },
+  { href: '/cookies', label: 'Política de cookies' },
+  { href: '/principios-editoriales', label: 'Principios editoriales' },
+];
+const path = Astro.url.pathname;
+---
+<BaseLayout title={title} description={description}>
+  <div class="container legal">
+    <header class="lh">
+      <span class="kicker">{eyebrow}</span>
+      <h1>{title}</h1>
+      <p class="dek">{description}</p>
+      <p class="ver"><Icon name="clock" size={14} /> Versión vigente: <strong>{LEGAL.actualizado}</strong></p>
+    </header>
+
+    <div class="lg">
+      <aside class="side">
+        {toc.length > 2 && (
+          <details class="toc" open data-toc>
+            <summary>Índice</summary>
+            <ol>
+              {toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}
+            </ol>
+          </details>
+        )}
+        <nav class="docs" aria-label="Documentos legales">
+          <p>Documentos legales</p>
+          {docs.map((d) => <a href={d.href} class:list={{ on: path === d.href }}>{d.label}</a>)}
+        </nav>
+      </aside>
+
+      <article class="doc">
+        {resumen.length > 0 && (
+          <section class="sum">
+            <h2 class="sum-h">En pocas palabras</h2>
+            <ul>{resumen.map((r) => <li set:html={r} />)}</ul>
+            <p class="sum-n">Este resumen facilita la lectura; el texto completo que sigue es el que tiene validez.</p>
+          </section>
+        )}
+        <div class="prose no-dropcap body" set:html={html} />
+
+        <section class="hist">
+          <h2 class="hist-h">Historial de versiones</h2>
+          <ul>
+            {LEGAL.historial.map((h) => <li><strong>{h.version}</strong> — {h.resumen}</li>)}
+          </ul>
+        </section>
+      </article>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  // En móvil el índice empieza plegado
+  const toc = document.querySelector<HTMLDetailsElement>('[data-toc]');
+  if (toc && matchMedia('(max-width: 960px)').matches) toc.open = false;
+  toc?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => { if (matchMedia('(max-width: 960px)').matches) toc.open = false; }));
+</script>
+
+<style>
+  .legal {
+    padding-block: 40px 24px;
+  }
+  .lh {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 820px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: clamp(34px, 5vw, 56px);
+    letter-spacing: -0.03em;
+  }
+  .lh .dek {
+    font-size: 18px;
+  }
+  .ver {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    font-size: 13px;
+    color: var(--ink-2);
+    background: var(--paper-2);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+  .lg {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 48px;
+    align-items: start;
+  }
+  .side {
+    position: sticky;
+    top: 70px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+  }
+  .toc summary,
+  .docs p {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    list-style: none;
+  }
+  .toc summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc ol {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    counter-reset: n;
+    display: grid;
+    gap: 2px;
+  }
+  .toc a {
+    display: block;
+    padding: 6px 10px;
+    border-left: 2px solid var(--rule);
+    font-size: 13.5px;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+  .toc a:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .docs {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+  }
+  .docs p {
+    margin-bottom: 6px;
+    cursor: default;
+  }
+  .docs a {
+    font-size: 13.5px;
+    padding: 5px 0;
+    color: var(--ink-2);
+  }
+  .docs a.on {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .doc {
+    max-width: 780px;
+    min-width: 0;
+  }
+  .sum {
+    background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-radius: 12px;
+    padding: 18px 22px;
+    margin-bottom: 30px;
+  }
+  .sum-h {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+  .sum ul {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+  .sum-n {
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .body {
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .body :global(h2) {
+    font-size: 24px;
+    margin-top: 2em;
+    scroll-margin-top: 80px;
+    padding-top: 6px;
+  }
+  .body :global(h3) {
+    font-size: 19px;
+  }
+  .body :global(.tabla) {
+    overflow-x: auto;
+    margin-block: 1.4em;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+  }
+  .body :global(table) {
+    font-size: 14.5px;
+    margin: 0;
+  }
+  .body :global(th) {
+    background: var(--paper-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  .body :global(td),
+  .body :global(th) {
+    vertical-align: top;
+    padding: 12px 14px;
+  }
+  .body :global(code) {
+    font-size: 0.85em;
+    background: var(--paper-2);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .body :global(ol),
+  .body :global(ul) {
+    padding-left: 1.3em;
+  }
+  .hist {
+    margin-top: 48px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .hist-h {
+    font-size: 16px;
+    margin-bottom: 8px;
+  }
+  .hist ul {
+    padding-left: 18px;
+    margin: 0;
+  }
+
+  @media (max-width: 960px) {
+    .lg {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .side {
+      position: static;
+      max-height: none;
+    }
+    .toc {
+      background: var(--paper-2);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .toc:not([open]) ol {
+      display: none;
+    }
+    .docs {
+      display: none;
+    }
+  }
+  /* Móvil: cada fila de tabla se convierte en una ficha */
+  @media (max-width: 640px) {
+    .legal {
+      padding-top: 24px;
+    }
+    .body {
+      font-size: 16.5px;
+    }
+    .body :global(.tabla) {
+      border: 0;
+      overflow: visible;
+    }
+    .body :global(table),
+    .body :global(tbody),
+    .body :global(tr),
+    .body :global(td) {
+      display: block;
+      width: 100%;
+    }
+    .body :global(thead) {
+      display: none;
+    }
+    .body :global(tr) {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 6px 14px;
+      margin-bottom: 12px;
+      background: var(--card);
+    }
+    .body :global(td) {
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      padding: 10px 0;
+    }
+    .body :global(td:last-child) {
+      border-bottom: 0;
+    }
+    .body :global(td[data-label]::before) {
+      content: attr(data-label);
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+  }
+  @media print {
+    .side,
+    :global(.site-header),
+    :global(.ticker),
+    :global(.site-footer),
+    :global(.pre-footer) {
+      display: none !important;
+    }
+    .lg {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

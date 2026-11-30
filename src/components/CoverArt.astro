@@ -59,12 +59,12 @@ const cy = 260 + r() * 480;
 
 // Rejilla de semitono
 const dots: { x: number; y: number; rr: number }[] = [];
-const step = 34;
+const step = 64;
 for (let y = step / 2; y < H; y += step) {
   for (let x = step / 2; x < W; x += step) {
     const d = Math.hypot(x - cx, y - cy);
-    const rr = Math.max(0, 11 - d / 70);
-    if (rr > 0.6) dots.push({ x, y, rr });
+    const rr = Math.max(0, 20 - d / 40);
+    if (rr > 2) dots.push({ x: Math.round(x), y: Math.round(y), rr: Math.round(rr * 10) / 10 });
   }
 }
 

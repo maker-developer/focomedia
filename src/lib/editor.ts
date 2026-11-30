@@ -2,6 +2,29 @@ import { z } from 'astro/zod';
 import { SECTION_IDS } from '../config/site';
 import { renderMarkdown, countWords } from './markdown';
 import { getNoticia, slugify, tagSlug, type Noticia } from './news';
+import { registrarStmt, ETIQUETA_CAMPO } from './registro';
+
+/** Copia de los campos relevantes de una noticia (para el registro de auditoría) */
+function instantanea(n: Noticia) {
+  const d = n.data;
+  return {
+    slug: n.id,
+    titulo: d.titulo,
+    entradilla: d.entradilla,
+    antetitulo: d.antetitulo ?? null,
+    seccion: d.seccion,
+    autor: d.autor,
+    estado: d.estado,
+    fecha: d.fecha.toISOString(),
+    imagen: d.imagen ?? null,
+    imagenCredito: d.imagenCredito ?? null,
+    etiquetas: d.etiquetas,
+    fuentes: d.fuentes,
+    destacado: d.destacado,
+    urgente: d.urgente,
+    cuerpo: n.body,
+  } as Record<string, unknown>;
+}
 
 /* =========================================================
    Validación de entrada (API y panel)
@@ -150,8 +173,19 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 
     )
     .first<{ id: number }>();
   if (!r) throw new EditorError('No se pudo guardar la noticia', 500);
-  await db.batch(sideTables(db, r.id, { ...input, cuerpo: input.cuerpo }));
-  return (await getNoticia(db, slug, true))!;
+  const creada = (await getNoticia(db, slug, true))!;
+  await db.batch([
+    ...sideTables(db, r.id, { ...input, cuerpo: input.cuerpo }),
+    registrarStmt(db, {
+      entidad: 'noticia',
+      entidad_id: r.id,
+      accion: 'crear',
+      actor,
+      resumen: `Creada como ${input.estado}: «${input.titulo}»`,
+      despues: instantanea(creada),
+    }),
+  ]);
+  return creada;
 }
 
 export async function actualizarNoticia(db: D1Database, slugActual: string, patch: NoticiaPatchInput, actor = 'panel'): Promise<Noticia> {
@@ -243,7 +277,32 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
     );
   }
   await db.batch(stmts);
-  return (await getNoticia(db, slug, true))!;
+  const nueva = (await getNoticia(db, slug, true))!;
+  const a = instantanea(prev);
+  const b = instantanea(nueva);
+  const cambiados = Object.keys(b).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  if (cambiados.length) {
+    const accion =
+      d.estado !== 'eliminado' && merged.estado === 'eliminado'
+        ? 'retirar'
+        : d.estado === 'eliminado' && merged.estado !== 'eliminado'
+          ? 'restaurar'
+          : d.estado !== 'publicado' && merged.estado === 'publicado'
+            ? 'publicar'
+            : 'editar';
+    await registrarStmt(db, {
+      entidad: 'noticia',
+      entidad_id: prev.nid,
+      accion,
+      actor,
+      resumen: `Cambios en: ${cambiados.map((k) => ETIQUETA_CAMPO[k] ?? k).join(', ')}`,
+      antes: Object.fromEntries(cambiados.map((k) => [k, a[k]])),
+      despues: Object.fromEntries(cambiados.map((k) => [k, b[k]])),
+    })
+      .run()
+      .catch((e) => console.error('registro', e));
+  }
+  return nueva;
 }
 
 /**
@@ -256,16 +315,32 @@ export async function eliminarNoticia(db: D1Database, slug: string, definitivo =
   if (!prev) throw new EditorError('Noticia no encontrada', 404);
   if (definitivo) {
     await db.batch([
+      registrarStmt(db, {
+        entidad: 'noticia',
+        entidad_id: prev.nid,
+        accion: 'borrar',
+        actor,
+        resumen: `Borrada definitivamente: «${prev.data.titulo}» (se conserva una copia en este registro)`,
+        antes: instantanea(prev),
+      }),
       db.prepare('DELETE FROM noticias_fts WHERE rowid = ?').bind(prev.nid),
       db.prepare('DELETE FROM noticia_etiquetas WHERE noticia_id = ?').bind(prev.nid),
       db.prepare('DELETE FROM vistas WHERE noticia_id = ?').bind(prev.nid),
       db.prepare('DELETE FROM noticias WHERE id = ?').bind(prev.nid),
     ]);
   } else {
-    await db
-      .prepare(`UPDATE noticias SET estado = 'eliminado', modificado = ?, modificado_por = ? WHERE id = ?`)
-      .bind(nowIso(), actor, prev.nid)
-      .run();
+    await db.batch([
+      db.prepare(`UPDATE noticias SET estado = 'eliminado', modificado = ?, modificado_por = ? WHERE id = ?`).bind(nowIso(), actor, prev.nid),
+      registrarStmt(db, {
+        entidad: 'noticia',
+        entidad_id: prev.nid,
+        accion: 'retirar',
+        actor,
+        resumen: `Retirada del sitio: «${prev.data.titulo}»`,
+        antes: { estado: prev.data.estado },
+        despues: { estado: 'eliminado' },
+      }),
+    ]);
   }
   return { slug, definitivo };
 }

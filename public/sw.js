@@ -3,7 +3,7 @@
  * - Diseño (/_astro) e imágenes (/img): se guardan y se sirven al instante.
  * - Nunca toca el panel (/admin) ni la API (/api).
  */
-const V = 'abn-v2';
+const V = 'abn-v3';
 const PAGES = `${V}-paginas`;
 const STATIC = `${V}-estaticos`;
 const IMAGES = `${V}-imagenes`;

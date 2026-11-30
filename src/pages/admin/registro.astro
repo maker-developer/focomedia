@@ -1,0 +1,77 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../lib/news';
+import { ultimos } from '../../lib/registro';
+
+const entidad = Astro.url.searchParams.get('entidad') || undefined;
+const pagina = Math.max(1, Number(Astro.url.searchParams.get('pagina')) || 1);
+const POR = 60;
+const items = await ultimos(getDB(Astro.locals), { entidad }, POR + 1, (pagina - 1) * POR);
+const hayMas = items.length > POR;
+const ACCION: Record<string, string> = {
+  crear: 'Creó', editar: 'Editó', publicar: 'Publicó', retirar: 'Retiró', restaurar: 'Restauró', borrar: 'Borró',
+  recibir: 'Recibida', estado: 'Cambió estado', guardar: 'Guardó', revocar: 'Revocó', activar: 'Reactivó', eliminar: 'Eliminó',
+};
+const ENT: Record<string, string> = { noticia: 'Noticia', denuncia: 'Denuncia', indicadores: 'Tasas', autor: 'Autor', clave: 'Clave API' };
+const link = (e: (typeof items)[number]) => (e.entidad === 'denuncia' ? `/admin/denuncias/${e.entidad_id}` : null);
+---
+<AdminLayout title="Registro" wide>
+  <h1 class="h">Registro de actividad</h1>
+  <p class="sub">Cada creación, edición, retirada o borrado queda anotado con fecha, autor y copia del estado anterior. Este registro <strong>no se puede modificar ni borrar</strong>: sirve como prueba de qué se publicó y cuándo se corrigió.</p>
+  <nav class="tabs">
+    <a href="/admin/registro" class:list={{ on: !entidad }}>Todo</a>
+    {Object.entries(ENT).map(([k, v]) => <a href={`/admin/registro?entidad=${k}`} class:list={{ on: entidad === k }}>{v}</a>)}
+  </nav>
+  <div class="panel list">
+    <table>
+      <thead><tr><th>Fecha (La Habana)</th><th>Qué</th><th>Acción</th><th>Quién</th><th>Detalle</th></tr></thead>
+      <tbody>
+        {items.slice(0, POR).map((e) => (
+          <tr>
+            <td class="nw">{formatDateTime(new Date(e.fecha))}</td>
+            <td class="nw">{ENT[e.entidad] ?? e.entidad} {link(e) ? <a href={link(e)!}>#{e.entidad_id}</a> : <span class="id">#{e.entidad_id}</span>}</td>
+            <td><span class:list={['acc', e.accion]}>{ACCION[e.accion] ?? e.accion}</span></td>
+            <td class="nw">{e.actor}</td>
+            <td class="det">
+              {e.resumen}
+              {(e.antes || e.despues) && (
+                <details>
+                  <summary>Ver datos</summary>
+                  {e.antes && <><b>Antes</b><pre>{JSON.stringify(JSON.parse(e.antes), null, 2)}</pre></>}
+                  {e.despues && <><b>Después</b><pre>{JSON.stringify(JSON.parse(e.despues), null, 2)}</pre></>}
+                </details>
+              )}
+            </td>
+          </tr>
+        ))}
+        {items.length === 0 && <tr><td colspan="5" class="empty">Aún no hay actividad registrada.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+  <nav class="pager">
+    {pagina > 1 && <a class="btn ghost" href={`?${entidad ? `entidad=${entidad}&` : ''}pagina=${pagina - 1}`}>← Más recientes</a>}
+    {hayMas && <a class="btn ghost" href={`?${entidad ? `entidad=${entidad}&` : ''}pagina=${pagina + 1}`}>Anteriores →</a>}
+  </nav>
+</AdminLayout>
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 16px; max-width: 80ch; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); font-weight: 600; font-size: 13.5px; }
+  .tabs a.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .list { padding: 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .nw { white-space: nowrap; }
+  .id { color: var(--muted); }
+  .acc { font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--paper-2); white-space: nowrap; }
+  .acc.borrar, .acc.retirar, .acc.revocar, .acc.eliminar { background: var(--red-soft); color: var(--red-ink); }
+  .acc.crear, .acc.publicar, .acc.recibir { background: #e6f6ec; color: #1e6b3a; }
+  .det { min-width: 320px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  pre { white-space: pre-wrap; word-break: break-word; background: var(--paper-2); padding: 10px; border-radius: 6px; font-size: 12px; max-height: 320px; overflow: auto; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; }
+  .pager { display: flex; gap: 8px; margin-top: 14px; }
+</style>
