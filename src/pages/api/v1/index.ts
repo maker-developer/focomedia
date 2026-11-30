@@ -8,6 +8,7 @@ export const GET: APIRoute = async ({ locals }) => {
   const autores = await listAutores(getDB(locals));
   return json(200, {
     nombre: 'API de Al Blanco News',
+    autenticadoComo: locals.agente ?? null,
     version: 1,
     documentacion: 'Ver AGENTS.md en el repositorio',
     endpoints: {

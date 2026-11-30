@@ -43,6 +43,8 @@ export interface Noticia {
     ejemplo: boolean;
     estado: Estado;
     palabras: number;
+    creadoPor?: string;
+    modificadoPor?: string;
   };
 }
 
@@ -77,7 +79,7 @@ export function getDB(locals: App.Locals): D1Database {
 
 const LIST_COLS = `n.id, n.slug, n.titulo, n.entradilla, n.antetitulo, n.fecha, n.actualizado, n.seccion, n.autor,
   n.lugar, n.imagen, n.imagen_alt, n.imagen_credito, n.etiquetas, n.tipo, n.destacado, n.urgente, n.tendencia,
-  n.fuentes, n.asistido_ia, n.ejemplo, n.estado, n.palabras`;
+  n.fuentes, n.asistido_ia, n.ejemplo, n.estado, n.palabras, n.creado_por, n.modificado_por`;
 const FULL_COLS = `${LIST_COLS}, n.cuerpo_md, n.cuerpo_html`;
 
 const parseJSON = <T>(v: unknown, fallback: T): T => {
@@ -117,6 +119,8 @@ export function rowToNoticia(r: Row): Noticia {
       ejemplo: !!r.ejemplo,
       estado: String(r.estado) as Estado,
       palabras: Number(r.palabras ?? 0),
+      creadoPor: opt(r.creado_por),
+      modificadoPor: opt(r.modificado_por),
     },
   };
 }
@@ -429,6 +433,8 @@ export function toJSON(n: Noticia, site?: URL, conCuerpo = false) {
     estado: d.estado,
     programada: d.estado === 'publicado' && d.fecha.getTime() > Date.now(),
     palabras: d.palabras,
+    creadoPor: d.creadoPor ?? null,
+    modificadoPor: d.modificadoPor ?? null,
     ...(conCuerpo ? { cuerpo: n.body } : {}),
   };
 }

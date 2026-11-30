@@ -13,12 +13,43 @@ function timingSafeEqual(a: string, b: string) {
   return diff === 0;
 }
 
-export function checkApiToken(request: Request, env: Env): boolean {
-  const token = env.API_TOKEN;
-  if (!token || token.length < 16) return false; // sin token configurado la API queda cerrada
+export async function sha256(text: string) {
+  const d = await crypto.subtle.digest('SHA-256', enc.encode(text));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Genera una clave nueva para un agente: abn_<48 caracteres aleatorios> */
+export function generarClave() {
+  const bytes = crypto.getRandomValues(new Uint8Array(36));
+  const b64 = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `abn_${b64}`;
+}
+
+/**
+ * Comprueba la cabecera Authorization. Acepta:
+ *  - la clave principal (secreto API_TOKEN) → agente "principal"
+ *  - cualquier clave de agente activa en la tabla claves_api → su nombre
+ * Devuelve el nombre del agente o null si no está autorizado.
+ */
+export async function checkApiToken(request: Request, env: Env, waitUntil?: (p: Promise<unknown>) => void): Promise<string | null> {
   const h = request.headers.get('authorization') ?? '';
   const m = h.match(/^Bearer\s+(.+)$/i);
-  return !!m && timingSafeEqual(m[1].trim(), token);
+  if (!m) return null;
+  const token = m[1].trim();
+  if (env.API_TOKEN && env.API_TOKEN.length >= 16 && timingSafeEqual(token, env.API_TOKEN)) return 'principal';
+  if (!token.startsWith('abn_') || token.length < 20 || !env.DB) return null;
+  const hash = await sha256(token);
+  const row = await env.DB.prepare('SELECT id, nombre FROM claves_api WHERE hash = ? AND activa = 1')
+    .bind(hash)
+    .first<{ id: number; nombre: string }>();
+  if (!row) return null;
+  const ahora = new Date();
+  const p = env.DB.prepare('UPDATE claves_api SET ultimo_uso = ? WHERE id = ? AND (ultimo_uso IS NULL OR ultimo_uso < ?)')
+    .bind(ahora.toISOString(), row.id, new Date(ahora.getTime() - 10 * 60_000).toISOString())
+    .run()
+    .catch(() => {});
+  waitUntil?.(p);
+  return row.nombre;
 }
 
 export const COOKIE = 'ab_admin';

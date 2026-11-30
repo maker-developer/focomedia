@@ -21,9 +21,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   // ---------- API de agentes ----------
   if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
-    if (!checkApiToken(ctx.request, env)) {
-      return json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <API_TOKEN>.' });
+    const agente = await checkApiToken(ctx.request, env, (p) => ctx.locals.runtime.ctx.waitUntil(p));
+    if (!agente) {
+      return json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <tu clave de API>.' });
     }
+    ctx.locals.agente = agente;
     const res = await next();
     res.headers.set('Cache-Control', 'no-store');
     return res;

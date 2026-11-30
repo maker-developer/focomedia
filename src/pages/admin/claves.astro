@@ -1,0 +1,134 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDB, formatDateTime } from '../../lib/news';
+import { generarClave, sha256 } from '../../lib/auth';
+
+const db = getDB(Astro.locals);
+let nueva: { nombre: string; clave: string } | null = null;
+let msg = '';
+let err = '';
+
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const accion = String(f.get('accion') ?? '');
+  if (accion === 'crear') {
+    const nombre = String(f.get('nombre') ?? '').trim().slice(0, 40);
+    if (nombre.length < 2) err = 'Ponle un nombre al agente (p. ej. Muse, Codex).';
+    else {
+      const clave = generarClave();
+      await db
+        .prepare('INSERT INTO claves_api (nombre, hash, prefijo) VALUES (?, ?, ?)')
+        .bind(nombre, await sha256(clave), clave.slice(0, 10))
+        .run();
+      nueva = { nombre, clave };
+    }
+  } else if (accion === 'revocar' || accion === 'activar') {
+    const id = Number(f.get('id'));
+    await db.prepare('UPDATE claves_api SET activa = ? WHERE id = ?').bind(accion === 'activar' ? 1 : 0, id).run();
+    msg = accion === 'revocar' ? 'Clave revocada: ese agente ya no puede usar la API.' : 'Clave reactivada.';
+  } else if (accion === 'borrar') {
+    await db.prepare('DELETE FROM claves_api WHERE id = ? AND activa = 0').bind(Number(f.get('id'))).run();
+    msg = 'Clave eliminada.';
+  }
+}
+
+const { results: claves } = await db
+  .prepare('SELECT id, nombre, prefijo, activa, creada, ultimo_uso FROM claves_api ORDER BY activa DESC, creada DESC')
+  .all<{ id: number; nombre: string; prefijo: string; activa: number; creada: string; ultimo_uso: string | null }>();
+const api = new URL('/api/v1', Astro.site ?? Astro.url).toString();
+---
+<AdminLayout title="Claves API">
+  <h1 class="h">Claves de API por agente</h1>
+  <p class="sub">Cada agente de IA (Muse, Codex…) usa su propia clave. Puedes revocar una sin afectar a las demás, y en la lista de noticias verás qué agente creó o editó cada una.</p>
+
+  {msg && <p class="flash ok">{msg}</p>}
+  {err && <p class="flash err">{err}</p>}
+
+  {nueva && (
+    <div class="panel newkey">
+      <strong>Clave creada para «{nueva.nombre}»</strong>
+      <p>Cópiala ahora: <b>no se volverá a mostrar</b> (solo guardamos su huella cifrada).</p>
+      <div class="keyrow">
+        <code id="clave">{nueva.clave}</code>
+        <button class="btn" type="button" data-copy>Copiar</button>
+      </div>
+      <p class="hint">Dale al agente: URL <code>{api}</code> y cabecera <code>Authorization: Bearer &lt;clave&gt;</code>. Guía: AGENTS.md del repositorio.</p>
+    </div>
+  )}
+
+  <form method="post" class="panel create">
+    <input type="hidden" name="accion" value="crear" />
+    <label class="field">
+      <span>Nombre del agente</span>
+      <input type="text" name="nombre" placeholder="Muse" maxlength="40" required />
+    </label>
+    <button class="btn" type="submit">Crear clave</button>
+  </form>
+
+  <div class="panel list">
+    <table>
+      <thead><tr><th>Agente</th><th>Clave</th><th>Creada</th><th>Último uso</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        {claves.map((c) => (
+          <tr class:list={{ off: !c.activa }}>
+            <td><strong>{c.nombre}</strong></td>
+            <td><code>{c.prefijo}…</code></td>
+            <td>{formatDateTime(new Date(c.creada))}</td>
+            <td>{c.ultimo_uso ? formatDateTime(new Date(c.ultimo_uso)) : 'Nunca'}</td>
+            <td><span class:list={['badge', c.activa ? 'b-publicado' : 'b-eliminado']}>{c.activa ? 'Activa' : 'Revocada'}</span></td>
+            <td class="acts">
+              <form method="post">
+                <input type="hidden" name="id" value={c.id} />
+                {c.activa ? (
+                  <button class="btn danger sm" name="accion" value="revocar" data-confirm={`¿Revocar la clave de ${c.nombre}? Dejará de funcionar al instante.`}>Revocar</button>
+                ) : (
+                  <>
+                    <button class="btn ghost sm" name="accion" value="activar">Reactivar</button>
+                    <button class="btn danger sm" name="accion" value="borrar" data-confirm="¿Eliminar esta clave revocada?">Eliminar</button>
+                  </>
+                )}
+              </form>
+            </td>
+          </tr>
+        ))}
+        {claves.length === 0 && <tr><td colspan="6" class="empty">Aún no hay claves de agente.</td></tr>}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">La clave principal (secreto <code>API_TOKEN</code> en Cloudflare) sigue funcionando y aparece como «principal».</p>
+</AdminLayout>
+
+<style>
+  .h { margin-bottom: 6px; }
+  .sub { color: var(--muted); margin-bottom: 18px; max-width: 70ch; }
+  .newkey { border: 2px solid #2f855a; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .keyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .keyrow code { font-size: 15px; background: var(--paper-2); padding: 10px 12px; border-radius: 6px; word-break: break-all; flex: 1; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .create { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+  .create .field { flex: 1; }
+  .list { padding: 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--rule); white-space: nowrap; font-size: 13.5px; }
+  tr.off td { opacity: .6; }
+  .acts form { display: flex; gap: 6px; }
+  .btn.sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+</style>
+
+<script>
+  document.querySelector('[data-copy]')?.addEventListener('click', async (e) => {
+    const t = document.getElementById('clave')?.textContent ?? '';
+    try {
+      await navigator.clipboard.writeText(t);
+      (e.currentTarget as HTMLButtonElement).textContent = '¡Copiada!';
+    } catch {}
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-confirm]').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      if (!confirm(b.dataset.confirm ?? '¿Seguro?')) e.preventDefault();
+    }),
+  );
+</script>

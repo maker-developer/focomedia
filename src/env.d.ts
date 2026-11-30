@@ -15,6 +15,8 @@ type Runtime = import('@astrojs/cloudflare').Runtime<Env>;
 declare namespace App {
   interface Locals extends Runtime {
     admin?: boolean;
+    /** Nombre del agente autenticado en la API */
+    agente?: string;
   }
 }
 

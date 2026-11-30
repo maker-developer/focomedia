@@ -106,7 +106,7 @@ export class EditorError extends Error {
   }
 }
 
-export async function crearNoticia(db: D1Database, input: NoticiaInput): Promise<Noticia> {
+export async function crearNoticia(db: D1Database, input: NoticiaInput, actor = 'panel'): Promise<Noticia> {
   if (!(await autorExiste(db, input.autor))) throw new EditorError(`El autor "${input.autor}" no existe`);
   const slug = await slugLibre(db, input.slug ?? slugify(input.titulo));
   const html = renderMarkdown(input.cuerpo);
@@ -115,8 +115,8 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput): Promise
     .prepare(
       `INSERT INTO noticias (slug, titulo, entradilla, antetitulo, fecha, actualizado, seccion, autor, lugar, imagen,
         imagen_alt, imagen_credito, etiquetas, tipo, destacado, urgente, tendencia, fuentes, asistido_ia, ejemplo, estado,
-        cuerpo_md, cuerpo_html, palabras, creado, modificado)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+        cuerpo_md, cuerpo_html, palabras, creado, modificado, creado_por, modificado_por)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
     .bind(
       slug,
@@ -145,6 +145,8 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput): Promise
       countWords(input.cuerpo),
       now,
       now,
+      actor,
+      actor,
     )
     .first<{ id: number }>();
   if (!r) throw new EditorError('No se pudo guardar la noticia', 500);
@@ -152,7 +154,7 @@ export async function crearNoticia(db: D1Database, input: NoticiaInput): Promise
   return (await getNoticia(db, slug, true))!;
 }
 
-export async function actualizarNoticia(db: D1Database, slugActual: string, patch: NoticiaPatchInput): Promise<Noticia> {
+export async function actualizarNoticia(db: D1Database, slugActual: string, patch: NoticiaPatchInput, actor = 'panel'): Promise<Noticia> {
   const prev = await getNoticia(db, slugActual, true);
   if (!prev) throw new EditorError('Noticia no encontrada', 404);
   const d = prev.data;
@@ -196,7 +198,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
       .prepare(
         `UPDATE noticias SET slug=?, titulo=?, entradilla=?, antetitulo=?, fecha=?, actualizado=?, seccion=?, autor=?, lugar=?,
           imagen=?, imagen_alt=?, imagen_credito=?, etiquetas=?, tipo=?, destacado=?, urgente=?, tendencia=?, fuentes=?,
-          asistido_ia=?, ejemplo=?, estado=?, cuerpo_md=?, cuerpo_html=?, palabras=?, modificado=? WHERE id=?`,
+          asistido_ia=?, ejemplo=?, estado=?, cuerpo_md=?, cuerpo_html=?, palabras=?, modificado=?, modificado_por=? WHERE id=?`,
       )
       .bind(
         slug,
@@ -224,6 +226,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
         html,
         countWords(merged.cuerpo),
         nowIso(),
+        actor,
         prev.nid,
       ),
     ...sideTables(db, prev.nid, merged),
@@ -248,7 +251,7 @@ export async function actualizarNoticia(db: D1Database, slugActual: string, patc
  *  - por defecto, borrado suave (estado "eliminado": la URL responde 410 y deja de aparecer en el sitio)
  *  - definitivo = true, la borra de la base de datos
  */
-export async function eliminarNoticia(db: D1Database, slug: string, definitivo = false) {
+export async function eliminarNoticia(db: D1Database, slug: string, definitivo = false, actor = 'panel') {
   const prev = await getNoticia(db, slug, true);
   if (!prev) throw new EditorError('Noticia no encontrada', 404);
   if (definitivo) {
@@ -260,8 +263,8 @@ export async function eliminarNoticia(db: D1Database, slug: string, definitivo =
     ]);
   } else {
     await db
-      .prepare(`UPDATE noticias SET estado = 'eliminado', modificado = ? WHERE id = ?`)
-      .bind(nowIso(), prev.nid)
+      .prepare(`UPDATE noticias SET estado = 'eliminado', modificado = ?, modificado_por = ? WHERE id = ?`)
+      .bind(nowIso(), actor, prev.nid)
       .run();
   }
   return { slug, definitivo };

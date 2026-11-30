@@ -80,6 +80,7 @@ const msg = sp.get('ok');
                 {n.data.destacado && <span class="flag">Destacada</span>}
                 {n.data.asistidoPorIA && <span class="flag ia">IA</span>}
                 {n.data.ejemplo && <span class="flag">Ejemplo</span>}
+                {n.data.modificadoPor && <span class="flag who" title={`Creada por ${n.data.creadoPor ?? '—'}`}>✎ {n.data.modificadoPor}</span>}
               </small>
             </td>
             <td><span class="sec" style={`--c:${getSection(n.data.seccion).color}`}>{getSection(n.data.seccion).name}</span></td>
@@ -197,6 +198,10 @@ const msg = sp.get('ok');
     font-weight: 700;
     font-size: 10.5px;
     color: var(--ink-2);
+  }
+  .flag.who {
+    background: #e7efff;
+    color: #234d9c;
   }
   .flag.ia {
     background: #ece4ff;
