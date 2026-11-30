@@ -33,6 +33,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   // ---------- Panel de administración ----------
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    // Protección CSRF: los envíos de formularios del panel deben venir del propio sitio
+    if (ctx.request.method !== 'GET' && ctx.request.method !== 'HEAD') {
+      const origin = ctx.request.headers.get('origin');
+      if (origin !== ctx.url.origin) return new Response('Origen no permitido', { status: 403 });
+    }
     ctx.locals.admin = await verifySession(env, ctx.cookies.get(COOKIE)?.value);
     if (!ctx.locals.admin && pathname !== '/admin/login') {
       return ctx.redirect('/admin/login?volver=' + encodeURIComponent(pathname + ctx.url.search));

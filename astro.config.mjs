@@ -15,5 +15,6 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
-  security: { checkOrigin: true },
+  // La protección CSRF del panel se hace en src/middleware.ts (la API usa claves)
+  security: { checkOrigin: false },
 });
