@@ -26,6 +26,7 @@
   --navy: #000e2c;
   --accent: var(--blue);
   --accent-ink: #0037ad;
+  --on-accent: #fff;
   --accent-soft: #e8efff;
   --band: #000e2c;
   --band-ink: #ffffff;
@@ -60,6 +61,7 @@
     --red-soft: #2b1214;
     --blue: #548aff;
     --accent-ink: #7ea6ff;
+    --on-accent: #0b1324;
     --accent-soft: #111d38;
     --band: #000a20;
     --band-muted: #8f9bb6;
@@ -83,6 +85,7 @@
   --red-soft: #2b1214;
   --blue: #548aff;
   --accent-ink: #7ea6ff;
+  --on-accent: #0b1324;
   --accent-soft: #111d38;
   --band: #000a20;
   --band-muted: #8f9bb6;
@@ -138,7 +141,7 @@ p {
 }
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -296,11 +299,7 @@ a:hover .hl-link,
 .btn:hover {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
-}
-:root[data-theme='dark'] .btn:hover,
-:root[data-theme='dark'] .btn:focus-visible {
-  color: #0b1324;
+  color: var(--on-accent);
 }
 .btn.ghost {
   background: transparent;

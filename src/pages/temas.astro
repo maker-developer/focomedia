@@ -142,10 +142,7 @@ const max = Math.max(1, ...todos.map((t) => t.total));
     place-items: center;
     border-radius: 50%;
     background: var(--accent);
-    color: #fff;
-  }
-  :global(:root[data-theme='dark']) .hot-list b {
-    color: #0b1324;
+    color: var(--on-accent);
   }
   .hot-list span {
     min-width: 0;
