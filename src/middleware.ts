@@ -9,11 +9,18 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const { pathname } = ctx.url;
   const env = ctx.locals.runtime?.env;
 
+  // www → dominio principal (una sola versión del sitio para Google)
+  if (ctx.url.hostname.startsWith('www.')) {
+    const u = new URL(ctx.url);
+    u.hostname = u.hostname.slice(4);
+    return Response.redirect(u.toString(), 301);
+  }
+
   // Páginas prerenderizadas (legales) e imágenes (ya llevan su propia caché) pasan directo
   if (ctx.isPrerendered || !env || pathname.startsWith('/img/')) return next();
 
   // ---------- API de agentes ----------
-  if (pathname.startsWith('/api/v1/')) {
+  if (pathname === '/api/v1' || pathname.startsWith('/api/v1/')) {
     if (!checkApiToken(ctx.request, env)) {
       return json(401, { error: 'No autorizado. Envía la cabecera Authorization: Bearer <API_TOKEN>.' });
     }
