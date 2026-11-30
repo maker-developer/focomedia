@@ -67,6 +67,13 @@ El sitio arranca vacío en producción. Para ver el diseño con las 36 noticias 
 
 `/admin` está protegido con contraseña (`ADMIN_PASSWORD`) y cookie firmada. Para más seguridad, activa además **Cloudflare Access** (gratis hasta 50 usuarios) sobre la ruta `/admin*`: solo podrán entrar los correos que autorices.
 
+## Producción
+
+- Sitio: **https://alblanconews.com** (Worker `abn` en Cloudflare, base de datos D1 `alblanco`).
+- Cada push a `main` lanza una publicación automática en Cloudflare (*Workers & Pages → abn → Deployments*).
+- Si se añaden migraciones nuevas en `migrations/`, aplícalas antes: `npx wrangler d1 migrations apply alblanco --remote`.
+- Claves de API por agente: panel **/admin/claves**.
+
 ## Google AdSense
 
 1. Publica con contenido real (AdSense rechaza sitios con poco contenido o de ejemplo).
