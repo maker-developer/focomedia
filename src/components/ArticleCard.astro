@@ -15,7 +15,8 @@ interface Props {
 const { noticia, variant = 'standard', showDek, showImage = true, eager = false, hideSection = false } = Astro.props;
 const href = articleUrl(noticia);
 const d = noticia.data;
-const dek = showDek ?? (variant === 'lead' || variant === 'feature');
+// Sin foto, la entradilla ocupa el espacio de la imagen
+const dek = showDek ?? (variant === 'lead' || variant === 'feature' || (!d.imagen && variant === 'standard'));
 ---
 <article class:list={['card', variant, { noimg: !d.imagen }]}>
   <a href={href} class="wrap">
@@ -156,6 +157,43 @@ const dek = showDek ?? (variant === 'lead' || variant === 'feature');
   @media (min-width: 761px) {
     .title {
       text-wrap: balance;
+    }
+  }
+
+  /* ---------- Sin foto: tipografía en lugar de imagen ---------- */
+  .noimg.lead .wrap,
+  .noimg.feature .wrap {
+    border-top: 4px solid var(--accent);
+    padding-top: 18px;
+  }
+  .noimg.lead .title {
+    font-size: clamp(34px, 4.6vw, 62px);
+    line-height: 1.02;
+  }
+  .noimg.lead .dek {
+    font-size: clamp(18px, 1.5vw, 22px);
+  }
+  .noimg.feature .title {
+    font-size: clamp(26px, 2.6vw, 36px);
+    line-height: 1.08;
+  }
+  .noimg.standard .dek {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 15.5px;
+    color: var(--ink-2);
+  }
+  @media (max-width: 640px) {
+    .noimg.lead .wrap {
+      margin-top: 4px;
+    }
+    .noimg.lead .title {
+      font-size: 32px;
+    }
+    .noimg.standard .dek {
+      display: none;
     }
   }
 </style>

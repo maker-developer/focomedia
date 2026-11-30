@@ -145,7 +145,7 @@ const ld = [
       </div>
     </header>
 
-    <figure class="container a-figure">
+    {d.imagen && <figure class="container a-figure">
       <Media noticia={noticia} ratio="16 / 9" eager />
       {(d.imagenCredito || d.imagenAlt) && (
         <figcaption>
@@ -153,7 +153,7 @@ const ld = [
           {d.imagenCredito && <span class="credit"> · {d.imagenCredito}</span>}
         </figcaption>
       )}
-    </figure>
+    </figure>}
 
     <div class="container a-layout">
       <div class="a-main">

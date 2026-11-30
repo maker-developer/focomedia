@@ -1,6 +1,4 @@
 ---
-import CoverArt from './CoverArt.astro';
-import { getSection } from '../config/site';
 import type { Noticia } from '../lib/news';
 
 interface Props {
@@ -11,14 +9,13 @@ interface Props {
   class?: string;
 }
 const { noticia, ratio = '16 / 10', eager = false, class: cls } = Astro.props;
-const { imagen, imagenAlt, titulo, seccion, tipo } = noticia.data;
-const section = getSection(seccion);
-/** Ilustraciones en grafito con acentos rojos de marca (sin colores por sección) */
-const COVER = '#1c2c52';
-void section;
+const { imagen, imagenAlt, titulo, tipo } = noticia.data;
+// Sin foto no se reserva ningún hueco: la noticia se muestra solo con texto
 ---
-<div class:list={['media', cls]} style={`aspect-ratio:${ratio};--sc:${COVER}`}>
-  {imagen ? (
+{!imagen ? (
+  tipo === 'en-vivo' && <span class="live solo"><i></i>En vivo</span>
+) : (
+<div class:list={['media', cls]} style={`aspect-ratio:${ratio}`}>
     <img
       src={imagen}
       alt={imagenAlt ?? titulo}
@@ -26,20 +23,20 @@ void section;
       fetchpriority={eager ? 'high' : 'auto'}
       decoding="async"
       referrerpolicy="no-referrer"
-      onerror="this.parentElement.classList.add('broken');this.remove()"
+      onerror="this.parentElement.classList.add('broken');this.closest('.card,.row,.band-card,.r')?.classList.add('noimg')"
     />
-  ) : (
-    <CoverArt seed={noticia.id} color={COVER} label={imagenAlt ?? `Ilustración: ${titulo}`} />
-  )}
   {tipo === 'en-vivo' && <span class="live"><i></i>En vivo</span>}
 </div>
+)}
 
 <style>
-  /* Si una foto no carga, se muestra un fondo de marca en lugar de una caja rota */
+  /* Si una foto no carga, desaparece su hueco (la tarjeta pasa a ser solo texto) */
   .media.broken {
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23ffffff' stroke-opacity='.35' stroke-width='6'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%23ffffff' fill-opacity='.6'/%3E%3C/svg%3E") center / 22% no-repeat,
-      radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--sc) 80%, #000), color-mix(in srgb, var(--sc) 35%, #000));
+    display: none;
+  }
+  .live.solo {
+    position: static;
+    align-self: flex-start;
   }
   .live {
     position: absolute;

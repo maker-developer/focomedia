@@ -409,6 +409,15 @@ const homeLd = {
   .band-card.big {
     grid-row: span 2;
   }
+  /* Sin foto: el titular manda, con una línea de acento */
+  .band-card.noimg .bc-body {
+    border-top: 3px solid #8fb2ff;
+    padding-top: 14px;
+  }
+  .band-card.big.noimg h3 {
+    font-size: clamp(28px, 3vw, 42px);
+    line-height: 1.06;
+  }
   .band-card:nth-child(4) {
     grid-column: 2 / 4;
     flex-direction: row;
