@@ -684,3 +684,15 @@ const ld = [
     document.querySelectorAll('[data-share] a, [data-share] [data-copy]').forEach((el) => el.addEventListener('click', () => enviar('c')));
   }
 </script>
+
+<style>
+  /* La imagen principal conserva su proporcion original. */
+  .a-figure :global(.media) {
+    aspect-ratio: auto !important;
+  }
+  .a-figure :global(.media > img) {
+    display: block;
+    height: auto;
+    object-fit: contain;
+  }
+</style>
