@@ -102,11 +102,18 @@ export async function temasRelacionados(db: D1Database, slug: string, limit = 10
   const { results } = await db
     .prepare(
       `WITH mias AS (SELECT e.noticia_id FROM noticia_etiquetas e JOIN noticias n ON n.id = e.noticia_id AND ${PUB} WHERE e.slug = ?),
-            df AS (SELECT slug, COUNT(*) AS df FROM noticia_etiquetas GROUP BY slug)
-       SELECT e2.slug, MAX(e2.nombre) AS nombre, COUNT(*) AS juntos, df.df
-       FROM noticia_etiquetas e2 JOIN mias ON mias.noticia_id = e2.noticia_id JOIN df ON df.slug = e2.slug
-       WHERE e2.slug != ?
-       GROUP BY e2.slug ORDER BY (COUNT(*) * 1.0 / (1 + df.df * 0.15)) DESC, juntos DESC LIMIT ?`,
+            relacionados AS (
+              SELECT e2.slug, MAX(e2.nombre) AS nombre, COUNT(*) AS juntos
+              FROM mias JOIN noticia_etiquetas e2 ON mias.noticia_id = e2.noticia_id
+              WHERE e2.slug != ? GROUP BY e2.slug
+            ),
+            puntuados AS (
+              SELECT slug, nombre, juntos,
+                (SELECT COUNT(*) FROM noticia_etiquetas WHERE slug = relacionados.slug) AS df
+              FROM relacionados
+            )
+       SELECT slug, nombre, juntos, df FROM puntuados
+       ORDER BY (juntos * 1.0 / (1 + df * 0.15)) DESC, juntos DESC LIMIT ?`,
     )
     .bind(ahora(), slug, slug, limit)
     .all<{ slug: string; nombre: string; juntos: number }>();
